@@ -8,6 +8,7 @@ use App\Models\EntryFile;
 use App\Models\Form;
 use App\Models\Workspace;
 use App\Services\Forms\FormDesk;
+use App\Services\Forms\FormWebhook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,8 @@ class LinkController extends Controller
     {
         $entry = $this->entryFor($request, $id);
 
-        return response()->json($this->summary($entry) + ['answers' => (object) ($entry->answers ?? [])]);
+        // The same shape as the webhook, so a receiver can check a webhook by fetching the entry itself.
+        return response()->json($this->summary($entry) + FormWebhook::payload($entry, 'entry'));
     }
 
     public function file(Request $request, int $id, int $file)

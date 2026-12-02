@@ -23,7 +23,8 @@ class ApiTest extends TestCase
         $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/links", ['external_ref' => 'lead:7'])->assertOk()->assertJsonPath('id', $res->json('id'));
         $this->assertSame(1, Entry::count());
 
-        $this->withToken($key)->getJson('/api/v1/entries/'.$res->json('id'))->assertOk()->assertJsonPath('external_ref', 'lead:7');
+        $this->withToken($key)->getJson('/api/v1/entries/'.$res->json('id'))->assertOk()->assertJsonPath('external_ref', 'lead:7')
+            ->assertJsonPath('form.slug', $form->slug)->assertJsonPath('submission.link', $res->json('url'))->assertJsonPath('files', []);
     }
 
     public function test_a_valid_key_is_needed(): void

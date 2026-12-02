@@ -51,7 +51,7 @@ Unknown slugs, and tokens this service has never seen, redirect to `FORMS_LEGACY
 API (`routes/api.php`), with the workspace key as a Bearer token (made under Admin > Settings > "New API key for Leads"):
 
 - `POST /api/v1/forms/{slug}/links` `{external_ref, prefill}` → `{id, url, upload_url, status, ...}`. 201 the first time, 200 with the same link after.
-- `GET /api/v1/entries/{id}` → summary and answers.
+- `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 
 Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template, edit, JSON steps, preview, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings.
