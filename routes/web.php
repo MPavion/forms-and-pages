@@ -1,0 +1,27 @@
+<?php
+
+use App\Http\Controllers\EntryFilesController;
+use App\Http\Controllers\FormController;
+use Illuminate\Support\Facades\Route;
+
+// A plain page so the domain looks credible to anyone who checks it.
+Route::view('/', 'home')->name('home');
+
+// Public forms. Private per-person links; throttled because they are public.
+Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->controller(FormController::class)->group(function () {
+    Route::get('/', 'start')->middleware('throttle:20,1')->name('forms.start');
+    Route::get('embed.js', 'embed')->name('forms.embed');
+    Route::get('privacy', 'privacy')->name('forms.privacy');
+    Route::get('companies', 'companies')->middleware('throttle:40,1')->name('forms.companies');
+    Route::get('postcode', 'postcode')->middleware('throttle:40,1')->name('forms.postcode');
+    Route::get('{token}', 'show')->where('token', '[A-Za-z0-9]{40}')->name('forms.show');
+    Route::post('{token}/save', 'save')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('forms.save');
+    Route::post('{token}/upload', 'upload')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:15,1')->name('forms.upload');
+    Route::post('{token}/complete', 'complete')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.complete');
+    Route::match(['get', 'post'], '{token}/unsubscribe', 'unsubscribe')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.unsubscribe');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('admin-files/{file}', [EntryFilesController::class, 'file'])->name('admin.files.file');
+    Route::get('admin-files/entry/{entry}/pack', [EntryFilesController::class, 'pack'])->name('admin.files.pack');
+});

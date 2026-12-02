@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Filament\Resources\Forms;
+
+use App\Filament\Resources\Forms\Pages\CreateForm;
+use App\Filament\Resources\Forms\Pages\EditForm;
+use App\Filament\Resources\Forms\Pages\ListForms;
+use App\Models\Form;
+use App\Services\Forms\FormSchema;
+use App\Support\CurrentWorkspace;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
+
+/**
+ * Forms. Phase 1 edits the questions as data (the same format Leads used); the drag-and-drop builder replaces
+ * that box in phase 2. Changes are a draft until "Publish", so a live website never shows a half-made form.
+ */
+class FormResource extends Resource
+{
+    protected static ?string $model = Form::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
+
+    protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('workspace_id', CurrentWorkspace::id());
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Section::make('Form')->columns(2)->schema([
+                TextInput::make('name')->label('Name (only you see this)')->required()->maxLength(120),
+                Select::make('site_id')->label('Website')->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()))
+                    ->helperText('Its web addresses may show the form, and emails go out in its name.'),
+                TextInput::make('slug')->label('Web address')->prefix('/f/')->required()->maxLength(80)
+                    ->regex('/^[a-z0-9]+(-[a-z0-9]+)*$/')->unique(ignoreRecord: true)
+                    ->helperText('Lower case letters, numbers and dashes. Changing it breaks links already sent and embeds already pasted.'),
+                Toggle::make('active')->label('Form is live')->inline(false),
+                TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
+                Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
+                Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
+            ]),
+            Section::make('Look')->columns(3)->schema([
+                ColorPicker::make('brand_colour')->label('Brand colour')->regex('/^#[0-9a-fA-F]{6}$/'),
+                TextInput::make('logo_url')->label('Logo web address')->url()->maxLength(250),
+            ]),
+            Section::make('Privacy')->description('Leave blank to use the website\'s details.')->columns(3)->collapsed()->schema([
+                TextInput::make('controller_name')->label('Responsible for the data')->maxLength(200),
+                TextInput::make('controller_details')->label('Company number and address')->maxLength(250),
+                TextInput::make('privacy_email')->label('Privacy contact email')->email()->maxLength(200),
+            ]),
+            Section::make('Show on a website')->collapsible()->schema([
+                Text::make(fn (?Form $record) => new HtmlString($record?->exists
+                    ? '<strong>Paste this where the form should appear:</strong><br><code style="user-select:all;word-break:break-all">'.e($record->embedSnippet()).'</code>'
+                        .'<br><span style="color:#888">Add data-redirect="https://…" to go to a thank-you page when it is finished. Plain link: '.e($record->publicUrl()).'</span>'
+                    : 'Save the form first.')),
+                Textarea::make('embed_sites')->label('Other web addresses that may show it')->rows(2)
+                    ->helperText('On top of the website\'s own addresses. One per line; secure (https) sites only.')
+                    ->rule(fn () => function ($attr, $value, $fail) {
+                        foreach (preg_split('/[\s,]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) as $site) {
+                            if (! Form::origin($site)) {
+                                $fail('"'.$site.'" is not a secure (https) web address.');
+                            }
+                        }
+                    }),
+            ]),
+            Section::make('Send entries on (webhook)')->collapsible()->collapsed()
+                ->description('Tells another system, such as Martin\'s Leads or n8n, each time someone finishes the form.')->columns(2)->schema([
+                    TextInput::make('webhook_url')->label('Address')->url()->maxLength(500)->columnSpanFull()
+                        ->rule(fn () => function ($attr, $value, $fail) {
+                            if (filled($value) && ! str_starts_with(strtolower((string) $value), 'https://')) {
+                                $fail('Use a secure (https) address.');
+                            }
+                        })
+                        ->helperText('Gets the answers as JSON, signed with the secret below (X-Forms-Signature: sha256=HMAC of the body).'),
+                    Toggle::make('webhook_on_abandon')->label('Also when someone stops part way (after their email is in)'),
+                    Text::make(fn (?Form $record) => new HtmlString($record?->exists ? 'Signing secret: <code style="user-select:all">'.e($record->signingSecret()).'</code>' : '')),
+                ]),
+            Section::make('Reminders and files')->columns(4)
+                ->description('Reminders go only to people who typed an email address and stopped, between 8am and 8pm UK time, each with a link to stop them.')
+                ->schema([
+                    TextInput::make('first_reminder_after_hours')->label('First reminder after (hours)')->numeric()->minValue(1)->maxValue(72)->required(),
+                    TextInput::make('reminder_every_days')->label('Then every (days)')->numeric()->minValue(1)->maxValue(30)->required(),
+                    TextInput::make('max_reminders')->label('Most reminders')->numeric()->minValue(0)->maxValue(5)->required(),
+                    TextInput::make('delete_files_after_days')->label('Delete uploads after (days)')->numeric()->minValue(1)->maxValue(730)->required(),
+                ]),
+            Section::make('Questions')->description(fn (?Form $record) => $record?->hasUnpublishedChanges()
+                    ? 'You have changes that are not live yet. Press Publish at the top when they are ready.'
+                    : 'This is what people see now.')
+                ->schema([Text::make(fn (?Form $record) => new HtmlString(self::preview($record?->steps ?? [])))]),
+            Section::make('Change the questions')->description('The form as data: steps, each with fields. Checked when saved. The drag-and-drop builder replaces this box next.')
+                ->collapsed()->schema([
+                    Textarea::make('steps')->label('')->rows(18)->required()
+                        ->formatStateUsing(fn ($state) => json_encode(is_string($state) ? json_decode($state, true) : ($state ?? []), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))
+                        ->dehydrateStateUsing(fn ($state) => FormSchema::clean(json_decode((string) $state, true)))
+                        ->rule(fn () => function ($attr, $value, $fail) {
+                            $steps = json_decode((string) $value, true);
+                            if (! is_array($steps) || FormSchema::clean($steps) === []) {
+                                $fail('This is not a valid form. Each step needs a title and fields with key, type and label.');
+                            }
+                        }),
+                ]),
+        ]);
+    }
+
+    /** A readable list of the questions. */
+    public static function preview(array $steps): string
+    {
+        $html = '';
+        foreach ($steps as $i => $step) {
+            $html .= '<div style="margin-bottom:.8rem"><strong>Step '.($i + 1).': '.e($step['title']).'</strong><ul style="margin:.3rem 0 0 1.2rem;list-style:disc">';
+            foreach ($step['fields'] as $f) {
+                $bits = [FormSchema::TYPES[$f['type']] ?? $f['type']];
+                if (! empty($f['required'])) {
+                    $bits[] = 'required';
+                }
+                if (isset($f['prefill'])) {
+                    $bits[] = 'filled in when known';
+                }
+                if (isset($f['visible_if'])) {
+                    $c = $f['visible_if'];
+                    $bits[] = 'only if '.$c['field'].(isset($c['contains']) ? ' includes ' : ' is ').($c['contains'] ?? $c['equals']);
+                }
+                $options = isset($f['options']) ? ': '.collect($f['options'])->pluck('label')->implode(', ') : '';
+                $html .= '<li>'.e($f['label']).' <span style="color:#888">('.e(implode(', ', $bits)).')</span>'.e($options).'</li>';
+            }
+            $html .= '</ul></div>';
+        }
+
+        return $html ?: 'No questions yet.';
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('site', 'publishedVersion')->withCount([
+                'entries', 'entries as done_count' => fn (Builder $query) => $query->whereIn('status', ['completed', 'awaiting_documents']),
+                'entries as abandoned_count' => fn (Builder $query) => $query->whereNotNull('abandoned_at')->whereNotIn('status', ['completed', 'awaiting_documents']),
+            ]))
+            ->defaultSort('id', 'desc')
+            ->columns([
+                TextColumn::make('name')->searchable()->description(fn (Form $r) => '/f/'.$r->slug),
+                TextColumn::make('site.name')->label('Website')->badge(),
+                TextColumn::make('entries_count')->label('Started'),
+                TextColumn::make('done_count')->label('Completed'),
+                TextColumn::make('abandoned_count')->label('Stopped part way'),
+                TextColumn::make('state')->label('')->badge()
+                    ->state(fn (Form $r) => ! $r->active ? 'Off' : (! $r->isPublished() ? 'Not published' : ($r->hasUnpublishedChanges() ? 'Live, changes waiting' : 'Live')))
+                    ->color(fn ($state) => match ($state) {
+                        'Live' => 'success', 'Off' => 'gray', default => 'warning'
+                    }),
+            ])
+            ->recordActions([
+                Action::make('open')->label('Open')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->url(fn (Form $r) => $r->publicUrl(), true)
+                    ->visible(fn (Form $r) => $r->isPublished()),
+                EditAction::make(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ListForms::route('/'), 'create' => CreateForm::route('/create'), 'edit' => EditForm::route('/{record}/edit')];
+    }
+}
