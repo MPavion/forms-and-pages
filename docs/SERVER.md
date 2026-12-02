@@ -1,6 +1,6 @@
 # Server setup and switch-over
 
-Nothing here has been done yet. Each step on the VPS needs Martin's OK, and the database backup steps come first.
+Section 1 is done (2026-12-02). Each later step on the VPS needs Martin's OK, and the database backup steps come first.
 
 ## 1. Install (no effect on anything live)
 
@@ -9,8 +9,7 @@ Nothing here has been done yet. Each step on the VPS needs Martin's OK, and the 
 - `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://admin.formsandpages.com`, `FORMS_PUBLIC_DOMAIN=formsandpages.com`, `FORMS_ADMIN_DOMAIN=admin.formsandpages.com`, `FORMS_LEGACY_URL=https://martinsleads.com` (Leads answers `/f/` on its own domain too; check one old link before relying on it), `SESSION_DRIVER=database`, `QUEUE_CONNECTION=database`.
 - Admin: `php8.3 artisan forms:make-admin martin@... --name="Martin"`; he signs in, changes the password and sets up the authenticator app.
 - Admin > Settings: Resend key, default sender (a domain verified in Resend), Companies House key, operator details. Press "New API key for Leads" and enter it in Leads.
-- Queue: a systemd service like `martinsleads-v2-queue`, named `formsandpages-queue`, running `php8.3 artisan queue:work --sleep=3 --max-time=3600`.
-- Scheduler: `/etc/cron.d/formsandpages` (mode 644): `* * * * * martinsleads cd /home/martinsleads/htdocs/formsandpages && php8.3 artisan schedule:run >> /dev/null 2>&1`.
+- Background jobs (done 2026-12-02, Martin chose the user crontab over systemd): three lines in the `martinsleads` user's crontab (`crontab -u martinsleads -l`): `schedule:run` every minute; `queue:work --stop-when-empty --max-time=55` every minute under `flock /tmp/fap-queue.lock`; and `/home/martinsleads/deploy-formsandpages.sh` every 5 minutes under `flock /tmp/deploy-fap.lock` (deploys when the branch in `/home/martinsleads/deploy-branch-formsandpages` moves).
 - Cloudflare: add `admin.formsandpages.com` (proxied). nginx: a new server block for `admin.formsandpages.com` pointing at `formsandpages/public`, certificate with certbot webroot like the existing one.
 
 ## 2. Copy the Cut My Utility Bills forms
