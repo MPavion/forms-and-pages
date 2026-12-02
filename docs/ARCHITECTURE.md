@@ -1,0 +1,71 @@
+# Architecture
+
+## Models (`app/Models`)
+
+| Model | What it is |
+|---|---|
+| `Workspace` | An account. Holds the API key hash other systems use (`newApiKey()`, `forApiKey()`), and the do-not-email list (`suppresses()`). `Workspace::main()` is Martin's. Room to sell accounts later. |
+| `User` | Admin login. `is_admin` + `workspace_id`. Two-step login with an authenticator app (Filament AppAuthentication, with recovery codes). |
+| `Site` | A website forms appear on: its domains (one per line, allowed to embed), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
+| `Form` | One form. `steps` is the **draft**; `publish()` copies it to a new `FormVersion` and points `published_version_id` at it. Also look (logo, colour, `look`, `font`), extra embed sites, webhook, reminder timing, how long files are kept. |
+| `FormVersion` | A published copy of the steps, numbered per form. |
+| `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. Keeps `prefill` (what another system knew), `answers`, `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
+| `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
+| `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe. For drop-off reports. |
+| `Suppression` | Do-not-email list per workspace. |
+| `Setting` | Encrypted key/value settings entered in the admin (`resend_api_key`, `mail_from_email`, `mail_from_name`, `companies_house_key`, `public_domain`, `operator_details`). |
+
+## The form format (`App\Services\Forms\FormSchema`)
+
+Forms are stored as a list of steps, each `{title, fields: [...]}`. A field has `key`, `type`, `label`, optional `required`, `help`, `options` (`[{value, label, icon?}]`), `prefill` (one of `FormSchema::PREFILL`), and `visible_if` (`{field, equals|contains}`). Types are in `FormSchema::TYPES`: choice_images, checkbox, radio, yes_no, text, textarea, email, uk_mobile, uk_postcode, company_search, number, date, file, info.
+
+`FormSchema::clean()` tidies anything saved; `toSurvey()` turns steps into SurveyJS JSON for the browser; `visible()` evaluates `visible_if`; `startingAnswers()` and `skippedSteps()` use the prefill so people are not asked twice. The server re-checks every answer against the steps (`FormDesk::check()`), so the browser is never trusted.
+
+A field with key `consent` and one option is the agreement: its wording is copied into `meta.consent_text` when ticked.
+
+There is no drag-and-drop builder (Martin's decision, 2026-12-02). Claude writes the steps JSON; the admin has a JSON editor and a preview.
+
+`FormTemplates` has ready-made forms (utility bills comparison, simple enquiry).
+
+## Services (`app/Services/Forms`)
+
+- `FormDesk` — the life of an entry: `start()`, `linkFor()` (one private link per external_ref), `opened()`, `progress()` (saves answers, captures the email, clears `abandoned_at` when they come back), `upload()`, `complete()` (checks, keeps the agreement, emails thanks and an upload link if documents are missing, tells admins, sends the webhook), `remind()`, `deleteOldFiles()`, `pack()` (zip of answers and files).
+- `FormMailer` — plain emails through Resend in the site's name, with List-Unsubscribe headers on reminders.
+- `FormWebhook` + `App\Jobs\SendFormWebhook` — signed webhooks, 4 tries (backoff 1, 5, 30 minutes). Header `X-Forms-Signature: sha256=` + HMAC-SHA256 of the body with the form's `webhook_secret`; `X-Forms-Event` names the event: `form.completed`, `form.awaiting_documents`, `form.documents_received`, `form.abandoned` (only when `webhook_on_abandon`). Payload: event, form, submission (id, status, external_ref, email, link, dates), answers, labels, files, missing_documents, consent, source.
+- `FormLinks` — builds public links on the public domain.
+- `CompaniesHouse` — business name lookup for `company_search` fields.
+- `EntryExport` — CSV download, protected against spreadsheet formula injection.
+
+## Routes
+
+Public (`routes/web.php`), all throttled, no login (the token is the key):
+
+- `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link.
+- `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`.
+- `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields). Sends a `frame-ancestors` header listing the site's domains and the form's extra embed sites.
+- `POST /f/{slug}/{token}/save|upload|complete`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
+- `admin-files/...` document downloads for signed-in admins of that workspace.
+
+Unknown slugs, and tokens this service has never seen, redirect to `FORMS_LEGACY_URL` with the same path.
+
+API (`routes/api.php`), with the workspace key as a Bearer token (made under Admin > Settings > "New API key for Leads"):
+
+- `POST /api/v1/forms/{slug}/links` `{external_ref, prefill}` → `{id, url, upload_url, status, ...}`. 201 the first time, 200 with the same link after.
+- `GET /api/v1/entries/{id}` → summary and answers.
+- `GET /api/v1/entries/{id}/files/{file}` → the document.
+
+Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template, edit, JSON steps, preview, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings.
+
+## Commands and scheduler (`routes/console.php`)
+
+- `forms:remind` every 15 minutes — abandoned-form reminders and document reminders.
+- `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.
+- `forms:make-admin {email} {--name}` — makes or resets an admin.
+- `forms:import-leads --database= --files= --slug=* --site= --webhook=` — copies forms and entries from Martin's Leads, read-only. Keeps tokens, sets `external_ref` to `lead:{id}`, marks webhooks as already sent, copies documents. Safe to run twice.
+
+## Gotchas
+
+- **Filament closures:** Filament fills closure arguments by name. A query closure must name its argument `$query` (`fn (Builder $query) => ...`); `$q` gets an empty builder and fails with "Call to a member function ... on null".
+- Form posts are exempt from CSRF (`f/*`), because they run inside other sites' frames where cookies are blocked. The private token protects them, and a hidden `website_hp` box catches bots.
+- Reminder emails use `Mail::mailer('resend')` in production and the default mailer in tests.
+- `PublicUrl::$resolver` lets tests fake DNS.

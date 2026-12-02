@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Filament\Resources\Entries;
+
+use App\Filament\Resources\Entries\Pages\ListEntries;
+use App\Filament\Resources\Entries\Pages\ViewEntry;
+use App\Models\Entry;
+use App\Services\Forms\FormDesk;
+use App\Support\CurrentWorkspace;
+use BackedEnum;
+use Filament\Actions\ViewAction;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
+
+/** Everyone who opened a form: finished, part way, or stopped. */
+class EntryResource extends Resource
+{
+    protected static ?string $model = Entry::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxStack;
+
+    protected static ?int $navigationSort = 2;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereHas('form', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()));
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Section::make('Answers')->schema([
+                Text::make(fn (Entry $record) => new HtmlString(self::answersHtml($record))),
+            ]),
+            Section::make('Documents')->schema([
+                Text::make(fn (Entry $record) => new HtmlString(self::filesHtml($record))),
+            ]),
+            Section::make('Where they came from')->collapsed()->schema([
+                Text::make(fn (Entry $record) => new HtmlString(collect($record->meta ?? [])->map(fn ($v, $k) => '<div><strong>'.e($k).':</strong> '.e(is_scalar($v) ? (string) $v : json_encode($v)).'</div>')->implode('') ?: 'Nothing recorded.')),
+            ]),
+        ]);
+    }
+
+    public static function answersHtml(Entry $entry): string
+    {
+        $desk = app(FormDesk::class);
+        $html = '';
+        foreach ($entry->steps() as $step) {
+            $html .= '<div style="margin-bottom:.8rem"><strong>'.e($step['title']).'</strong><dl style="margin:.3rem 0 0">';
+            foreach ($step['fields'] as $f) {
+                if ($f['type'] !== 'info') {
+                    $html .= '<dt style="color:#6b7280;font-size:.85rem">'.e($f['label']).'</dt><dd style="margin:0 0 .4rem">'.e($desk->display($f, $entry->answers[$f['key']] ?? null, $entry)).'</dd>';
+                }
+            }
+            $html .= '</dl></div>';
+        }
+        if ($entry->consentText()) {
+            $html .= '<p style="color:#6b7280;font-size:.85rem">Agreement ticked: "'.e($entry->meta['consent_text'] ?? '').'"</p>';
+        }
+
+        return $html ?: 'No answers yet.';
+    }
+
+    public static function filesHtml(Entry $entry): string
+    {
+        $files = $entry->files()->orderBy('id')->get();
+        if ($files->isEmpty()) {
+            return 'None.';
+        }
+
+        return $files->map(fn ($f) => $f->deleted_at ? e($f->name).' <span style="color:#888">(deleted '.$f->deleted_at->format('j M Y').')</span>'
+            : '<a style="text-decoration:underline" href="'.e(route('admin.files.file', $f)).'">'.e($f->name).'</a>')->implode('<br>')
+            .'<br><br><a style="text-decoration:underline" href="'.e(route('admin.files.pack', $entry)).'">Download answers and documents (zip)</a>';
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('form', 'version'))
+            ->defaultSort('updated_at', 'desc')
+            ->columns([
+                TextColumn::make('who')->label('Who')
+                    ->state(fn (Entry $r) => $r->answers['company'] ?? $r->answers['company_name_manual'] ?? trim(($r->answers['first_name'] ?? '').' '.($r->answers['last_name'] ?? '')) ?: ($r->email ?: 'Not given yet'))
+                    ->description(fn (Entry $r) => $r->email),
+                TextColumn::make('form.name')->label('Form')->badge(),
+                TextColumn::make('status')->badge()->formatStateUsing(fn ($state, Entry $r) => $r->statusLabel())->color(fn ($state) => Entry::COLOURS[$state] ?? 'gray')
+                    ->description(fn (Entry $r) => $r->abandoned_at && ! $r->isDone() ? 'Stopped, '.$r->reminders_sent.' reminder'.($r->reminders_sent === 1 ? '' : 's').' sent' : null),
+                TextColumn::make('updated_at')->label('Last activity')->since()->sortable(),
+                TextColumn::make('meta.utm_source')->label('Source')->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('form_id')->label('Form')->relationship('form', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id())),
+                SelectFilter::make('status')->options(Entry::STATUSES),
+                TernaryFilter::make('abandoned')->label('Stopped part way')
+                    ->queries(true: fn (Builder $query) => $query->whereNotNull('abandoned_at')->whereNotIn('status', ['completed', 'awaiting_documents']),
+                        false: fn (Builder $query) => $query->whereNull('abandoned_at')),
+            ])
+            ->recordActions([ViewAction::make()]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ListEntries::route('/'), 'view' => ViewEntry::route('/{record}')];
+    }
+}

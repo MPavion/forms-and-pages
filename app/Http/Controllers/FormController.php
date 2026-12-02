@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Entry;
+use App\Models\Form;
+use App\Models\FormEvent;
+use App\Models\Suppression;
+use App\Services\Forms\CompaniesHouse;
+use App\Services\Forms\FormDesk;
+use App\Services\Forms\FormLinks;
+use App\Services\Forms\FormSchema;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
+
+/** The public forms at /f/{slug}. No login: a private token in the link identifies each person. */
+class FormController extends Controller
+{
+    public function __construct(private readonly FormDesk $desk) {}
+
+    /** The open link (e.g. on a website): starts a new private copy and moves to its link so it can be resumed. */
+    public function start(Request $request, string $slug)
+    {
+        $form = $this->form($slug, $request);
+        if (! $form instanceof Form) {
+            return $form;
+        }
+        $entry = $this->desk->start($form, $this->meta($request));
+
+        return redirect()->route('forms.show', [$form->slug, $entry->token] + ($request->boolean('embed') ? ['embed' => 1] : []));
+    }
+
+    /**
+     * The script another website pastes in: it puts the form in a frame where the script sits, sizes it to fit,
+     * passes on the page's tracking details, and announces "formsandpages:complete" when the form is finished.
+     */
+    public function embed(Request $request, string $slug)
+    {
+        $form = $this->form($slug, $request);
+        if (! $form instanceof Form) {
+            return $form;
+        }
+        $js = view('forms.embed-js', ['start' => FormLinks::route('forms.start', $form->slug), 'title' => $form->headline])->render();
+
+        return response($js, 200, ['Content-Type' => 'application/javascript; charset=utf-8', 'Cache-Control' => 'public, max-age=300',
+            'X-Robots-Tag' => 'noindex']);
+    }
+
+    public function show(Request $request, string $slug, string $token)
+    {
+        $resolved = $this->resolve($slug, $token, $request);
+        if (! is_array($resolved)) {
+            return $resolved;
+        }
+        [$form, $entry] = $resolved;
+        $this->desk->opened($entry);
+        if (! $entry->meta && $request->query()) {
+            $entry->update(['meta' => $this->meta($request)]);
+        }
+        $allSteps = $entry->steps();
+        $uploadOnly = $request->boolean('upload') || $entry->status === 'awaiting_documents';
+        $steps = $allSteps;
+        if ($uploadOnly) {
+            $files = collect($entry->fields())->filter(fn ($f) => $f['type'] === 'file' && FormSchema::visible($f, $entry->answers ?? []))->values()->all();
+            $steps = $files ? [['title' => 'Upload your documents', 'fields' => $files]] : [];
+        }
+        $prefill = $entry->prefill ?? [];
+        $survey = FormSchema::toSurvey($steps, $uploadOnly ? [] : FormSchema::skippedSteps($steps, $prefill));
+        $answers = FormSchema::startingAnswers($allSteps, $prefill, $entry->answers ?? []);
+        $fields = collect($entry->fields());
+        $embed = $request->boolean('embed');
+
+        $cfg = [
+            'survey' => $survey, 'answers' => (object) $answers, 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed,
+            'startPage' => $uploadOnly ? 0 : min(max(0, $entry->page_reached - 1), max(0, count($steps) - 1)),
+            'companyFields' => $fields->where('type', 'company_search')->pluck('key')->values(),
+            'postcodeKey' => $fields->firstWhere('prefill', 'site_postcode')['key'] ?? null,
+            'buildingKey' => $fields->firstWhere('prefill', 'building')['key'] ?? null,
+            'postcodeFields' => $fields->where('type', 'uk_postcode')->pluck('key')->values(),
+            'urls' => ['save' => route('forms.save', [$form->slug, $entry->token]), 'upload' => route('forms.upload', [$form->slug, $entry->token]),
+                'complete' => route('forms.complete', [$form->slug, $entry->token]), 'companies' => route('forms.companies', $form->slug),
+                'postcode' => route('forms.postcode', $form->slug)],
+        ];
+
+        return response()->view('forms.page', [
+            'form' => $form, 'entry' => $entry, 'cfg' => $cfg, 'uploadOnly' => $uploadOnly, 'done' => $entry->isDone() && ! $uploadOnly, 'embed' => $embed,
+            'files' => $entry->files()->whereNull('deleted_at')->get(['field', 'name']),
+        ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer')
+            ->header('Content-Security-Policy', $form->frameAncestors());
+    }
+
+    public function save(Request $request, string $slug, string $token): JsonResponse
+    {
+        [, $entry] = $this->resolveOrFail($slug, $token);
+        if (! $this->isBot($request)) {
+            $this->desk->progress($entry, (array) $request->input('answers', []), (int) $request->input('page', 0));
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function upload(Request $request, string $slug, string $token): JsonResponse
+    {
+        [, $entry] = $this->resolveOrFail($slug, $token);
+        $request->validate([
+            'field' => ['required', 'string', 'max:60'],
+            'files' => ['required', 'array', 'max:'.FormSchema::MAX_FILES],
+            'files.*' => ['file', 'mimes:'.implode(',', FormSchema::FILE_TYPES), 'max:10240'],
+        ]);
+        $stored = $this->desk->upload($entry, $request->string('field'), $request->file('files'));
+
+        return response()->json(['files' => array_map(fn ($f) => ['name' => $f->name, 'content' => $f->name, 'type' => 'stored'], $stored)]);
+    }
+
+    public function complete(Request $request, string $slug, string $token): JsonResponse
+    {
+        [$form, $entry] = $this->resolveOrFail($slug, $token);
+        if ($this->isBot($request)) {
+            return response()->json(['ok' => true, 'message' => $form->thank_you]);
+        }
+        $errors = $this->desk->complete($entry, (array) $request->input('answers', []));
+        if ($errors) {
+            return response()->json(['ok' => false, 'errors' => $errors], 422);
+        }
+        $entry->refresh();
+
+        return response()->json(['ok' => true, 'message' => $form->thank_you ?: 'Thank you. We will be in touch shortly.',
+            'missing' => $this->desk->missingDocuments($entry)]);
+    }
+
+    /** The link at the bottom of every reminder. GET shows a button (so mail scanners do not unsubscribe people); POST does it. */
+    public function unsubscribe(Request $request, string $slug, string $token)
+    {
+        [$form, $entry] = $this->resolveOrFail($slug, $token);
+        if ($request->isMethod('post')) {
+            $entry->update(['unsubscribed_at' => now()]);
+            if ($entry->email) {
+                Suppression::add($form->workspace_id, $entry->email, 'unsubscribed');
+            }
+            FormEvent::log($entry, 'unsubscribe');
+
+            return response()->view('forms.unsubscribe', ['form' => $form, 'entry' => $entry, 'done' => true]);
+        }
+
+        return response()->view('forms.unsubscribe', ['form' => $form, 'entry' => $entry, 'done' => (bool) $entry->unsubscribed_at])
+            ->header('X-Robots-Tag', 'noindex');
+    }
+
+    public function companies(Request $request, string $slug): JsonResponse
+    {
+        $this->formOrFail($slug);
+        $q = trim((string) $request->query('q'));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['results' => []]);
+        }
+        try {
+            return response()->json(['results' => CompaniesHouse::lookup(mb_substr($q, 0, 80))]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['results' => []]);
+        }
+    }
+
+    public function postcode(Request $request, string $slug): JsonResponse
+    {
+        $this->formOrFail($slug);
+        $pc = FormSchema::normalisePostcode((string) $request->query('postcode'));
+
+        return response()->json(['valid' => $pc !== null && FormDesk::postcodeIsReal($pc), 'postcode' => $pc]);
+    }
+
+    public function privacy(Request $request, string $slug)
+    {
+        $form = $this->form($slug, $request);
+        if (! $form instanceof Form) {
+            return $form;
+        }
+
+        return response()->view('forms.privacy', ['form' => $form])->header('X-Robots-Tag', 'noindex');
+    }
+
+    /**
+     * A live form, or, for a slug this service does not have, a redirect to the same address on the old
+     * Leads system (so links and embeds made before the move keep working). 404 when neither applies.
+     */
+    private function form(string $slug, Request $request): Form|Response
+    {
+        $form = Form::with('site', 'publishedVersion', 'workspace')->where('slug', $slug)->first();
+        if ($form && $form->active && $form->isPublished()) {
+            return $form;
+        }
+        if (! $form && ($legacy = rtrim((string) config('forms.legacy_url'), '/'))) {
+            return redirect()->away($legacy.'/'.ltrim($request->getRequestUri(), '/'), 302);
+        }
+        throw new NotFoundHttpException;
+    }
+
+    private function formOrFail(string $slug): Form
+    {
+        return Form::with('site', 'publishedVersion', 'workspace')->where('slug', $slug)->where('active', true)->whereNotNull('published_version_id')->firstOrFail();
+    }
+
+    /** @return array{0: Form, 1: Entry}|Response */
+    private function resolve(string $slug, string $token, Request $request): array|Response
+    {
+        $form = $this->form($slug, $request);
+        if (! $form instanceof Form) {
+            return $form;
+        }
+        $entry = Entry::with('version')->where('form_id', $form->id)->where('token', $token)->first();
+        if (! $entry && ! Entry::where('token', $token)->exists() && ($legacy = rtrim((string) config('forms.legacy_url'), '/'))) {
+            return redirect()->away($legacy.'/'.ltrim($request->getRequestUri(), '/'), 302); // a private link made by Leads before the move
+        }
+        abort_unless($entry, 404);
+        $entry->setRelation('form', $form);
+
+        return [$form, $entry];
+    }
+
+    /** @return array{0: Form, 1: Entry} */
+    private function resolveOrFail(string $slug, string $token): array
+    {
+        $form = $this->formOrFail($slug);
+        $entry = Entry::with('version')->where('form_id', $form->id)->where('token', $token)->firstOrFail();
+        $entry->setRelation('form', $form);
+
+        return [$form, $entry];
+    }
+
+    /** The hidden "website" box is invisible to people; bots fill it in. */
+    private function isBot(Request $request): bool
+    {
+        return filled($request->input('website_hp'));
+    }
+
+    private function meta(Request $request): array
+    {
+        $embed = $request->boolean('embed');
+        $meta = array_filter([
+            'utm_source' => $request->query('utm_source'), 'utm_medium' => $request->query('utm_medium'),
+            'utm_campaign' => $request->query('utm_campaign'), 'utm_content' => $request->query('utm_content'),
+            'utm_term' => $request->query('utm_term'), 'keyword' => $request->query('keyword'),
+            'gclid' => $request->query('gclid'), 'fbclid' => $request->query('fbclid'),
+            // Shown inside another website: the script passes that page's address and the visitor's referrer.
+            'source_url' => $embed ? $request->query('src') : null,
+            'referrer' => mb_substr((string) ($embed ? $request->query('ref') : $request->headers->get('referer')), 0, 250) ?: null,
+        ], fn ($v) => filled($v) && is_scalar($v));
+
+        return array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, 250) : $v, $meta);
+    }
+}

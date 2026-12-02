@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Entry;
+use App\Models\EntryFile;
+use App\Models\Form;
+use App\Models\Workspace;
+use App\Services\Forms\FormDesk;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * For other systems (Martin's Leads): make a private, pre-filled link for someone they already know,
+ * check an entry, and fetch an uploaded document. Authenticated with the workspace key (Bearer).
+ */
+class LinkController extends Controller
+{
+    public function __construct(private readonly FormDesk $desk) {}
+
+    public function link(Request $request, string $slug): JsonResponse
+    {
+        $form = $this->form($request, $slug);
+        $data = $request->validate([
+            'external_ref' => ['required', 'string', 'max:100'],
+            'prefill' => ['nullable', 'array', 'max:40'],
+        ]);
+        $prefill = array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, 500) : $v, array_filter($data['prefill'] ?? [], fn ($v) => is_scalar($v)));
+        $entry = $this->desk->linkFor($form, $data['external_ref'], $prefill);
+
+        return response()->json($this->summary($entry->setRelation('form', $form)), $entry->wasRecentlyCreated ? 201 : 200);
+    }
+
+    public function entry(Request $request, int $id): JsonResponse
+    {
+        $entry = $this->entryFor($request, $id);
+
+        return response()->json($this->summary($entry) + ['answers' => (object) ($entry->answers ?? [])]);
+    }
+
+    public function file(Request $request, int $id, int $file)
+    {
+        $entry = $this->entryFor($request, $id);
+        $f = EntryFile::where('entry_id', $entry->id)->whereNull('deleted_at')->findOrFail($file);
+        abort_unless(Storage::disk('local')->exists($f->path), 404);
+
+        return Storage::disk('local')->download($f->path, $f->name);
+    }
+
+    private function workspace(Request $request): Workspace
+    {
+        $ws = Workspace::forApiKey($request->bearerToken());
+        abort_unless($ws, 401, 'A valid API key is needed.');
+
+        return $ws;
+    }
+
+    private function form(Request $request, string $slug): Form
+    {
+        $form = Form::where('workspace_id', $this->workspace($request)->id)->where('slug', $slug)->firstOrFail();
+        abort_unless($form->active && $form->isPublished(), 409, 'This form is not live.');
+
+        return $form;
+    }
+
+    private function entryFor(Request $request, int $id): Entry
+    {
+        $ws = $this->workspace($request);
+
+        return Entry::with('form', 'version')->whereHas('form', fn ($q) => $q->where('workspace_id', $ws->id))->findOrFail($id);
+    }
+
+    private function summary(Entry $entry): array
+    {
+        return ['id' => $entry->id, 'url' => $entry->url(), 'upload_url' => $entry->uploadUrl(), 'status' => $entry->status,
+            'external_ref' => $entry->external_ref, 'step_reached' => $entry->page_reached, 'completed_at' => $entry->completed_at?->toIso8601String()];
+    }
+}
