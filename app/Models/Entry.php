@@ -18,7 +18,7 @@ class Entry extends Model
 
     public const COLOURS = ['sent' => 'gray', 'opened' => 'info', 'started' => 'warning', 'awaiting_documents' => 'warning', 'completed' => 'success'];
 
-    protected $fillable = ['form_id', 'form_version_id', 'token', 'external_ref', 'prefill', 'answers', 'meta', 'page_reached', 'status', 'email',
+    protected $fillable = ['form_id', 'form_version_id', 'token', 'external_ref', 'prefill', 'answers', 'scores', 'meta', 'page_reached', 'status', 'email',
         'opened_at', 'started_at', 'last_activity_at', 'abandoned_at', 'completed_at', 'reminders_sent', 'last_reminded_at', 'upload_link_sent_at',
         'unsubscribed_at', 'files_deleted_at', 'webhook_sent_at', 'webhook_error'];
 
@@ -26,7 +26,7 @@ class Entry extends Model
 
     protected function casts(): array
     {
-        return ['prefill' => 'array', 'answers' => 'array', 'meta' => 'array', 'opened_at' => 'datetime', 'started_at' => 'datetime',
+        return ['prefill' => 'array', 'answers' => 'array', 'scores' => 'array', 'meta' => 'array', 'opened_at' => 'datetime', 'started_at' => 'datetime',
             'last_activity_at' => 'datetime', 'abandoned_at' => 'datetime', 'completed_at' => 'datetime', 'last_reminded_at' => 'datetime',
             'upload_link_sent_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'files_deleted_at' => 'datetime', 'webhook_sent_at' => 'datetime'];
     }
@@ -55,6 +55,18 @@ class Entry extends Model
     public function steps(): array
     {
         return $this->version?->steps ?? $this->form->liveSteps();
+    }
+
+    /** How this person's version scores answers, else the live one's. Null when the form is not scored. */
+    public function scoring(): ?array
+    {
+        return $this->version ? ($this->version->scoring ?: null) : $this->form->liveScoring();
+    }
+
+    /** True when there are results to show this person. */
+    public function hasResults(): bool
+    {
+        return ! empty($this->scores['results']);
     }
 
     public function fields(): array

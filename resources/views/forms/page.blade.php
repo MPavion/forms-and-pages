@@ -20,6 +20,8 @@
         .intro { margin: 0 0 18px; color: #52606d; }
         .done { background: #fff; border-radius: 12px; padding: 28px; border-left: 5px solid var(--brand); }
         .done h2 { margin-top: 0; }
+        .result { margin-bottom: 16px; }
+        .result .score { color: #3e4c59; }
         .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
         .ch-wrap { position: relative; }
         .ch-list { position: absolute; z-index: 20; left: 0; right: 0; background: #fff; border: 1px solid #d0d5dd; border-radius: 8px; margin: 4px 0 0; padding: 0; list-style: none; max-height: 280px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.1); }
@@ -47,7 +49,22 @@
 @endunless
 <main>
     @if ($done)
-        <div class="done"><h2>Thank you</h2><p>{{ $form->thank_you ?: 'We have your details and will be in touch shortly.' }}</p></div>
+        @if ($entry->hasResults())
+            <h1>{{ $form->headline }}</h1>
+            <p class="intro">{{ $form->thank_you ?: 'Thank you for completing it. Here are your results.' }}</p>
+            @foreach ($entry->scores['results'] as $r)
+                <div class="done result">
+                    <h2>{{ $r['title'] }}</h2>
+                    @if ($line = \App\Services\Forms\FormScoring::scoreLine($r, $entry->scores))<p class="score"><strong>{{ $line }}</strong></p>@endif
+                    @foreach (preg_split("/\n\s*\n/", (string) $r['text']) as $para)
+                        @if (trim($para) !== '')<p>{!! \App\Services\Forms\FormScoring::html(trim($para)) !!}</p>@endif
+                    @endforeach
+                </div>
+            @endforeach
+            <p class="intro">This page is private to you. Keep the link if you want to come back to your results.</p>
+        @else
+            <div class="done"><h2>Thank you</h2><p>{{ $form->thank_you ?: 'We have your details and will be in touch shortly.' }}</p></div>
+        @endif
     @else
         <h1>{{ $uploadOnly ? 'Upload your documents' : $form->headline }}</h1>
         @if (! $uploadOnly && $form->intro)<p class="intro">{{ $form->intro }}</p>@endif
@@ -154,6 +171,7 @@
             const j = await r.json().catch(() => ({}));
             if (r.ok && j.ok) {
                 finished = true; s.doComplete();
+                if (j.results && !cfg.uploadOnly) { tellHost({ type: 'complete', missing: false }); window.location.reload(); return; }
                 document.getElementById('thanks-text').textContent = cfg.uploadOnly ? 'Thank you, we have your documents.' : j.message;
                 document.getElementById('thanks-more').hidden = cfg.uploadOnly || !(j.missing && j.missing.length);
                 document.getElementById('thanks').hidden = false; document.getElementById('form').hidden = true;

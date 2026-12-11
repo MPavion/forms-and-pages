@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Forms\Pages;
 
 use App\Filament\Resources\Forms\FormResource;
 use App\Services\Forms\FormSchema;
+use App\Services\Forms\FormScoring;
 use App\Services\Forms\FormTemplates;
 use App\Support\CurrentWorkspace;
 use Filament\Forms\Components\Select;
@@ -32,7 +33,7 @@ class CreateForm extends CreateRecord
         unset($data['template']);
 
         return $data + ['workspace_id' => CurrentWorkspace::id(), 'headline' => $t['headline'], 'intro' => $t['intro'],
-            'thank_you' => $t['thank_you'], 'steps' => FormSchema::clean($t['steps'])];
+            'thank_you' => $t['thank_you'], 'steps' => FormSchema::clean($t['steps']), 'scoring' => FormScoring::clean($t['scoring'] ?? null)];
     }
 
     protected function getRedirectUrl(): string
