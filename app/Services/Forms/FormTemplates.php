@@ -6,13 +6,16 @@ namespace App\Services\Forms;
 class FormTemplates
 {
     public const LIST = ['utility_bills' => 'Utility bills comparison (Cut My Utility Bills)', 'enquiry' => 'Simple enquiry',
-        'self_assessment' => 'Self-assessment with scored results'];
+        'self_assessment' => 'Self-assessment with scored results',
+        'adhd_reflection' => 'ADHD self-assessment (martinpavion.com)', 'blocks_to_success' => 'Blocks to Success quiz (martinpavion.com)'];
 
     public static function get(string $key): array
     {
         return match ($key) {
             'utility_bills' => self::utilityBills(),
             'self_assessment' => self::selfAssessment(),
+            'adhd_reflection' => MartinPavionQuizzes::adhd(),
+            'blocks_to_success' => MartinPavionQuizzes::blocks(),
             default => self::enquiry(),
         };
     }

@@ -37,21 +37,87 @@ class FormScoring
             return $key === '' ? null : ['key' => $key, 'label' => Str::limit(trim((string) ($t['label'] ?? Str::headline($key))), 80, '')];
         })->filter()->unique('key')->values();
         $known = $totals->pluck('key')->push(self::DEFAULT_TOTAL)->all();
-        $results = collect(is_array($s['results'] ?? null) ? $s['results'] : [])->take(40)->map(function ($r) use ($known) {
-            if (! is_array($r) || ! is_numeric($r['min'] ?? null) || ! is_numeric($r['max'] ?? null) || blank($r['title'] ?? null)) {
-                return null;
-            }
-            $total = FormSchema::key($r['total'] ?? self::DEFAULT_TOTAL) ?: self::DEFAULT_TOTAL;
-
-            return in_array($total, $known, true) ? ['total' => $total, 'min' => $r['min'] + 0, 'max' => max($r['min'] + 0, $r['max'] + 0),
-                'title' => Str::limit(trim((string) $r['title']), 150, ''), 'text' => Str::limit(trim((string) ($r['text'] ?? '')), 4000, '')] : null;
-        })->filter()->values()->all();
+        $results = collect(is_array($s['results'] ?? null) ? $s['results'] : [])->take(60)->map(fn ($r) => is_array($r) ? self::cleanResult($r, $known) : null)
+            ->filter()->values()->all();
         if (! $results) {
             return null;
         }
 
         return array_filter(['totals' => $totals->all(), 'results' => $results,
             'show_score' => (bool) ($s['show_score'] ?? true), 'email' => (bool) ($s['email'] ?? false)], fn ($v) => $v !== []);
+    }
+
+    /**
+     * One result: shown when all its conditions hold. Conditions: a total's score from `min` to `max`; `when`, a list of
+     * such ranges on other totals; `highest`, a total that beat every other (ties go to the first listed); or `always`.
+     * Results share a `section` (by default their total): only the first that matches in each section is shown.
+     */
+    private static function cleanResult(array $r, array $known): ?array
+    {
+        if (blank($r['title'] ?? null)) {
+            return null;
+        }
+        $range = function ($c) use ($known) {
+            $total = FormSchema::key($c['total'] ?? self::DEFAULT_TOTAL) ?: self::DEFAULT_TOTAL;
+            if (! in_array($total, $known, true) || (! is_numeric($c['min'] ?? null) && ! is_numeric($c['max'] ?? null))) {
+                return null;
+            }
+
+            return array_filter(['total' => $total, 'min' => is_numeric($c['min'] ?? null) ? $c['min'] + 0 : null,
+                'max' => is_numeric($c['max'] ?? null) ? $c['max'] + 0 : null], fn ($v) => $v !== null);
+        };
+        $out = [];
+        if (isset($r['min']) || isset($r['max'])) {
+            if (! $main = $range($r)) {
+                return null;
+            }
+            $out += $main;
+        }
+        if (isset($r['when'])) {
+            $when = array_map($range, is_array($r['when']) ? array_slice($r['when'], 0, 10) : []);
+            if (! $when || in_array(null, $when, true)) {
+                return null;
+            }
+            $out['when'] = $when;
+        }
+        if (isset($r['highest'])) {
+            $h = FormSchema::key($r['highest']);
+            if (! in_array($h, $known, true)) {
+                return null;
+            }
+            $out['highest'] = $h;
+        }
+        if (! $out && empty($r['always'])) {
+            return null;
+        }
+        $section = FormSchema::key($r['section'] ?? '') ?: ($out['total'] ?? $out['highest'] ?? 'result');
+        if (isset($out['highest'])) {
+            $section = FormSchema::key($r['section'] ?? '') ?: 'result';
+        }
+
+        return ['section' => $section] + $out + ['title' => Str::limit(trim((string) $r['title']), 150, ''),
+            'text' => Str::limit(trim((string) ($r['text'] ?? '')), 6000, '')] + (! empty($r['hide_score']) ? ['hide_score' => true] : []);
+    }
+
+    /** Whether a result's conditions hold for these totals. */
+    private static function matches(array $r, array $totals, array $order): bool
+    {
+        $in = fn ($c) => ($score = $totals[$c['total']]['score'] ?? 0) >= ($c['min'] ?? -INF) && $score <= ($c['max'] ?? INF);
+        if (isset($r['total']) && ! $in($r)) {
+            return false;
+        }
+        foreach ($r['when'] ?? [] as $c) {
+            if (! $in($c)) {
+                return false;
+            }
+        }
+        if (isset($r['highest'])) {
+            $top = collect($order)->reduce(fn ($carry, $k) => $carry === null || ($totals[$k]['score'] ?? 0) > ($totals[$carry]['score'] ?? 0) ? $k : $carry);
+
+            return $top === $r['highest'];
+        }
+
+        return true;
     }
 
     /**
@@ -117,14 +183,20 @@ class FormScoring
 
             return strtr($text, ['{score}' => self::show($totals[$total]['score'] ?? 0), '{max}' => self::show($totals[$total]['max'] ?? 0)]);
         };
+        // Totals in the order they were named, for "highest" (ties go to the first).
+        $order = collect($scoring['totals'] ?? [])->pluck('key')->all() ?: [self::DEFAULT_TOTAL];
         $results = [];
-        foreach (collect($scoring['results'])->groupBy('total') as $total => $bands) {
-            $score = $totals[$total]['score'] ?? 0;
-            $band = $bands->first(fn ($b) => $score >= $b['min'] && $score <= $b['max']);
-            if ($band) {
-                $results[] = ['total' => $total, 'label' => $labels[$total] ?? ($total === self::DEFAULT_TOTAL ? 'Your score' : Str::headline($total)),
-                    'score' => $score, 'max' => $totals[$total]['max'] ?? 0, 'title' => $fill($band['title'], $total), 'text' => $fill($band['text'], $total)];
+        foreach (collect($scoring['results'])->groupBy(fn ($r) => $r['section'] ?? $r['total'] ?? 'result') as $bands) {
+            $band = $bands->first(fn ($b) => self::matches($b, $totals, $order));
+            if (! $band) {
+                continue;
             }
+            $total = $band['total'] ?? $band['highest'] ?? null;
+            $results[] = ['section' => $band['section'] ?? $total, 'total' => $total,
+                'label' => $total ? ($labels[$total] ?? ($total === self::DEFAULT_TOTAL ? 'Your score' : Str::headline($total))) : null,
+                'score' => $total ? ($totals[$total]['score'] ?? 0) : null, 'max' => $total ? ($totals[$total]['max'] ?? 0) : null,
+                'score_line' => $total !== null && empty($band['hide_score']) && ($scoring['show_score'] ?? true),
+                'title' => $fill($band['title'], (string) $total), 'text' => $fill($band['text'], (string) $total)];
         }
 
         return ['totals' => (object) $totals, 'results' => $results, 'show_score' => (bool) ($scoring['show_score'] ?? true)];
@@ -134,8 +206,22 @@ class FormScoring
     public static function text(array $scores): string
     {
         return collect($scores['results'] ?? [])->map(fn ($r) => ($r['title'])
-            .(! empty($scores['show_score']) ? "\n".$r['label'].': '.self::show($r['score']).' out of '.self::show($r['max']) : '')
+            .(self::scoreLine($r, $scores) ? "\n".self::scoreLine($r, $scores) : '')
             .(filled($r['text']) ? "\n\n".$r['text'] : ''))->implode("\n\n---\n\n");
+    }
+
+    /** "Inattention: 12 out of 36", or null when this result does not show a score. */
+    public static function scoreLine(array $r, array $scores): ?string
+    {
+        $show = $r['score_line'] ?? (! empty($scores['show_score']) && isset($r['total']));
+
+        return $show && isset($r['score']) ? $r['label'].': '.self::show($r['score']).' out of '.self::show($r['max']) : null;
+    }
+
+    /** A paragraph of result text as safe HTML: line breaks kept and web addresses made into links. */
+    public static function html(string $text): string
+    {
+        return preg_replace('#(https://[^\s<]+[^\s<.,;:!?)])#', '<a href="$1" target="_blank" rel="noopener">$1</a>', nl2br(e($text)));
     }
 
     public static function show(int|float $n): string

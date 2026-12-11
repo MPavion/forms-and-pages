@@ -75,7 +75,7 @@ class EntryResource extends Resource
         }
         if ($entry->hasResults()) {
             $html .= '<div style="margin-bottom:.8rem"><strong>Results</strong><ul style="margin:.3rem 0 0 1.2rem;list-style:disc">'
-                .collect($entry->scores['results'])->map(fn ($r) => '<li>'.e($r['label'].': '.FormScoring::show($r['score']).' out of '.FormScoring::show($r['max']).' ('.$r['title'].')').'</li>')->implode('')
+                .collect($entry->scores['results'])->map(fn ($r) => '<li>'.e(isset($r['score']) ? ($r['label'] ?? 'Score').': '.FormScoring::show($r['score']).' out of '.FormScoring::show($r['max']).' ('.$r['title'].')' : $r['title']).'</li>')->implode('')
                 .'</ul></div>';
         }
         if ($entry->consentText()) {

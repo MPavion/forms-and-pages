@@ -18,11 +18,13 @@ Martin asked whether the new service could replace everything on martinpavion.co
 - Migration `2026_12_11_000100_add_scoring`: `forms.scoring`, `form_versions.scoring`, `entries.scores`.
 - Page: finished scored entries show their results on the private link; the form reloads to it on completion.
 - Admin: scoring JSON box and summary on each form, results and signature picture on each entry. New template "Self-assessment with scored results".
-- Tests: `tests/Feature/QuizzesAndQuestionTypesTest.php` (8) and one admin test. Also checked in a real browser: every new question type renders, a signature drawn with the mouse is saved, the combined rule shows and hides a question, and a quiz shows its result page.
+- Results rules widened: `when` (ranges on several totals), `highest`, `always`, `section` (one result per section, first match wins) and `hide_score`; https addresses in result text become links.
+- `MartinPavionQuizzes`: two templates, "ADHD self-assessment (martinpavion.com)" and "Blocks to Success quiz (martinpavion.com)". ADHD questions and result texts are copied from the live quiz and /adhd-result/. Type is read from how many of the nine questions in each half were marked often or very often: 6 or more is "clear" (the DIVA threshold), 4 or 5 in either half is the middle band. This threshold is Claude's reading and needs Martin's OK. Blocks to Success: each answer points to the Perfectionist, Martyr or Imposter; the block chosen most wins, a tie goes to the Perfectionist, then the Martyr. Its result texts were not on the site, so they are drafts marked "DRAFT for Martin to rewrite".
+- Tests: `tests/Feature/QuizzesAndQuestionTypesTest.php` (11) and one admin test. Also checked in a real browser: every new question type renders, a signature drawn with the mouse is saved, the combined rule shows and hides a question, and a quiz shows its result page.
 
 ## Not done / next
 
-- Writing Martin's actual martinpavion.com forms as steps (ADHD self-assessment first). Needs the wording of each question and result, which lives in Fluent Forms; Claude can copy it from the live pages or from a Fluent Forms export.
+- Other martinpavion.com forms (contact, podcast/book, group coaching, hypnosis intake) are not yet written as steps.
 - Address lookup by postcode (paid data; not planned).
 - Payments: stay on WordPress.
 
@@ -30,3 +32,4 @@ Martin asked whether the new service could replace everything on martinpavion.co
 
 - Merge the update when happy. It goes live by itself within five minutes of merging.
 - Fix or re-link the "#1 subconscious block" card in WordPress.
+- After merging: create the two quizzes from their templates (or ask Claude to), then before publishing replace every line starting "MARTIN:" (the audio and MP3 links), rewrite the three draft Blocks to Success results, and confirm the ADHD thresholds.

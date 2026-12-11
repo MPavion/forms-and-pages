@@ -143,9 +143,18 @@ class FormResource extends Resource
         }
         $labels = collect($scoring['totals'] ?? [])->pluck('label', 'key');
 
-        return '<ul style="margin:0 0 .5rem 1.2rem;list-style:disc">'.collect($scoring['results'])->map(fn ($r) => '<li>'.e(($labels[$r['total']] ?? $r['total']).' '
-            .FormScoring::show($r['min']).' to '.FormScoring::show($r['max']).': '.$r['title']).'</li>')->implode('')
+        return '<ul style="margin:0 0 .5rem 1.2rem;list-style:disc">'.collect($scoring['results'])->map(fn ($r) => '<li>'.e(self::resultRule($r, $labels->all()).': '.$r['title']).'</li>')->implode('')
             .'</ul><span style="color:#888">'.(! empty($scoring['email']) ? 'Results are emailed with a private link.' : 'Results are shown on screen only.').'</span>';
+    }
+
+    public static function resultRule(array $r, array $labels): string
+    {
+        $range = fn ($c) => ($labels[$c['total']] ?? $c['total']).(isset($c['min'], $c['max']) ? ' '.FormScoring::show($c['min']).' to '.FormScoring::show($c['max'])
+            : (isset($c['min']) ? ' at least '.FormScoring::show($c['min']) : ' at most '.FormScoring::show($c['max'])));
+        $parts = array_merge(isset($r['total']) ? [$range($r)] : [], array_map($range, $r['when'] ?? []),
+            isset($r['highest']) ? ['highest score is '.($labels[$r['highest']] ?? $r['highest'])] : []);
+
+        return ($parts ? implode(' and ', $parts) : 'always').' ['.($r['section'] ?? '').']';
     }
 
     /** A readable list of the questions. */

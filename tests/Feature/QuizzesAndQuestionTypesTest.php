@@ -226,10 +226,11 @@ class QuizzesAndQuestionTypesTest extends TestCase
     public function test_scoring_settings_are_checked(): void
     {
         $this->assertNull(FormScoring::clean(''));
-        $this->assertNull(FormScoring::clean(['results' => [['min' => 0, 'title' => 'No max']]]));
+        $this->assertNull(FormScoring::clean(['results' => [['title' => 'No rule at all']]]));
+        $this->assertNull(FormScoring::clean(['results' => [['min' => 0, 'max' => 5]]]), 'A result needs a title.');
         $this->assertNull(FormScoring::clean(['results' => [['total' => 'unknown', 'min' => 0, 'max' => 1, 'title' => 'Unknown total']]]));
         $clean = FormScoring::clean('{"results":[{"min":0,"max":5,"title":"Low","text":"Hi"}],"email":true}');
-        $this->assertSame([['total' => 'total', 'min' => 0, 'max' => 5, 'title' => 'Low', 'text' => 'Hi']], $clean['results']);
+        $this->assertSame([['section' => 'total', 'total' => 'total', 'min' => 0, 'max' => 5, 'title' => 'Low', 'text' => 'Hi']], $clean['results']);
         $this->assertTrue($clean['email']);
     }
 
@@ -247,5 +248,121 @@ class QuizzesAndQuestionTypesTest extends TestCase
         ]])->assertOk();
 
         $this->assertSame('Moderate', $entry->fresh()->scores['results'][0]['title']);
+    }
+
+    /** A published form built from a template. */
+    private function fromTemplate(string $key): Form
+    {
+        $t = FormTemplates::get($key);
+        $form = Form::create(['name' => $key, 'headline' => $t['headline'], 'thank_you' => $t['thank_you'] ?? null,
+            'steps' => FormSchema::clean($t['steps']), 'scoring' => FormScoring::clean($t['scoring'])]);
+        $form->publish();
+
+        return $form->fresh();
+    }
+
+    /** Answers every ADHD question: the first $inattention and the first $hyperactivity of each nine "often", the rest "never". */
+    private function adhdAnswers(int $inattention, int $hyperactivity): array
+    {
+        $keys = collect(Form::first()->fields())->where('type', 'radio')->where('score_group', '!=', null)->pluck('score_group', 'key');
+        $seen = ['inattention' => 0, 'hyperactivity' => 0];
+        $answers = [];
+        foreach ($keys as $key => $group) {
+            $answers[$key] = ++$seen[$group] <= ($group === 'inattention' ? $inattention : $hyperactivity) ? 'often' : 'never';
+        }
+
+        return $answers + ['impact_areas' => ['work', 'family'], 'onset' => 'childhood', 'first_name' => 'Sam', 'email' => 'sam@example.com'];
+    }
+
+    private function completeQuiz(Form $form, array $answers): Entry
+    {
+        Entry::query()->delete();
+        $this->get("/f/{$form->slug}");
+        $entry = Entry::sole();
+        $this->postJson(route('forms.complete', [$form->slug, $entry->token]), ['answers' => $answers])->assertOk()->assertJsonPath('ok', true);
+
+        return $entry->fresh();
+    }
+
+    public function test_results_can_need_several_totals_pick_the_highest_and_show_one_per_section(): void
+    {
+        $scoring = FormScoring::clean(['totals' => [['key' => 'a'], ['key' => 'b']], 'show_score' => false, 'results' => [
+            ['section' => 'intro', 'always' => true, 'title' => 'Hello', 'text' => 'A {score:a}, B {score:b}'],
+            ['section' => 'type', 'when' => [['total' => 'a', 'min' => 2], ['total' => 'b', 'min' => 2]], 'title' => 'Both'],
+            ['section' => 'type', 'when' => [['total' => 'a', 'min' => 2]], 'title' => 'Only A'],
+            ['section' => 'type', 'always' => true, 'title' => 'Neither'],
+            ['section' => 'top', 'highest' => 'a', 'title' => 'A wins'],
+            ['section' => 'top', 'highest' => 'b', 'title' => 'B wins'],
+            ['total' => 'a', 'min' => 3, 'title' => 'A is high, score shown', 'hide_score' => false],
+        ]]);
+        $fields = FormSchema::clean([['title' => 'Q', 'fields' => [
+            ['key' => 'q1', 'type' => 'radio', 'label' => 'One', 'options' => [['value' => 'a', 'label' => 'A', 'scores' => ['a' => 1]], ['value' => 'b', 'label' => 'B', 'scores' => ['b' => 1]]]],
+            ['key' => 'q2', 'type' => 'radio', 'label' => 'Two', 'options' => [['value' => 'a', 'label' => 'A', 'scores' => ['a' => 1]], ['value' => 'b', 'label' => 'B', 'scores' => ['b' => 1]]]],
+            ['key' => 'q3', 'type' => 'radio', 'label' => 'Three', 'options' => [['value' => 'a', 'label' => 'A', 'scores' => ['a' => 1]], ['value' => 'b', 'label' => 'B', 'scores' => ['b' => 1]]]],
+            ['key' => 'q4', 'type' => 'radio', 'label' => 'Four', 'options' => [['value' => 'a', 'label' => 'A', 'scores' => ['a' => 1]], ['value' => 'b', 'label' => 'B', 'scores' => ['b' => 1]]]],
+        ]]])[0]['fields'];
+        $titles = fn (array $answers) => collect(FormScoring::results($scoring, $fields, $answers)['results'])->pluck('title')->all();
+
+        // A tie goes to the total named first.
+        $this->assertSame(['Hello', 'Both', 'A wins'], $titles(['q1' => 'a', 'q2' => 'a', 'q3' => 'b', 'q4' => 'b']));
+        $this->assertSame(['Hello', 'Only A', 'A wins', 'A is high, score shown'], $titles(['q1' => 'a', 'q2' => 'a', 'q3' => 'a', 'q4' => 'b']));
+        $this->assertSame(['Hello', 'Neither', 'B wins'], $titles(['q1' => 'b', 'q2' => 'b', 'q3' => 'b', 'q4' => 'a']));
+
+        $results = FormScoring::results($scoring, $fields, ['q1' => 'a', 'q2' => 'a', 'q3' => 'a', 'q4' => 'b']);
+        $this->assertSame('A 3, B 1', $results['results'][0]['text']);
+        $this->assertNull(FormScoring::scoreLine($results['results'][0], $results), 'An "always" result has no score line.');
+        $this->assertNull(FormScoring::scoreLine($results['results'][3], $results), 'Scores are hidden when show_score is off.');
+        $shown = FormScoring::results(['show_score' => true] + $scoring, $fields, ['q1' => 'a', 'q2' => 'a', 'q3' => 'a', 'q4' => 'b']);
+        $this->assertSame('A: 3 out of 4', FormScoring::scoreLine($shown['results'][3], $shown));
+        $this->assertStringContainsString('<a href="https://example.com/x"', FormScoring::html("See https://example.com/x.\n<b>"));
+        $this->assertStringContainsString('&lt;b&gt;', FormScoring::html('<b>'));
+    }
+
+    public function test_the_adhd_self_assessment_gives_the_right_reflection(): void
+    {
+        $form = $this->fromTemplate('adhd_reflection');
+        $fields = collect($form->fields());
+        $this->assertCount(18, $fields->where('type', 'radio')->whereNotNull('score_group'));
+        $this->assertTrue($fields->where('type', 'info')->every(fn ($f) => filled($f['label'])), 'No empty section intros.');
+        $this->assertSame(6, $fields->where('type', 'info')->filter(fn ($f) => str_ends_with($f['key'], '_intro') && $f['key'] !== 'send_intro')->count());
+
+        $titles = fn (Entry $e) => collect($e->scores['results'])->pluck('title', 'section')->all();
+
+        $combined = $this->completeQuiz($form, $this->adhdAnswers(6, 7));
+        $this->assertSame('Combined-type indicators', $titles($combined)['meaning']);
+        $this->assertStringContainsString('Inattention indicators: 18 / 36', $combined->scores['results'][0]['text']);
+        $this->assertStringContainsString('6 of 9 for inattention; 7 of 9', $combined->scores['results'][0]['text']);
+        $this->assertArrayHasKey('impact', $titles($combined));
+        $this->assertStringContainsString('most of your life', collect($combined->scores['results'])->firstWhere('section', 'onset')['text']);
+        $this->assertStringContainsString('Combined-type indicators', end($this->sent)['body']);
+
+        $this->assertSame('Predominantly inattentive indicators', $titles($this->completeQuiz($form, $this->adhdAnswers(6, 2)))['meaning']);
+        $this->assertSame('Predominantly hyperactive / impulsive indicators', $titles($this->completeQuiz($form, $this->adhdAnswers(1, 9)))['meaning']);
+        $this->assertSame('Sub-threshold — in the middle band', $titles($this->completeQuiz($form, $this->adhdAnswers(2, 4)))['meaning']);
+
+        $low = $this->completeQuiz($form, ['impact_areas' => ['none'], 'onset' => 'later'] + $this->adhdAnswers(0, 0));
+        $this->assertSame('Few ADHD-style indicators today', $titles($low)['meaning']);
+        $this->assertArrayNotHasKey('impact', $titles($low));
+        $this->assertStringContainsString('later in life', collect($low->scores['results'])->firstWhere('section', 'onset')['text']);
+
+        $this->get("/f/{$form->slug}/{$low->token}")->assertOk()->assertSee('Few ADHD-style indicators today')
+            ->assertSee('href="https://martinpavion.com/spiritual-hypnosis-immersion/"', false)->assertDontSee('out of 36');
+    }
+
+    public function test_the_blocks_to_success_quiz_names_the_block_chosen_most(): void
+    {
+        $form = $this->fromTemplate('blocks_to_success');
+        $questions = collect($form->fields())->where('type', 'radio')->pluck('key')->all();
+        $this->assertCount(7, $questions);
+        $pick = fn (array $blocks) => array_combine($questions, $blocks) + ['first_name' => 'Sam', 'email' => 'sam@example.com'];
+
+        $entry = $this->completeQuiz($form, $pick(['martyr', 'martyr', 'martyr', 'imposter', 'perfectionist', 'martyr', 'imposter']));
+        $this->assertCount(1, $entry->scores['results']);
+        $this->assertSame('Your #1 block: The Martyr', $entry->scores['results'][0]['title']);
+        $this->assertStringContainsString('4 times out of 7', $entry->scores['results'][0]['text']);
+
+        // 3 / 3 / 1: a tie goes to the block listed first (the Perfectionist).
+        $tie = $this->completeQuiz($form, $pick(['imposter', 'imposter', 'imposter', 'perfectionist', 'perfectionist', 'perfectionist', 'martyr']));
+        $this->assertSame('Your #1 block: The Perfectionist', $tie->scores['results'][0]['title']);
     }
 }

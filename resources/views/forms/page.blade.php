@@ -55,9 +55,9 @@
             @foreach ($entry->scores['results'] as $r)
                 <div class="done result">
                     <h2>{{ $r['title'] }}</h2>
-                    @if (! empty($entry->scores['show_score']))<p class="score"><strong>{{ $r['label'] }}:</strong> {{ \App\Services\Forms\FormScoring::show($r['score']) }} out of {{ \App\Services\Forms\FormScoring::show($r['max']) }}</p>@endif
+                    @if ($line = \App\Services\Forms\FormScoring::scoreLine($r, $entry->scores))<p class="score"><strong>{{ $line }}</strong></p>@endif
                     @foreach (preg_split("/\n\s*\n/", (string) $r['text']) as $para)
-                        @if (trim($para) !== '')<p>{!! nl2br(e(trim($para))) !!}</p>@endif
+                        @if (trim($para) !== '')<p>{!! \App\Services\Forms\FormScoring::html(trim($para)) !!}</p>@endif
                     @endforeach
                 </div>
             @endforeach
