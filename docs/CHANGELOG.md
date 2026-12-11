@@ -7,3 +7,7 @@ New Laravel 12 + Filament 5 app. Data model (workspaces, websites, forms, publis
 ## Update 2 — full entry from the API (2026-12-02)
 
 `GET /api/v1/entries/{id}` now returns the same fields as the webhook, so Martin's Leads can check each webhook by fetching the entry with its key instead of keeping a secret per form.
+
+## Update 3 — quizzes, results and more question types (2026-12-11)
+
+Self-assessments and quizzes: options carry points (`score`, or `scores` for several totals), ratings and sliders can count their own number, hidden questions never count. Score bands per total give a title and text with `{score}` and `{max}` filled in. The result is kept on the entry, shown on the person's private link straight after they finish, optionally emailed with that link, and sent in the webhook and API as `results`. New question types: drop-down, slider, rating scale, grid, signature (kept as a PNG), phone in any country. Show-only-if rules can combine answers (`all`, `any`, `not_equals`, `at_least`, `at_most`). Up to 40 steps of 60 questions. New template "Self-assessment with scored results". Admin: scoring box on each form, results on each entry, signatures shown as pictures. 10 new tests.

@@ -7,6 +7,7 @@ use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Models\Form;
 use App\Services\Forms\FormSchema;
+use App\Services\Forms\FormScoring;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -106,7 +107,7 @@ class FormResource extends Resource
                     ? 'You have changes that are not live yet. Press Publish at the top when they are ready.'
                     : 'This is what people see now.')
                 ->schema([Text::make(fn (?Form $record) => new HtmlString(self::preview($record?->steps ?? [])))]),
-            Section::make('Change the questions')->description('The form as data: steps, each with fields. Checked when saved. The drag-and-drop builder replaces this box next.')
+            Section::make('Change the questions')->description('The form as data: steps, each with fields. Claude writes this; it is checked when saved.')
                 ->collapsed()->schema([
                     Textarea::make('steps')->label('')->rows(18)->required()
                         ->formatStateUsing(fn ($state) => json_encode(is_string($state) ? json_decode($state, true) : ($state ?? []), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))
@@ -118,7 +119,33 @@ class FormResource extends Resource
                             }
                         }),
                 ]),
+            Section::make('Scoring and results (quizzes and self-assessments)')
+                ->description('Optional. Points per answer are set on the options; this sets the score bands and the result each one gives. Leave empty for an ordinary form.')
+                ->collapsed()->schema([
+                    Text::make(fn (?Form $record) => new HtmlString(self::scoringPreview($record?->scoring))),
+                    Textarea::make('scoring')->label('')->rows(12)
+                        ->formatStateUsing(fn ($state) => $state ? json_encode(is_string($state) ? json_decode($state, true) : $state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '')
+                        ->dehydrateStateUsing(fn ($state) => FormScoring::clean((string) $state))
+                        ->rule(fn () => function ($attr, $value, $fail) {
+                            if (filled($value) && FormScoring::clean((string) $value) === null) {
+                                $fail('These scoring settings are not valid. Each result needs a min, a max and a title.');
+                            }
+                        }),
+                ]),
         ]);
+    }
+
+    /** A readable list of the score bands. */
+    public static function scoringPreview(?array $scoring): string
+    {
+        if (! $scoring) {
+            return 'Not scored.';
+        }
+        $labels = collect($scoring['totals'] ?? [])->pluck('label', 'key');
+
+        return '<ul style="margin:0 0 .5rem 1.2rem;list-style:disc">'.collect($scoring['results'])->map(fn ($r) => '<li>'.e(($labels[$r['total']] ?? $r['total']).' '
+            .FormScoring::show($r['min']).' to '.FormScoring::show($r['max']).': '.$r['title']).'</li>')->implode('')
+            .'</ul><span style="color:#888">'.(! empty($scoring['email']) ? 'Results are emailed with a private link.' : 'Results are shown on screen only.').'</span>';
     }
 
     /** A readable list of the questions. */
@@ -136,16 +163,43 @@ class FormResource extends Resource
                     $bits[] = 'filled in when known';
                 }
                 if (isset($f['visible_if'])) {
-                    $c = $f['visible_if'];
-                    $bits[] = 'only if '.$c['field'].(isset($c['contains']) ? ' includes ' : ' is ').($c['contains'] ?? $c['equals']);
+                    $bits[] = 'only if '.self::conditionText($f['visible_if']);
                 }
-                $options = isset($f['options']) ? ': '.collect($f['options'])->pluck('label')->implode(', ') : '';
+                if (isset($f['min'], $f['max'])) {
+                    $bits[] = $f['min'].' to '.$f['max'].(! empty($f['scored']) ? ', counts as points' : '');
+                }
+                if (isset($f['score_group'])) {
+                    $bits[] = 'points to '.$f['score_group'];
+                }
+                $options = isset($f['options']) ? ': '.collect($f['options'])->map(fn ($o) => $o['label']
+                    .(isset($o['score']) ? ' ['.FormScoring::show($o['score']).']' : '')
+                    .(isset($o['scores']) ? ' ['.collect($o['scores'])->map(fn ($n, $g) => $g.' '.FormScoring::show($n))->implode(', ').']' : ''))->implode(', ') : '';
+                if (isset($f['rows'])) {
+                    $options = ' rows: '.collect($f['rows'])->pluck('label')->implode(', ').'; choices'.$options;
+                }
                 $html .= '<li>'.e($f['label']).' <span style="color:#888">('.e(implode(', ', $bits)).')</span>'.e($options).'</li>';
             }
             $html .= '</ul></div>';
         }
 
         return $html ?: 'No questions yet.';
+    }
+
+    public static function conditionText(array $c): string
+    {
+        foreach (['all' => ' and ', 'any' => ' or '] as $join => $glue) {
+            if (isset($c[$join])) {
+                return implode($glue, array_map(fn ($x) => self::conditionText($x), $c[$join]));
+            }
+        }
+        $ops = ['equals' => ' is ', 'not_equals' => ' is not ', 'contains' => ' includes ', 'at_least' => ' is at least ', 'at_most' => ' is at most '];
+        foreach ($ops as $op => $words) {
+            if (isset($c[$op])) {
+                return $c['field'].$words.$c[$op];
+            }
+        }
+
+        return '';
     }
 
     public static function table(Table $table): Table

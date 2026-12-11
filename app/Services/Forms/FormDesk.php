@@ -128,6 +128,9 @@ class FormDesk
             if ($f['type'] === 'uk_postcode' && filled($answers[$f['key']] ?? null)) {
                 $answers[$f['key']] = FormSchema::normalisePostcode($answers[$f['key']]);
             }
+            if ($f['type'] === 'phone' && filled($answers[$f['key']] ?? null)) {
+                $answers[$f['key']] = FormSchema::normalisePhone($answers[$f['key']]);
+            }
         }
         if ($entry->isDone()) {
             $entry->update(['answers' => $answers]);
@@ -142,13 +145,20 @@ class FormDesk
             $meta['consent_text'] = $label;
             $meta['consent_at'] = now()->toIso8601String();
         }
-        $entry->update(['answers' => $answers, 'meta' => $meta ?: null, 'status' => $missing ? 'awaiting_documents' : 'completed', 'completed_at' => now(),
+        $scores = FormScoring::results($entry->scoring(), $entry->fields(), $answers);
+        $entry->update(['answers' => $answers, 'scores' => $scores, 'meta' => $meta ?: null, 'status' => $missing ? 'awaiting_documents' : 'completed', 'completed_at' => now(),
             'page_reached' => count($entry->steps()), 'started_at' => $entry->started_at ?? now(), 'opened_at' => $entry->opened_at ?? now(),
             'last_activity_at' => now(), 'abandoned_at' => null, 'email' => $this->emailIn($entry, $answers) ?? $entry->email]);
         FormEvent::log($entry, 'complete');
 
         $form = $entry->form;
-        $this->email($entry, 'Thank you', $form->thank_you ?: 'Thank you. We have your details and will be in touch shortly.');
+        $thanks = $form->thank_you ?: 'Thank you. We have your details and will be in touch shortly.';
+        if ($entry->hasResults() && ! empty($entry->scoring()['email'])) {
+            $this->email($entry, 'Your results', $thanks."\n\n".FormScoring::text($entry->scores)
+                ."\n\nYou can see your results again at any time here (the link is private to you):\n{$entry->url()}");
+        } else {
+            $this->email($entry, 'Thank you', $thanks);
+        }
         if ($missing) {
             $this->sendUploadLink($entry);
         }
@@ -301,6 +311,10 @@ class FormDesk
         if ($entry->answers['company_number'] ?? null) {
             $lines[] = 'Company number: '.$entry->answers['company_number'];
         }
+        if ($entry->hasResults()) {
+            $lines[] = '== Results';
+            $lines[] = FormScoring::text($entry->scores);
+        }
 
         return implode("\n", $lines);
     }
@@ -311,6 +325,15 @@ class FormDesk
             $names = $entry->files->where('field', $f['key'])->pluck('name');
 
             return $names->isEmpty() ? '(none)' : $names->implode(', ').($entry->files_deleted_at ? ' (deleted)' : '');
+        }
+        if ($f['type'] === 'signature') {
+            return FormSchema::validSignature($value) ? '(signed)' : '(blank)';
+        }
+        if ($f['type'] === 'grid') {
+            $cols = collect($f['options'])->pluck('label', 'value');
+            $lines = collect($f['rows'])->filter(fn ($r) => isset($value[$r['value']]))->map(fn ($r) => $r['label'].': '.($cols[$value[$r['value']]] ?? $value[$r['value']]));
+
+            return $lines->isEmpty() ? '(blank)' : $lines->implode('; ');
         }
         $labels = collect($f['options'] ?? [])->pluck('label', 'value')->all() + ['yes' => 'Yes', 'no' => 'No'];
         $values = is_array($value) ? $value : (filled($value) ? [$value] : []);
@@ -357,6 +380,11 @@ class FormDesk
                 'email' => filter_var(trim((string) $v), FILTER_VALIDATE_EMAIL) ? null : 'Please enter a valid email address.',
                 'uk_mobile' => FormSchema::normaliseMobile((string) $v) ? null : 'Please enter a UK mobile number beginning with 07.',
                 'uk_postcode' => ($pc = FormSchema::normalisePostcode((string) $v)) && self::postcodeIsReal($pc) ? null : 'Please enter a valid UK postcode (e.g. M1 1AA).',
+                'phone' => FormSchema::normalisePhone((string) $v) ? null : 'Please enter a phone number, with the country code if outside the UK.',
+                'dropdown', 'radio' => in_array((string) $v, array_column($f['options'], 'value'), true) ? null : 'Please choose one of the options.',
+                'slider', 'rating' => is_numeric($v) && $v >= $f['min'] && $v <= $f['max'] ? null : "Please choose a number from {$f['min']} to {$f['max']}.",
+                'grid' => ! empty($f['required']) && count((array) $v) < count($f['rows']) ? 'Please answer every row.' : null,
+                'signature' => FormSchema::validSignature($v) ? null : 'Please sign again.',
                 default => null,
             };
             if ($error) {
@@ -369,11 +397,21 @@ class FormDesk
 
     private function onlyFormFields(Entry $entry, array $answers): array
     {
-        $keys = collect($entry->fields())->reject(fn ($f) => in_array($f['type'], ['info', 'file'], true))->pluck('key')->push('company_number')->all();
+        $fields = collect($entry->fields())->reject(fn ($f) => in_array($f['type'], ['info', 'file'], true))->keyBy('key');
         $clean = [];
-        foreach (array_intersect_key($answers, array_flip($keys)) as $k => $v) {
-            $clean[$k] = is_array($v) ? array_slice(array_map(fn ($x) => mb_substr((string) $x, 0, 200), array_filter($v, 'is_scalar')), 0, 20)
-                : (is_scalar($v) ? mb_substr((string) $v, 0, 2000) : null);
+        foreach ($answers as $k => $v) {
+            $f = $fields[$k] ?? null;
+            if (! $f && $k !== 'company_number') {
+                continue;
+            }
+            $clean[$k] = match ($f['type'] ?? null) {
+                // A grid answer is {row: column}, only for rows and columns the question has.
+                'grid' => is_array($v) ? array_filter(array_intersect_key(array_map(fn ($x) => is_scalar($x) ? (string) $x : null, $v), array_flip(array_column($f['rows'], 'value'))),
+                    fn ($x) => in_array($x, array_column($f['options'], 'value'), true)) : null,
+                'signature' => FormSchema::validSignature($v) ? $v : null,
+                default => is_array($v) ? array_slice(array_map(fn ($x) => mb_substr((string) $x, 0, 200), array_filter($v, 'is_scalar')), 0, FormSchema::MAX_OPTIONS)
+                    : (is_scalar($v) ? mb_substr((string) $v, 0, 5000) : null),
+            };
         }
 
         return $clean;

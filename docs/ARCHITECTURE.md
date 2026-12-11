@@ -7,9 +7,9 @@
 | `Workspace` | An account. Holds the API key hash other systems use (`newApiKey()`, `forApiKey()`), and the do-not-email list (`suppresses()`). `Workspace::main()` is Martin's. Room to sell accounts later. |
 | `User` | Admin login. `is_admin` + `workspace_id`. Two-step login with an authenticator app (Filament AppAuthentication, with recovery codes). |
 | `Site` | A website forms appear on: its domains (one per line, allowed to embed), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
-| `Form` | One form. `steps` is the **draft**; `publish()` copies it to a new `FormVersion` and points `published_version_id` at it. Also look (logo, colour, `look`, `font`), extra embed sites, webhook, reminder timing, how long files are kept. |
-| `FormVersion` | A published copy of the steps, numbered per form. |
-| `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. Keeps `prefill` (what another system knew), `answers`, `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
+| `Form` | One form. `steps` (and `scoring`) are the **draft**; `publish()` copies them to a new `FormVersion` and points `published_version_id` at it. Also look (logo, colour, `look`, `font`), extra embed sites, webhook, reminder timing, how long files are kept. |
+| `FormVersion` | A published copy of the steps and scoring, numbered per form. |
+| `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
 | `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe. For drop-off reports. |
 | `Suppression` | Do-not-email list per workspace. |
@@ -17,7 +17,9 @@
 
 ## The form format (`App\Services\Forms\FormSchema`)
 
-Forms are stored as a list of steps, each `{title, fields: [...]}`. A field has `key`, `type`, `label`, optional `required`, `help`, `options` (`[{value, label, icon?}]`), `prefill` (one of `FormSchema::PREFILL`), and `visible_if` (`{field, equals|contains}`). Types are in `FormSchema::TYPES`: choice_images, checkbox, radio, yes_no, text, textarea, email, uk_mobile, uk_postcode, company_search, number, date, file, info.
+Forms are stored as a list of steps (up to 40), each `{title, fields: [...]}` (up to 60). A field has `key`, `type`, `label`, optional `required`, `help`, `options` (`[{value, label, icon?, score?, scores?}]`), `rows` (grid), `min`, `max`, `step`, `min_label`, `max_label` (slider, rating), `scored` and `score_group` (quizzes), `prefill` (one of `FormSchema::PREFILL`), and `visible_if`: `{field, equals|not_equals|contains|at_least|at_most}`, or `{all: [...]}` / `{any: [...]}` of those. Types are in `FormSchema::TYPES`: choice_images, checkbox, radio, dropdown, yes_no, text, textarea, email, uk_mobile, phone (any country, kept as digits with +), uk_postcode, company_search, number, date, slider, rating (up to 10), grid (a SurveyJS matrix; answer `{row: column}`), signature (a PNG data address, at most 300 KB), file, info.
+
+Quizzes and self-assessments (`App\Services\Forms\FormScoring`): `forms.scoring` is `{totals?: [{key, label}], results: [{total, min, max, title, text}], show_score, email}`. A field's points go to its `score_group` (else `total`); an option's `scores` adds to other totals at the same time (for example a count of "often" answers). Hidden questions never count. On completion `FormDesk::complete()` stores the totals and matching results on the entry (with `{score}`, `{max}`, `{score:key}`, `{max:key}` filled in); the private link then shows them instead of the form, and with `email` on, the thank-you email carries them and the link. Webhook and API payloads have `results`.
 
 `FormSchema::clean()` tidies anything saved; `toSurvey()` turns steps into SurveyJS JSON for the browser; `visible()` evaluates `visible_if`; `startingAnswers()` and `skippedSteps()` use the prefill so people are not asked twice. The server re-checks every answer against the steps (`FormDesk::check()`), so the browser is never trusted.
 
@@ -25,13 +27,14 @@ A field with key `consent` and one option is the agreement: its wording is copie
 
 There is no drag-and-drop builder (Martin's decision, 2026-12-02). Claude writes the steps JSON; the admin has a JSON editor and a preview.
 
-`FormTemplates` has ready-made forms (utility bills comparison, simple enquiry).
+`FormTemplates` has ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
 
 ## Services (`app/Services/Forms`)
 
 - `FormDesk` — the life of an entry: `start()`, `linkFor()` (one private link per external_ref), `opened()`, `progress()` (saves answers, captures the email, clears `abandoned_at` when they come back), `upload()`, `complete()` (checks, keeps the agreement, emails thanks and an upload link if documents are missing, tells admins, sends the webhook), `remind()`, `deleteOldFiles()`, `pack()` (zip of answers and files).
+- `FormScoring` — quiz points, totals and results (see above).
 - `FormMailer` — plain emails through Resend in the site's name, with List-Unsubscribe headers on reminders.
-- `FormWebhook` + `App\Jobs\SendFormWebhook` — signed webhooks, 4 tries (backoff 1, 5, 30 minutes). Header `X-Forms-Signature: sha256=` + HMAC-SHA256 of the body with the form's `webhook_secret`; `X-Forms-Event` names the event: `form.completed`, `form.awaiting_documents`, `form.documents_received`, `form.abandoned` (only when `webhook_on_abandon`). Payload: event, form, submission (id, status, external_ref, email, link, dates), answers, labels, files, missing_documents, consent, source.
+- `FormWebhook` + `App\Jobs\SendFormWebhook` — signed webhooks, 4 tries (backoff 1, 5, 30 minutes). Header `X-Forms-Signature: sha256=` + HMAC-SHA256 of the body with the form's `webhook_secret`; `X-Forms-Event` names the event: `form.completed`, `form.awaiting_documents`, `form.documents_received`, `form.abandoned` (only when `webhook_on_abandon`). Payload: event, form, submission (id, status, external_ref, email, link, dates), answers, labels, files, missing_documents, results, consent, source.
 - `FormLinks` — builds public links on the public domain.
 - `CompaniesHouse` — business name lookup for `company_search` fields.
 - `EntryExport` — CSV download, protected against spreadsheet formula injection.
@@ -42,7 +45,7 @@ Public (`routes/web.php`), all throttled, no login (the token is the key):
 
 - `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link.
 - `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`.
-- `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields). Sends a `frame-ancestors` header listing the site's domains and the form's extra embed sites.
+- `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the site's domains and the form's extra embed sites.
 - `POST /f/{slug}/{token}/save|upload|complete`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
 - `admin-files/...` document downloads for signed-in admins of that workspace.
 

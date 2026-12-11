@@ -6,6 +6,8 @@ use App\Filament\Resources\Entries\Pages\ListEntries;
 use App\Filament\Resources\Entries\Pages\ViewEntry;
 use App\Models\Entry;
 use App\Services\Forms\FormDesk;
+use App\Services\Forms\FormSchema;
+use App\Services\Forms\FormScoring;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -62,11 +64,19 @@ class EntryResource extends Resource
         foreach ($entry->steps() as $step) {
             $html .= '<div style="margin-bottom:.8rem"><strong>'.e($step['title']).'</strong><dl style="margin:.3rem 0 0">';
             foreach ($step['fields'] as $f) {
-                if ($f['type'] !== 'info') {
+                if ($f['type'] === 'signature' && FormSchema::validSignature($entry->answers[$f['key']] ?? null)) {
+                    $html .= '<dt style="color:#6b7280;font-size:.85rem">'.e($f['label']).'</dt><dd style="margin:0 0 .4rem"><img alt="Signature" style="max-width:320px;border:1px solid #e5e7eb;background:#fff" src="'
+                        .e($entry->answers[$f['key']]).'"></dd>';
+                } elseif ($f['type'] !== 'info') {
                     $html .= '<dt style="color:#6b7280;font-size:.85rem">'.e($f['label']).'</dt><dd style="margin:0 0 .4rem">'.e($desk->display($f, $entry->answers[$f['key']] ?? null, $entry)).'</dd>';
                 }
             }
             $html .= '</dl></div>';
+        }
+        if ($entry->hasResults()) {
+            $html .= '<div style="margin-bottom:.8rem"><strong>Results</strong><ul style="margin:.3rem 0 0 1.2rem;list-style:disc">'
+                .collect($entry->scores['results'])->map(fn ($r) => '<li>'.e($r['label'].': '.FormScoring::show($r['score']).' out of '.FormScoring::show($r['max']).' ('.$r['title'].')').'</li>')->implode('')
+                .'</ul></div>';
         }
         if ($entry->consentText()) {
             $html .= '<p style="color:#6b7280;font-size:.85rem">Agreement ticked: "'.e($entry->meta['consent_text'] ?? '').'"</p>';
