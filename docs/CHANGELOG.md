@@ -52,3 +52,8 @@ Each question has a width: full, half or a third (builder: Basics > Width). Ques
 Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Utility Bills (Gravity Forms) as files in `database/imports/wordpress`, and `forms:import-files`, which loads them as unpublished drafts under their website and warns about anything our format cannot hold. A gap list of what the copies cannot yet match is in [the handoff](handoffs/Handoff_WordPressFormsImport_2026-12-18.md). 5 new tests.
 
 Forms list: a button per website across the top (one click shows every form on that website, including forms shared with it), and a "Type of form" filter (Administrative, Self-assessments and quizzes, Other), set under Settings and when making a form. The copied forms come in with their type.
+
+## Update 9 — any AI reaches Forms and Pages through the brain (2026-12-18)
+
+A separate **brain key** (Admin > Settings > "New key for the brain"), apart from the Leads key. With it, Martin's brain can read forms and every response, and make or change drafts, for any AI connected to the brain: `GET /api/v1/brain/format|forms|forms/{slug}|forms/{slug}/entries|entries/{id}`, `POST /api/v1/brain/forms`, `PATCH /api/v1/brain/forms/{slug}`, `PUT /api/v1/brain/forms/{slug}/criteria`. Drafts are checked like the builder's (nothing is dropped quietly) and are never published; changing a live form changes only its draft and warns when a live question would disappear. Forms made this way record which AI made them (`forms.made_by_ai`, "Made by" column in the forms list). Each read of a full response is logged with the AI that asked. 7 new tests.
+

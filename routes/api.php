@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\BrainController;
 use App\Http\Controllers\Api\LinkController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,4 +9,17 @@ Route::prefix('v1')->middleware('throttle:120,1')->controller(LinkController::cl
     Route::post('forms/{slug}/links', 'link');
     Route::get('entries/{id}', 'entry')->whereNumber('id');
     Route::get('entries/{id}/files/{file}', 'file')->whereNumber(['id', 'file']);
+});
+
+// For Martin's brain, which passes them on to any AI connected to it. Brain key (Admin > Settings), not the Leads key.
+// Reads forms and responses, makes and changes drafts. Nothing here publishes or deletes.
+Route::prefix('v1/brain')->middleware('throttle:120,1')->controller(BrainController::class)->group(function () {
+    Route::get('format', 'format');
+    Route::get('forms', 'forms');
+    Route::post('forms', 'create');
+    Route::get('forms/{slug}', 'form');
+    Route::patch('forms/{slug}', 'update');
+    Route::put('forms/{slug}/criteria', 'criteria');
+    Route::get('forms/{slug}/entries', 'entries');
+    Route::get('entries/{id}', 'entry')->whereNumber('id');
 });

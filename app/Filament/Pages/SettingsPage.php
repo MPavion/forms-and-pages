@@ -132,6 +132,12 @@ class SettingsPage extends Page implements HasSchemas
                         Notification::make()->danger()->title('Notifuse did not answer')->body($e->getMessage())->send();
                     }
                 }),
+            Action::make('brainKey')->label('New key for the brain')->icon(Heroicon::OutlinedKey)->color('gray')
+                ->requiresConfirmation()->modalDescription('Makes a new key for Martin\'s brain and stops the old one working. Paste it into the brain under Admin > Connections > Forms and Pages straight away; it is shown only once. Any AI connected to the brain can then read forms and responses and make drafts (never publish).')
+                ->action(function () {
+                    $key = Workspace::findOrFail(CurrentWorkspace::id())->newBrainKey();
+                    Notification::make()->success()->title('New brain key')->body($key)->persistent()->send();
+                }),
             Action::make('apiKey')->label('New API key for Leads')->icon(Heroicon::OutlinedKey)->color('gray')
                 ->requiresConfirmation()->modalDescription('Makes a new key and stops the old one working. Paste the new key into Martin\'s Leads straight away; it is shown only once.')
                 ->action(function () {

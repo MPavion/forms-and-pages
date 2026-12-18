@@ -35,7 +35,7 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from', 'category'];
+        'delete_files_after_days', 'active', 'imported_from', 'category', 'made_by_ai'];
 
     protected $attributes = ['steps' => '[]', 'look' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
         'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false];
@@ -138,7 +138,7 @@ class Form extends Model
      */
     public function duplicate(?string $name = null): self
     {
-        $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from',
+        $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from', 'made_by_ai',
             'entries_count', 'done_count', 'abandoned_count']);
         $copy->name = Str::limit($name ?: 'Copy of '.$this->name, 120, '');
         $copy->save();

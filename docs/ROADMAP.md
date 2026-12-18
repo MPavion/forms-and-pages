@@ -26,6 +26,8 @@
 
 7. **Gaps from the WordPress copies** (handoff 2026-12-18): a compact look without cards, placeholders, rich text, columns for tick boxes, button wording, hidden fields filled from the link, more than 40 drop-down choices, a "Save and resume" button.
 
+8. **Brain side of the AI connection** (repo business-brain): a Forms and Pages card under Connections and brain tools forms-list, form-get, form-draft-save, form-criteria, form-entries, form-entry-get, plus a forms-build-form skill. Then each published form writes its own item into the brain.
+
 ## Later
 
 - Proposed to Martin 2026-12-18, awaiting his order (gaps against Fluent Forms): email notifications to Martin per form, Cloudflare Turnstile spam check, open/close dates and entry limits, ranking questions, images or video between questions, calculations, repeating groups. Another thread is importing his Fluent and Gravity forms and will list more.
@@ -35,6 +37,8 @@
 - Selling accounts to others (workspaces are already separate).
 
 ## Needs Martin
+
+- After Update 9 is live: make a key under Settings > "New key for the brain" and paste it into the brain's Connections > Forms and Pages.
 
 - Say yes to running `php artisan forms:import-files` on the server to load the nine copied forms as drafts, then check each in the builder.
 - For a full check of the old forms' emails, thank-you pages and connections: export the forms from Fluent Forms (Tools > Export) and Gravity Forms (Import/Export > Export Forms).

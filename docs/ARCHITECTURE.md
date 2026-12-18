@@ -88,6 +88,16 @@ API (`routes/api.php`), with the workspace key as a Bearer token (made under Adm
 - `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 
+Brain API (`App\Http\Controllers\Api\BrainController`), with the workspace's **brain key** (`Workspace::newBrainKey()` / `forBrainKey()`, hash in `workspaces.brain_key_hash`, made under Admin > Settings > "New key for the brain"). The brain sends `X-Brain-Client` (claude, grok, gemini...), kept in `forms.made_by_ai` and the log:
+
+- `GET /api/v1/brain/format` → field types, limits, categories, websites, the step/field/scoring shapes.
+- `GET /api/v1/brain/forms?site=&q=&category=` → cards (slug, name, site, state draft/live/off, made_by_ai, entries, completed, link, admin_url, preview_url).
+- `GET /api/v1/brain/forms/{slug}` → card plus draft `steps`, `scoring`, intro, thank-you, `live_version`, `criteria` (report guide brain items).
+- `POST /api/v1/brain/forms` `{name, steps, scoring?, headline?, intro?, thank_you?, site?, category?}` → a new unpublished draft (422 with `problems` from `FormBuilder::problems()`).
+- `PATCH /api/v1/brain/forms/{slug}` → changes the draft only; `warnings` when a live question's key is missing.
+- `PUT /api/v1/brain/forms/{slug}/criteria` `{brain_items: [ids]}` → sets the report guide's brain items (a new guide starts switched off).
+- `GET /api/v1/brain/forms/{slug}/entries?status=done|...&since=&q=&limit=&page=` → response cards; `GET /api/v1/brain/entries/{id}` → full answers (webhook shape), logged.
+
 Forms list (`ListForms::getTabs()`): a tab per website (badge = form count) plus a Type of form filter shown above the table.
 
 Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait). Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
