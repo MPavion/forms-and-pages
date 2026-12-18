@@ -28,9 +28,19 @@ Quizzes and self-assessments (`App\Services\Forms\FormScoring`): `forms.scoring`
 
 A field with key `consent` and one option is the agreement: its wording is copied into `meta.consent_text` when ticked.
 
-There is no drag-and-drop builder (Martin's decision, 2026-12-02). Claude writes the steps JSON; the admin has a JSON editor and a preview.
+The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.
 
 `FormTemplates` has ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
+
+## The builder
+
+`Filament/Resources/Forms/Pages/BuildForm` (`/admin/forms/{id}/build`, view `filament/forms/build.blade.php`) is a full-width page whose work happens in the browser: `resources/builder/form-builder.js` (an Alpine component, `window.fapFormBuilder`) with SortableJS 1.15 (MIT, `public/vendor/sortablejs`) for drag and drop, styled by `resources/builder/form-builder.css`. The page hands it `builderConfig()` (draft steps, keys already answered under, types in groups, limits) and saves with `saveDraft($json)` and `publishDraft($json)` (Livewire, renderless, steps sent as JSON text). The middle column is drawn by `render()` from the data, not by Alpine, so SortableJS can move elements freely; after each drag the data changes and the list is drawn again. The builder's own notes on fields (`_uid`, `_autoKey`, `_auto`) start with `_` and are never saved. Undo keeps up to 100 copies of the steps; the clipboard is in the browser's localStorage so questions can be pasted into another form.
+
+`FormBuilder::save()` refuses to save when `FormBuilder::problems()` finds something `FormSchema::clean()` would otherwise drop quietly (same key twice, a choice with no options, two options with the same value, a grid with no rows, a show-only-if rule about a missing or later question), and the builder runs the same checks as you type. `FormBuilder::lockedKeys()` lists keys in the published version; the builder warns before they are renamed or deleted.
+
+`FormBuilderController`: `GET /admin/form-preview/{form}` (admins of the form's workspace) shows the saved draft with SurveyJS in `forms/preview.blade.php`, inside the builder's Preview window at phone, tablet or desktop width; nothing typed there is saved. `GET /admin/builder-assets/{name}` serves a fixed list of files (builder script and styles, SortableJS, SurveyJS, the admin look and its font). They live under `/admin` because on formsandpages.com only `/admin` and a few Filament paths reach this app.
+
+The admin look: `resources/builder/admin-theme.css`, added to every admin page by a render hook in `AdminPanelProvider` (primary colour #c8423b, Stone greys, dark mode off). Handwriting font Patrick Hand (SIL Open Font License, `resources/builder/fonts/OFL.txt`).
 
 ## Services (`app/Services/Forms`)
 
@@ -69,7 +79,7 @@ API (`routes/api.php`), with the workspace key as a Bearer token (made under Adm
 - `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 
-Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template, edit, JSON steps, preview, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait).
+Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait). Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
 
 ## Commands and scheduler (`routes/console.php`)
 
@@ -85,4 +95,6 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - Form posts are exempt from CSRF (`f/*`), because they run inside other sites' frames where cookies are blocked. The private token protects them, and a hidden `website_hp` box catches bots.
 - Reminder emails use `Mail::mailer('resend')` in production and the default mailer in tests.
 - `PublicUrl::$resolver` lets tests fake DNS.
+- The builder sits inside `wire:ignore`, so Livewire never redraws it; anything it needs from the server comes back from `saveDraft`/`publishDraft`. Alpine bindings inside hidden (`x-show`) panes still run, so guard them with `x-if` when the field may lack that property.
+- `tests/Unit` is kept with a `.gitkeep` so `php artisan test` finds both test folders.
 - The Anthropic library sends the key as `Authorization: Bearer`, not `x-api-key`. It also reads `ANTHROPIC_BASE_URL` from the environment if set.

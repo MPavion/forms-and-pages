@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Forms\Pages;
 
 use App\Filament\Resources\Forms\FormResource;
+use App\Models\Site;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
 use App\Services\Forms\FormTemplates;
@@ -13,7 +14,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
-/** A new form starts from a template; the questions can then be changed before publishing. */
+/** A new form starts from a template and belongs to a website; it then opens in the builder. */
 class CreateForm extends CreateRecord
 {
     protected static string $resource = FormResource::class;
@@ -22,7 +23,9 @@ class CreateForm extends CreateRecord
     {
         return $schema->components([
             TextInput::make('name')->label('Name (only you see this)')->required()->maxLength(120),
-            Select::make('site_id')->label('Website')->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id())),
+            Select::make('site_id')->label('Website')->required()->helperText('The website this form is for.')
+                ->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()))
+                ->default(fn () => ($ids = Site::where('workspace_id', CurrentWorkspace::id())->pluck('id'))->count() === 1 ? $ids->first() : null),
             Select::make('template')->label('Start from')->options(FormTemplates::LIST)->default('enquiry')->required(),
         ]);
     }
@@ -38,6 +41,6 @@ class CreateForm extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('edit', ['record' => $this->getRecord()]);
+        return $this->getResource()::getUrl('build', ['record' => $this->getRecord()]);
     }
 }

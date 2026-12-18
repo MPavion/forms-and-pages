@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Forms;
 
+use App\Filament\Resources\Forms\Pages\BuildForm;
 use App\Filament\Resources\Forms\Pages\CreateForm;
 use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
@@ -23,13 +24,15 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 
 /**
- * Forms. Phase 1 edits the questions as data (the same format Leads used); the drag-and-drop builder replaces
- * that box in phase 2. Changes are a draft until "Publish", so a live website never shows a half-made form.
+ * Forms. Questions are edited in the drag-and-drop builder (Pages\BuildForm) or as data in the code view, which
+ * Claude uses; both edit the same draft. Changes are a draft until "Publish", so a live website never shows a half-made form.
+ * Every form belongs to a website (Martin, 2026-12-18).
  */
 class FormResource extends Resource
 {
@@ -50,7 +53,7 @@ class FormResource extends Resource
             Section::make('Form')->columns(2)->schema([
                 TextInput::make('name')->label('Name (only you see this)')->required()->maxLength(120),
                 Select::make('site_id')->label('Website')->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()))
-                    ->helperText('Its web addresses may show the form, and emails go out in its name.'),
+                    ->required()->helperText('The website this form is for. Its web addresses may show the form, and emails go out in its name.'),
                 TextInput::make('slug')->label('Web address')->prefix('/f/')->required()->maxLength(80)
                     ->regex('/^[a-z0-9]+(-[a-z0-9]+)*$/')->unique(ignoreRecord: true)
                     ->helperText('Lower case letters, numbers and dashes. Changing it breaks links already sent and embeds already pasted.'),
@@ -106,8 +109,10 @@ class FormResource extends Resource
             Section::make('Questions')->description(fn (?Form $record) => $record?->hasUnpublishedChanges()
                     ? 'You have changes that are not live yet. Press Publish at the top when they are ready.'
                     : 'This is what people see now.')
+                ->headerActions([Action::make('build')->label('Open the builder')->icon(Heroicon::OutlinedPencilSquare)
+                    ->url(fn (?Form $record) => $record ? self::getUrl('build', ['record' => $record]) : null)])
                 ->schema([Text::make(fn (?Form $record) => new HtmlString(self::preview($record?->steps ?? [])))]),
-            Section::make('Change the questions')->description('The form as data: steps, each with fields. Claude writes this; it is checked when saved.')
+            Section::make('Code view (for Claude)')->description('The same questions as data: steps, each with fields. Claude writes and fixes forms here; the builder edits the same thing. Checked when saved.')
                 ->collapsed()->schema([
                     Textarea::make('steps')->label('')->rows(18)->required()
                         ->formatStateUsing(fn ($state) => json_encode(is_string($state) ? json_decode($state, true) : ($state ?? []), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))
@@ -219,6 +224,10 @@ class FormResource extends Resource
                 'entries as abandoned_count' => fn (Builder $query) => $query->whereNotNull('abandoned_at')->whereNotIn('status', ['completed', 'awaiting_documents']),
             ]))
             ->defaultSort('id', 'desc')
+            ->filters([
+                SelectFilter::make('site_id')->label('Website')->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id())),
+            ])
+            ->recordUrl(fn (Form $r) => self::getUrl('build', ['record' => $r]))
             ->columns([
                 TextColumn::make('name')->searchable()->description(fn (Form $r) => '/f/'.$r->slug),
                 TextColumn::make('site.name')->label('Website')->badge(),
@@ -232,14 +241,16 @@ class FormResource extends Resource
                     }),
             ])
             ->recordActions([
+                Action::make('build')->label('Build')->icon(Heroicon::OutlinedPencilSquare)->url(fn (Form $r) => self::getUrl('build', ['record' => $r])),
                 Action::make('open')->label('Open')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->url(fn (Form $r) => $r->publicUrl(), true)
                     ->visible(fn (Form $r) => $r->isPublished()),
-                EditAction::make(),
+                EditAction::make()->label('Settings'),
             ]);
     }
 
     public static function getPages(): array
     {
-        return ['index' => ListForms::route('/'), 'create' => CreateForm::route('/create'), 'edit' => EditForm::route('/{record}/edit')];
+        return ['index' => ListForms::route('/'), 'create' => CreateForm::route('/create'), 'edit' => EditForm::route('/{record}/edit'),
+            'build' => BuildForm::route('/{record}/build')];
     }
 }

@@ -1,4 +1,4 @@
-# Handoff: AI-written reports, part 1 (2026-12-18)
+# Handoff: AI-written reports, part 1 — Update 5 (2026-12-18)
 
 ## What Martin asked for
 

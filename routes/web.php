@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EntryFilesController;
+use App\Http\Controllers\FormBuilderController;
 use App\Http\Controllers\FormController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,7 +22,11 @@ Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->contro
     Route::match(['get', 'post'], '{token}/unsubscribe', 'unsubscribe')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.unsubscribe');
 });
 
+// The form builder's script files and preview, under /admin so they reach this app wherever the admin does.
+Route::get('admin/builder-assets/{name}', [FormBuilderController::class, 'asset'])->where('name', '[a-z0-9.\-]+')->name('admin.builder.asset');
+
 Route::middleware('auth')->group(function () {
+    Route::get('admin/form-preview/{form}', [FormBuilderController::class, 'preview'])->name('admin.forms.preview');
     Route::get('admin-files/{file}', [EntryFilesController::class, 'file'])->name('admin.files.file');
     Route::get('admin-files/entry/{entry}/pack', [EntryFilesController::class, 'pack'])->name('admin.files.pack');
 });
