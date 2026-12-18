@@ -13,6 +13,7 @@
 - **Update 7:** questions side by side (full, half or third width), admin in the brain's look, "Hand-drawn sketch" as an optional form style, website branding read from the brain. Then: new forms blank or copied, Duplicate, separate layouts for desktop, tablet and phone, and a fuller preview.
 - **Update 6:** one form on several websites, each in its own look, embedded or on its own page; entries remember the website used and filter by it.
 - **Update 8:** the live Fluent Forms and Gravity Forms copied in as draft forms (`forms:import-files`), with a gap list (see the handoff of 2026-12-18).
+- **Update 18:** "Remember me": returning visitors skip their name and email on other forms on the same website (opt-in tick box, Welcome back, Not you?).
 - **Update 17:** pop-up forms in the embed script (click, delay, exit, scroll; quiet period; loads only when opened), and Astro components for spiritualjourneywork.com.
 - **Update 14:** all 17 Fluent Forms checked from the WordPress admin; the Grounded Happiness survey and the stress quiz copied in; the copies use placeholders, button wording, hidden values and long lists; `--refresh` for untouched drafts.
 

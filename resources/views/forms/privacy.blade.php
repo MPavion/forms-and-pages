@@ -18,6 +18,9 @@
         @if ($form->privacyContact()) You can contact us about your information at <a href="mailto:{{ $form->privacyContact() }}">{{ $form->privacyContact() }}</a>.@endif</p>
     <h2>What we collect and why</h2>
     <p>The details you enter, your answers, and any documents you upload. Your answers are saved as you type, so you can come back to the form later; if you give us your email address and stop part way, we may send you up to {{ $form->max_reminders }} reminder{{ $form->max_reminders === 1 ? '' : 's' }} with a link back to it, each with a way to stop them. To save you typing, some answers may already be filled in from what you have told us before or from public records such as Companies House. We use all of this only to deal with your enquiry: to prepare what you asked for and to contact you about it. Our lawful basis is your request (taking steps at your request) and, where we pass your details on, your agreement.</p>
+    @if ($form->remember_me)
+    <p>If you tick "Remember me", your browser keeps a random key for this website, and we keep your name and email with it, so other forms here can fill them in for you. It lasts {{ \App\Models\RememberedPerson::MONTHS }} months from when you last use it. Press "Not you?" on any form to forget it straight away.</p>
+    @endif
     <h2>Who we share it with</h2>
     @if ($form->consentLabel())
         <p>Only if you tick the box agreeing to it: "{{ $form->consentLabel() }}"</p>

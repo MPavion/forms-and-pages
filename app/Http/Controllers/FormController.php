@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Entry;
 use App\Models\EntryReport;
 use App\Models\Form;
+use App\Models\RememberedPerson;
 use App\Models\FormEvent;
 use App\Models\Site;
 use App\Models\Suppression;
@@ -87,6 +88,7 @@ class FormController extends Controller
         $cfg = [
             'survey' => $form->withButtons($survey), 'answers' => (object) $answers, 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed, 'redirect' => $uploadOnly ? null : $form->redirectTo(),
             'captcha' => $form->captcha && ! $uploadOnly && ! $entry->isDone() ? Turnstile::siteKey() : null,
+            'remember' => $this->rememberCfg($form, $entry, $uploadOnly),
             'startPage' => $uploadOnly ? 0 : min(max(0, $entry->page_reached - 1), max(0, count($steps) - 1)),
             'companyFields' => $fields->where('type', 'company_search')->pluck('key')->values(),
             'postcodeKey' => $fields->firstWhere('prefill', 'site_postcode')['key'] ?? null,
@@ -138,14 +140,87 @@ class FormController extends Controller
         if ($form->captcha && ! $entry->isDone() && ! Turnstile::passes($request->input('captcha'), $request->ip())) {
             return response()->json(['ok' => false, 'captcha' => 'Please confirm you are not a robot (the box above), then press the button again.'], 422);
         }
-        $errors = $this->desk->complete($entry, (array) $request->input('answers', []));
+        $answers = (array) $request->input('answers', []);
+        $recalled = $this->recalledPerson($form, $entry);
+        if ($recalled) { // the questions it answered were hidden: take their answers from what is remembered, not the browser
+            $answers = array_merge($answers, $recalled->answersFor($entry));
+        }
+        $errors = $this->desk->complete($entry, $answers);
         if ($errors) {
             return response()->json(['ok' => false, 'errors' => $errors], 422);
         }
         $entry->refresh();
+        $key = null;
+        if ($recalled) {
+            $recalled->used($entry);
+        } elseif ($form->remember_me && $request->boolean('remember')) {
+            $key = RememberedPerson::remember($entry);
+            if ($key) {
+                FormEvent::log($entry, 'remembered');
+            }
+        }
 
         return response()->json(['ok' => true, 'message' => $form->thank_you ?: 'Thank you. We will be in touch shortly.',
-            'missing' => $this->desk->missingDocuments($entry), 'results' => $entry->hasResults()]);
+            'missing' => $this->desk->missingDocuments($entry), 'results' => $entry->hasResults(), 'remember' => $key]);
+    }
+
+    /**
+     * "Remember me": the browser sends the key it kept from an earlier form on this website. Fills in the remembered
+     * name and email (they are hidden on the page) and returns them with the name to greet them by.
+     */
+    public function recall(Request $request, string $slug, string $token): JsonResponse
+    {
+        [$form, $entry] = $this->resolveOrFail($slug, $token);
+        $person = $form->remember_me && ! $entry->isDone() ? RememberedPerson::findByKey($request->input('key'), $form->workspace_id) : null;
+        $values = $person?->answersFor($entry) ?? [];
+        if (! $person || ! in_array('email', RememberedPerson::fieldsFor($entry->fields()), true)) {
+            return response()->json(['ok' => false]);
+        }
+        $entry->update(['email' => $person->email,
+            'prefill' => array_merge($entry->prefill ?? [], array_filter($person->only(RememberedPerson::DETAILS))),
+            'meta' => array_merge($entry->meta ?? [], ['remembered_id' => $person->id])]);
+        $person->used();
+        FormEvent::log($entry, 'recalled');
+
+        return response()->json(['ok' => true, 'name' => $person->first_name, 'values' => (object) $values]);
+    }
+
+    /** "Not you?": forgets the key for good and takes the remembered details off this entry. */
+    public function forget(Request $request, string $slug, string $token): JsonResponse
+    {
+        [$form, $entry] = $this->resolveOrFail($slug, $token);
+        RememberedPerson::findByKey($request->input('key'), $form->workspace_id)?->forget();
+        if (! $entry->isDone() && isset($entry->meta['remembered_id'])) {
+            $meta = $entry->meta;
+            unset($meta['remembered_id']);
+            $entry->update(['email' => null, 'meta' => $meta,
+                'prefill' => array_diff_key($entry->prefill ?? [], array_flip(RememberedPerson::DETAILS)),
+                'answers' => array_diff_key($entry->answers ?? [], RememberedPerson::fieldsFor($entry->fields())) ?: null]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** What the page needs for "Remember me", or null when the form does not offer it here. */
+    private function rememberCfg(Form $form, Entry $entry, bool $uploadOnly): ?array
+    {
+        $fields = RememberedPerson::fieldsFor($entry->fields());
+        $recalled = $this->recalledPerson($form, $entry);
+        // A link that already carries their email (for example from Martin's Leads) has nothing to remember.
+        if (! $form->remember_me || $uploadOnly || $entry->isDone() || ! $fields || (! $recalled && filled($entry->prefill['email'] ?? null))) {
+            return null;
+        }
+
+        return ['emailKey' => array_search('email', $fields, true), 'fields' => array_keys($fields),
+            'recalled' => $recalled ? ['name' => $recalled->first_name, 'values' => (object) $recalled->answersFor($entry)] : null,
+            'recall' => route('forms.recall', [$form->slug, $entry->token]), 'forget' => route('forms.forget', [$form->slug, $entry->token])];
+    }
+
+    private function recalledPerson(Form $form, Entry $entry): ?RememberedPerson
+    {
+        $id = $entry->meta['remembered_id'] ?? null;
+
+        return $id && $form->remember_me ? RememberedPerson::where('id', $id)->where('workspace_id', $form->workspace_id)->whereNull('forgotten_at')->first() : null;
     }
 
     /** The link at the bottom of every reminder. GET shows a button (so mail scanners do not unsubscribe people); POST does it. */

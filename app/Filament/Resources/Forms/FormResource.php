@@ -71,6 +71,8 @@ class FormResource extends Resource
                 Toggle::make('active')->label('Form is live')->inline(false),
                 Toggle::make('captcha')->label('Spam check')->inline(false)->default(true)
                     ->helperText(fn () => Turnstile::ready() ? 'Cloudflare Turnstile, usually invisible.' : 'Needs the Turnstile keys under Settings first.'),
+                Toggle::make('remember_me')->label('Offer "Remember me"')->inline(false)
+                    ->helperText('A tick box under the email. Next time, on any form of this kind on the same website, their name and email are filled in and hidden, with "Welcome back" and a "Not you?" link. Needs an Email question.'),
                 TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
