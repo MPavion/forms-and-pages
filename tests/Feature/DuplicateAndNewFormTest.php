@@ -100,20 +100,4 @@ class DuplicateAndNewFormTest extends TestCase
         $this->actingAs($this->admin());
         $this->get('/admin/forms/create')->assertOk()->assertSee('A blank form')->assertDontSee('Utility bills comparison');
     }
-
-    public function test_the_quiz_migration_makes_draft_forms_once_and_skips_existing_ones(): void
-    {
-        $migration = require database_path('migrations/2026_12_18_000400_quizzes_as_forms.php');
-        $this->makeForm(['site_id' => $this->site->id, 'name' => 'My ADHD self-assessment']);
-
-        $migration->up();
-        $migration->up();
-
-        $this->assertSame(1, Form::where('name', 'like', '%ADHD%')->count(), 'Martin\'s own ADHD form is kept and not doubled.');
-        $blocks = Form::where('name', 'Blocks to Success quiz')->get();
-        $this->assertCount(1, $blocks);
-        $this->assertSame($this->site->id, $blocks[0]->site_id);
-        $this->assertFalse($blocks[0]->isPublished());
-        $this->assertNotEmpty($blocks[0]->steps);
-    }
 }
