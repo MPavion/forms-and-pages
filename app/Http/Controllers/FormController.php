@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Entry;
+use App\Models\EntryReport;
 use App\Models\Form;
 use App\Models\FormEvent;
 use App\Models\Suppression;
@@ -88,6 +89,7 @@ class FormController extends Controller
         return response()->view('forms.page', [
             'form' => $form, 'entry' => $entry, 'cfg' => $cfg, 'uploadOnly' => $uploadOnly, 'done' => $entry->isDone() && ! $uploadOnly, 'embed' => $embed,
             'files' => $entry->files()->whereNull('deleted_at')->get(['field', 'name']),
+            'report' => $entry->isDone() && ! $uploadOnly ? EntryReport::with('guide')->firstWhere('entry_id', $entry->id) : null,
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer')
             ->header('Content-Security-Policy', $form->frameAncestors());
     }
