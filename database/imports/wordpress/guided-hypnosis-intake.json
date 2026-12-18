@@ -1,0 +1,1149 @@
+{
+  "name": "Client intake",
+  "slug": "guided-hypnosis-intake",
+  "website": "martinpavion.com",
+  "category": "administrative",
+  "headline": "Client intake form",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 7,
+    "page": "https://martinpavion.com/guided-hypnosis-intake-form/"
+  },
+  "submit_text": "Submit",
+  "steps": [
+    {
+      "title": "Personal information",
+      "fields": [
+        {
+          "key": "section_break_7_1",
+          "type": "info",
+          "label": "Personal Information",
+          "help": "Let's start with the basics. I collect this information to stay in touch and ensure I have everything needed to support you safely. Rest assured, your information is encrypted, stored securely, and remains 100% confidential. I value your trust and protect your personal details with the highest standards of privacy."
+        },
+        {
+          "key": "input_radio",
+          "type": "radio",
+          "label": "Service booked",
+          "options": [
+            {
+              "value": "Guided Hypnosis",
+              "label": "Guided Hypnosis"
+            },
+            {
+              "value": "Coaching",
+              "label": "Coaching"
+            },
+            {
+              "value": "Spiritual Hypnosis",
+              "label": "Spiritual Hypnosis"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First",
+          "required": true,
+          "prefill": "first_name",
+          "width": "half"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last",
+          "required": true,
+          "prefill": "last_name",
+          "width": "half"
+        },
+        {
+          "key": "address_address_line_1",
+          "type": "text",
+          "label": "Address Line 1",
+          "width": "half"
+        },
+        {
+          "key": "address_address_line_2",
+          "type": "text",
+          "label": "Address Line 2",
+          "width": "half"
+        },
+        {
+          "key": "address_city",
+          "type": "text",
+          "label": "City",
+          "width": "half"
+        },
+        {
+          "key": "address_state",
+          "type": "text",
+          "label": "County / State",
+          "width": "half"
+        },
+        {
+          "key": "address_zip",
+          "type": "uk_postcode",
+          "label": "Postcode / Zip Code",
+          "width": "half"
+        },
+        {
+          "key": "address_country",
+          "type": "text",
+          "label": "Country",
+          "default": "United Kingdom",
+          "width": "half"
+        },
+        {
+          "key": "phone_7",
+          "type": "phone",
+          "label": "Phone Number (Mobile preferred)",
+          "required": true,
+          "width": "half"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email",
+          "required": true,
+          "width": "half"
+        },
+        {
+          "key": "input_text",
+          "type": "text",
+          "label": "Nickname",
+          "width": "half"
+        },
+        {
+          "key": "checkbox",
+          "type": "checkbox",
+          "label": "I Prefer to be Updated by:",
+          "required": true,
+          "options": [
+            {
+              "value": "Email",
+              "label": "Email"
+            },
+            {
+              "value": "SMS",
+              "label": "SMS"
+            },
+            {
+              "value": "Whatsapp",
+              "label": "Whatsapp"
+            }
+          ],
+          "width": "half"
+        },
+        {
+          "key": "select_20",
+          "type": "dropdown",
+          "label": "Your Birth Gender",
+          "required": true,
+          "options": [
+            {
+              "value": "Male",
+              "label": "Male"
+            },
+            {
+              "value": "Female",
+              "label": "Female"
+            }
+          ],
+          "width": "half"
+        },
+        {
+          "key": "input_text_1",
+          "type": "text",
+          "label": "Preferred Gender & Pronouns",
+          "width": "half"
+        },
+        {
+          "key": "dropdown",
+          "type": "dropdown",
+          "label": "Day of Birth",
+          "options": [
+            {
+              "value": "1st",
+              "label": "1st"
+            },
+            {
+              "value": "2nd",
+              "label": "2nd"
+            },
+            {
+              "value": "3rd",
+              "label": "3rd"
+            },
+            {
+              "value": "4th",
+              "label": "4th"
+            },
+            {
+              "value": "5th",
+              "label": "5th"
+            },
+            {
+              "value": "6th",
+              "label": "6th"
+            },
+            {
+              "value": "7th",
+              "label": "7th"
+            },
+            {
+              "value": "8th",
+              "label": "8th"
+            },
+            {
+              "value": "9th",
+              "label": "9th"
+            },
+            {
+              "value": "10th",
+              "label": "10th"
+            },
+            {
+              "value": "11th",
+              "label": "11th"
+            },
+            {
+              "value": "12th",
+              "label": "12th"
+            },
+            {
+              "value": "13th",
+              "label": "13th"
+            },
+            {
+              "value": "14th",
+              "label": "14th"
+            },
+            {
+              "value": "15th",
+              "label": "15th"
+            },
+            {
+              "value": "16th",
+              "label": "16th"
+            },
+            {
+              "value": "17th",
+              "label": "17th"
+            },
+            {
+              "value": "18th",
+              "label": "18th"
+            },
+            {
+              "value": "19th",
+              "label": "19th"
+            },
+            {
+              "value": "20th",
+              "label": "20th"
+            },
+            {
+              "value": "21st",
+              "label": "21st"
+            },
+            {
+              "value": "22nd",
+              "label": "22nd"
+            },
+            {
+              "value": "23rd",
+              "label": "23rd"
+            },
+            {
+              "value": "24th",
+              "label": "24th"
+            },
+            {
+              "value": "25th",
+              "label": "25th"
+            },
+            {
+              "value": "26th",
+              "label": "26th"
+            },
+            {
+              "value": "27th",
+              "label": "27th"
+            },
+            {
+              "value": "28th",
+              "label": "28th"
+            },
+            {
+              "value": "29th",
+              "label": "29th"
+            },
+            {
+              "value": "30th",
+              "label": "30th"
+            },
+            {
+              "value": "31st",
+              "label": "31st"
+            }
+          ],
+          "width": "third"
+        },
+        {
+          "key": "dropdown_1",
+          "type": "dropdown",
+          "label": "Month of Birth",
+          "options": [
+            {
+              "value": "January",
+              "label": "January"
+            },
+            {
+              "value": "February",
+              "label": "February"
+            },
+            {
+              "value": "March",
+              "label": "March"
+            },
+            {
+              "value": "April",
+              "label": "April"
+            },
+            {
+              "value": "May",
+              "label": "May"
+            },
+            {
+              "value": "June",
+              "label": "June"
+            },
+            {
+              "value": "July",
+              "label": "July"
+            },
+            {
+              "value": "August",
+              "label": "August"
+            },
+            {
+              "value": "September",
+              "label": "September"
+            },
+            {
+              "value": "October",
+              "label": "October"
+            },
+            {
+              "value": "November",
+              "label": "November"
+            },
+            {
+              "value": "December",
+              "label": "December"
+            }
+          ],
+          "width": "third"
+        },
+        {
+          "key": "dropdown_2",
+          "type": "number",
+          "label": "Year of Birth",
+          "width": "third"
+        },
+        {
+          "key": "checkbox_41",
+          "type": "checkbox",
+          "label": "Age Confirmation",
+          "required": true,
+          "options": [
+            {
+              "value": "I confirm I am at least 16 years old",
+              "label": "I confirm I am at least 16 years old"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your intention and goals",
+      "fields": [
+        {
+          "key": "section_break_7_3",
+          "type": "info",
+          "label": "Your Intention & Goals",
+          "help": "Note that I can provide closed-content sessions where you do not need to share any details about your needs, history or experiences. If you wish not to share these details, please just enter 'PRIVATE' in the fields below.",
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "guided_hypnosis"
+          }
+        },
+        {
+          "key": "textarea_13",
+          "type": "textarea",
+          "label": "Reason for Seeking Therapy",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "guided_hypnosis"
+          }
+        },
+        {
+          "key": "textarea_14",
+          "type": "textarea",
+          "label": "Goals for Therapy",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "guided_hypnosis"
+          }
+        },
+        {
+          "key": "textarea_39",
+          "type": "textarea",
+          "label": "Why have you come for therapy now?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "guided_hypnosis"
+          }
+        },
+        {
+          "key": "description_4",
+          "type": "textarea",
+          "label": "Do you have any experience with hypnosis or hypnotherapy?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "guided_hypnosis"
+          }
+        },
+        {
+          "key": "description_6",
+          "type": "textarea",
+          "label": "Do you have any concerns or questions about guided hypnosis?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "guided_hypnosis"
+          }
+        },
+        {
+          "key": "your_intention_goals",
+          "type": "info",
+          "label": "Your Intention & Goals",
+          "help": "Note that I can provide closed-content sessions where you do not need to share any details about your needs, history or experiences. If you wish not to share these details, please just enter 'PRIVATE' in the fields below.",
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "spiritual_hypnosis"
+          }
+        },
+        {
+          "key": "textarea_37",
+          "type": "textarea",
+          "label": "Reason for Seeking Spiritual Hypnosis",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "spiritual_hypnosis"
+          }
+        },
+        {
+          "key": "textarea_38",
+          "type": "textarea",
+          "label": "Goals for Our Session(s)",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "spiritual_hypnosis"
+          }
+        },
+        {
+          "key": "description_3",
+          "type": "textarea",
+          "label": "Do you have any experience with spiritual practices or learnings?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "spiritual_hypnosis"
+          }
+        },
+        {
+          "key": "description_5",
+          "type": "textarea",
+          "label": "Do you have any experience with hypnosis or hypnotherapy?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "spiritual_hypnosis"
+          }
+        },
+        {
+          "key": "description_7",
+          "type": "textarea",
+          "label": "Do you have any concerns or questions about spiritual hypnosis?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "spiritual_hypnosis"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Your goals and motivations",
+      "fields": [
+        {
+          "key": "section_break_7_5",
+          "type": "info",
+          "label": "Your Goals and Motivations",
+          "help": "This section is designed to help me understand exactly what you wish to achieve. By sharing your current challenges and goals now, I can tailor our session to your specific needs. Please don't feel pressure to get this 'perfect.' If you are unsure, a rough idea is better than nothing. We will refine it together once we get started.",
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "description_8",
+          "type": "textarea",
+          "label": "What are your short-term goals? Where would you like to be in 12 months?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "description_9",
+          "type": "textarea",
+          "label": "What are your long-term goals? Where would you like to be in 5 years?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "input_radio_1",
+          "type": "radio",
+          "label": "How frequently do you feel you need to review your progress to stay on track?",
+          "options": [
+            {
+              "value": "Daily",
+              "label": "Daily"
+            },
+            {
+              "value": "Weekly",
+              "label": "Weekly"
+            },
+            {
+              "value": "Monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "Quarterly",
+              "label": "Quarterly"
+            },
+            {
+              "value": "Every 6 Months",
+              "label": "Every 6 Months"
+            },
+            {
+              "value": "I don't review my progress",
+              "label": "I don't review my progress"
+            }
+          ],
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "description_13",
+          "type": "textarea",
+          "label": "Do you have any experience with being coached?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "description_11",
+          "type": "textarea",
+          "label": "What are your expectations of our coaching journey together?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "description_12",
+          "type": "textarea",
+          "label": "How can I best support you throughout this relationship?",
+          "required": true,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Medical and mental health",
+      "fields": [
+        {
+          "key": "section_break_7_7",
+          "type": "info",
+          "label": "Medical & Mental Health Details",
+          "help": "While there are certain ethical and legal boundaries regarding who I can work with, I always aim to find a safe way forward whenever possible. By sharing your medical or mental health history here, you allow me to accurately assess how I can best support you—or if we need to adapt our approach to ensure your well-being."
+        },
+        {
+          "key": "radio_23",
+          "type": "radio",
+          "label": "Have you ever been diagnosed with a mental health condition (including personality disorders)?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "key": "radio_24",
+          "type": "radio",
+          "label": "Are you currently receiving treatment from a psychiatrist, psychologist, or mental health professional?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "key": "radio_27",
+          "type": "radio",
+          "label": "Do you have current or recent suicidal thoughts, or urges to harm yourself?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "key": "radio_33",
+          "type": "radio",
+          "label": "Do you have any other medical conditions (or suspected conditions) I should be aware of?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "key": "textarea_34",
+          "type": "textarea",
+          "label": "If you have answered 'Yes' to any of the question above. Please share additional details here.",
+          "required": true
+        },
+        {
+          "key": "textarea_41",
+          "type": "textarea",
+          "label": "Details from your GP or Specialist",
+          "required": true
+        },
+        {
+          "key": "checkbox_42",
+          "type": "checkbox",
+          "label": "Please indicate if you are currently taking medications related to any of the following:",
+          "required": true,
+          "options": [
+            {
+              "value": "Mood & Depression (e.g., SSRIs, SNRIs, Antidepressants)",
+              "label": "Mood & Depression (e.g., SSRIs, SNRIs, Antidepressants)"
+            },
+            {
+              "value": "Anxiety & Sleep (e.g., Benzodiazepines, Sleeping aids)",
+              "label": "Anxiety & Sleep (e.g., Benzodiazepines, Sleeping aids)"
+            },
+            {
+              "value": "Psychosis or Bipolar Disorder (e.g., Lithium, Antipsychotics)",
+              "label": "Psychosis or Bipolar Disorder (e.g., Lithium, Antipsychotics)"
+            },
+            {
+              "value": "Neurological / Seizures (e.g., Anti-convulsants, Epilepsy medication)",
+              "label": "Neurological / Seizures (e.g., Anti-convulsants, Epilepsy medication)"
+            },
+            {
+              "value": "NONE OF THE ABOVE",
+              "label": "NONE OF THE ABOVE"
+            },
+            {
+              "value": "__ff_other_checkbox_42__",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "description_1",
+          "type": "textarea",
+          "label": "Please detail any previous therapy experiences",
+          "required": true,
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "description_2",
+          "type": "textarea",
+          "label": "Please share any details of any family mental health issues",
+          "required": true,
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_41",
+          "type": "radio",
+          "label": "Have you been hospitalised for psychiatric reasons in the last 12 months?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_43",
+          "type": "radio",
+          "label": "Do you have a history of psychosis, hallucinations, or hearing voices?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_44",
+          "type": "radio",
+          "label": "Have you been diagnosed with a dissociative disorder (such as DID)?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_45",
+          "type": "radio",
+          "label": "Do you have epilepsy or a seizure disorder?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_46",
+          "type": "radio",
+          "label": "Do you have any neurological conditions (e.g., brain injury, stroke)?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_47",
+          "type": "radio",
+          "label": "Are you currently pregnant?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "textarea_40",
+          "type": "textarea",
+          "label": "If you have answered 'Yes' to any of the question above. Please share additional details here.",
+          "required": true,
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "textarea_42",
+          "type": "textarea",
+          "label": "Emergency Contact",
+          "required": true,
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        },
+        {
+          "key": "radio_49",
+          "type": "radio",
+          "label": "Are you able to have somebody be in the same home as you during our session in case of emergency?",
+          "required": true,
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ],
+          "visible_if": {
+            "any": [
+              {
+                "field": "input_radio",
+                "equals": "guided_hypnosis"
+              },
+              {
+                "field": "input_radio",
+                "equals": "spiritual_hypnosis"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Your life balance",
+      "fields": [
+        {
+          "key": "your_life_balance",
+          "type": "info",
+          "label": "Your Life-Balance",
+          "help": "\"I’ve designed this section to be quick and straightforward. Just a few brief details to give me a snapshot of where we are starting. Don't overthink it—it's really designed to start a conversation about your priorities. On a scale of 1 to 10, how satisfied are you currently with these areas of your life? (1 = Very Dissatisfied, 10 = Fully Satisfied).",
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_1",
+          "type": "slider",
+          "label": "My Employment & Career",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_10",
+          "type": "slider",
+          "label": "Finances",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_8",
+          "type": "slider",
+          "label": "Friendships & Social Life",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_5",
+          "type": "slider",
+          "label": "Fun & Recreation",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_9",
+          "type": "slider",
+          "label": "Health & Vitality",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_6",
+          "type": "slider",
+          "label": "Personal Growth",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_7",
+          "type": "slider",
+          "label": "Romance / Significant Other",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "rangeslider_4",
+          "type": "slider",
+          "label": "Your Home Environment",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Your commitments",
+      "fields": [
+        {
+          "key": "your_commitments",
+          "type": "info",
+          "label": "Your Commitments",
+          "help": "To ensure we get the best possible results, I ask for a few simple commitments from you. These agreements regarding attendance and engagement create a professional container for our work, allowing us to focus entirely on your progress once the session begins."
+        },
+        {
+          "key": "custom_html_7_10",
+          "type": "info",
+          "label": "Partnership Agreement Cancellations: I agree to provide at least 24 hours' notice to cancel or reschedule, otherwise the session is forfeited. Punctuality: I respect our start time. If I haven't arrived within 15 minutes, the session is a 'no-show' and will not be refunded. Late Arrival: If I arrive",
+          "help": " late, the session will end at the scheduled time to respect the next client. Scheduling: I take full responsibility for booking my own sessions and tracking my remaining credits. The Work: I understand real change happens between sessions. I commit to doing the suggested reflections and exercises. Debriefs: (Hypnosis) I acknowledge that booking a 'Debrief' after hypnosis is optional but highly recommended. AI Summaries: I acknowledge session summaries are AI-generated, may contain minor inaccur"
+        },
+        {
+          "key": "consent",
+          "type": "checkbox",
+          "label": "Agreement",
+          "required": true,
+          "options": [
+            {
+              "value": "agree",
+              "label": "I have read and agree to above commitments"
+            }
+          ]
+        },
+        {
+          "key": "custom_html_7_11",
+          "type": "info",
+          "label": "Coaching Agreement Coaching is not Therapy: I understand that coaching is distinct from psychotherapy. While therapy often focuses on treating psychological issues or healing the past, our work focuses on clarifying my goals and creating strategies for the future. Coaching is not Mentoring: I unders",
+          "help": "tand that pure coaching focuses on finding my own answers, whereas mentoring involves you sharing how you achieved something. I acknowledge that while you are happy to share your experiences if I request them , the primary spirit of our work is my own discovery. Coaching is not Consulting: I understand that you will not simply tell me \"how to do it.\" I acknowledge that I am far more likely to commit to a plan I have formulated myself, so I agree to do the thinking required to create my own solut",
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "terms_n_condition_coaching",
+          "type": "checkbox",
+          "label": "Agreement",
+          "required": true,
+          "options": [
+            {
+              "value": "agree",
+              "label": "I have read and agree to above coaching commitments"
+            }
+          ],
+          "visible_if": {
+            "field": "input_radio",
+            "equals": "coaching"
+          }
+        },
+        {
+          "key": "section_break_7_12",
+          "type": "info",
+          "label": "Sign Here",
+          "help": ""
+        },
+        {
+          "key": "text_40",
+          "type": "text",
+          "label": "Your Signature",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

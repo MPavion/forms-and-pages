@@ -1,0 +1,100 @@
+{
+  "name": "Contact me",
+  "slug": "contact",
+  "website": "martinpavion.com",
+  "category": "administrative",
+  "headline": "Contact me",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 6,
+    "page": "https://martinpavion.com/contact/"
+  },
+  "submit_text": "Submit",
+  "steps": [
+    {
+      "title": "Contact me",
+      "fields": [
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First",
+          "required": true,
+          "prefill": "first_name",
+          "width": "half"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last",
+          "required": true,
+          "prefill": "last_name",
+          "width": "half"
+        },
+        {
+          "key": "select_6",
+          "type": "dropdown",
+          "label": "Subject",
+          "required": true,
+          "options": [
+            {
+              "value": "Coaching & Mentoring",
+              "label": "Coaching & Mentoring"
+            },
+            {
+              "value": "Hypnotherapy & Spiritual Hypnosis",
+              "label": "Hypnotherapy & Spiritual Hypnosis"
+            },
+            {
+              "value": "Podcast & Media Enquiries",
+              "label": "Podcast & Media Enquiries"
+            },
+            {
+              "value": "Sales & Business Proposals",
+              "label": "Sales & Business Proposals"
+            },
+            {
+              "value": "Speaking & Corporate Workshops",
+              "label": "Speaking & Corporate Workshops"
+            },
+            {
+              "value": "General Enquiry",
+              "label": "General Enquiry"
+            }
+          ]
+        },
+        {
+          "key": "email_2",
+          "type": "email",
+          "label": "Email",
+          "required": true
+        },
+        {
+          "key": "phone_4",
+          "type": "phone",
+          "label": "Phone",
+          "required": true
+        },
+        {
+          "key": "textarea_3",
+          "type": "textarea",
+          "label": "Comment or Message"
+        },
+        {
+          "key": "checkbox_5",
+          "type": "checkbox",
+          "label": "Consent",
+          "options": [
+            {
+              "value": "I'd like to be added as a site member",
+              "label": "I'd like to be added as a site member"
+            },
+            {
+              "value": "I'd like to be added to your mailing list",
+              "label": "I'd like to be added to your mailing list"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
