@@ -1,1229 +1,1230 @@
 {
-    "name": "ADHD self-assessment",
-    "slug": "adhd-self-assessment",
-    "website": "martinpavion.com",
-    "source": {
-        "plugin": "Fluent Forms",
-        "id": 33,
-        "page": "https://martinpavion.com/adhd-quiz/"
-    },
-    "headline": "ADHD Self-Assessment",
-    "intro": "Curious whether ADHD might be part of your story?",
-    "thank_you": "Here’s what your reflection is saying.",
-    "steps": [
+  "name": "ADHD self-assessment",
+  "slug": "adhd-self-assessment",
+  "website": "martinpavion.com",
+  "category": "self_assessment",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 33,
+    "page": "https://martinpavion.com/adhd-quiz/"
+  },
+  "headline": "ADHD Self-Assessment",
+  "intro": "Curious whether ADHD might be part of your story?",
+  "thank_you": "Here’s what your reflection is saying.",
+  "steps": [
+    {
+      "title": "Before you start",
+      "fields": [
         {
-            "title": "Before you start",
-            "fields": [
-                {
-                    "key": "about",
-                    "type": "info",
-                    "label": "A 5-minute reflection on 18 patterns common in adult ADHD — based on the same criteria clinicians use, rewritten in plain English. There are no right or wrong answers. Just notice what feels familiar.",
-                    "help": "At the end you'll get a personalised reflection and a free guided self-hypnosis audio."
-                },
-                {
-                    "key": "important",
-                    "type": "info",
-                    "label": "Important: This is a self-reflection tool, not a clinical diagnosis. Only a qualified healthcare professional can diagnose ADHD.",
-                    "help": "Based on the DIVA 2.0 (Kooij & Francken, DIVA Foundation, 2010)."
-                }
-            ]
+          "key": "about",
+          "type": "info",
+          "label": "A 5-minute reflection on 18 patterns common in adult ADHD — based on the same criteria clinicians use, rewritten in plain English. There are no right or wrong answers. Just notice what feels familiar.",
+          "help": "At the end you'll get a personalised reflection and a free guided self-hypnosis audio."
         },
         {
-            "title": "Focus & Attention",
-            "fields": [
-                {
-                    "key": "q1_careless_intro",
-                    "type": "info",
-                    "label": "First, let's look at how your attention behaves day to day."
-                },
-                {
-                    "key": "q1_careless",
-                    "type": "radio",
-                    "label": "Q1. Do you make careless mistakes or skip past details — even when you genuinely care about the work?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Focus & Attention",
-            "fields": [
-                {
-                    "key": "q2_sustain",
-                    "type": "radio",
-                    "label": "Q2. Do you struggle to stay focused on tasks — unless they're really interesting?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Focus & Attention",
-            "fields": [
-                {
-                    "key": "q3_listening",
-                    "type": "radio",
-                    "label": "Q3. Do people often feel like you're not listening, even when you are?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Tasks & Follow-through",
-            "fields": [
-                {
-                    "key": "q4_finish_intro",
-                    "type": "info",
-                    "label": "Now let's look at how you handle tasks once they're in motion."
-                },
-                {
-                    "key": "q4_finish",
-                    "type": "radio",
-                    "label": "Q4. Do you start things with energy — and then struggle to finish them?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Tasks & Follow-through",
-            "fields": [
-                {
-                    "key": "q5_organise",
-                    "type": "radio",
-                    "label": "Q5. Is organising and planning genuinely hard for you — even when you want it to be easy?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Tasks & Follow-through",
-            "fields": [
-                {
-                    "key": "q6_effort",
-                    "type": "radio",
-                    "label": "Q6. Do you avoid or dread tasks that need long stretches of focus?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Memory & Distraction",
-            "fields": [
-                {
-                    "key": "q7_lose_intro",
-                    "type": "info",
-                    "label": "Memory and outside noise — how do they treat you?"
-                },
-                {
-                    "key": "q7_lose",
-                    "type": "radio",
-                    "label": "Q7. Do you lose or misplace things often — keys, phone, wallet, important documents?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Memory & Distraction",
-            "fields": [
-                {
-                    "key": "q8_distract",
-                    "type": "radio",
-                    "label": "Q8. Are you easily pulled off-task by sounds, movement, or other people's conversations?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Memory & Distraction",
-            "fields": [
-                {
-                    "key": "q9_forget",
-                    "type": "radio",
-                    "label": "Q9. Are you forgetful about everyday things — appointments, replies, errands?",
-                    "required": true,
-                    "score_group": "inattention",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_inattention": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Restlessness",
-            "fields": [
-                {
-                    "key": "q10_fidget_intro",
-                    "type": "info",
-                    "label": "Now let's look at how restlessness shows up in your body and your day."
-                },
-                {
-                    "key": "q10_fidget",
-                    "type": "radio",
-                    "label": "Q10. Do you fidget, bounce your legs, fiddle with things — without realising you're doing it?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Restlessness",
-            "fields": [
-                {
-                    "key": "q11_seated",
-                    "type": "radio",
-                    "label": "Q11. Do you find it hard to sit still when you're 'supposed' to — in meetings, at meals, on long flights?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Restlessness",
-            "fields": [
-                {
-                    "key": "q12_inner",
-                    "type": "radio",
-                    "label": "Q12. Do you often feel restless or agitated inside, even when nothing's wrong?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Energy & Volume",
-            "fields": [
-                {
-                    "key": "q13_quiet_intro",
-                    "type": "info",
-                    "label": "How does your energy and voice show up around other people?"
-                },
-                {
-                    "key": "q13_quiet",
-                    "type": "radio",
-                    "label": "Q13. Do you find it hard to do quiet activities — to slow your volume or your energy in social settings?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Energy & Volume",
-            "fields": [
-                {
-                    "key": "q14_motor",
-                    "type": "radio",
-                    "label": "Q14. Do you feel constantly 'on' — like there's a motor running you can't switch off?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Energy & Volume",
-            "fields": [
-                {
-                    "key": "q15_talk",
-                    "type": "radio",
-                    "label": "Q15. Do you talk a lot — sometimes more than you mean to?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Impulsivity",
-            "fields": [
-                {
-                    "key": "q16_blurt_intro",
-                    "type": "info",
-                    "label": "Finally, how quickly you act, speak, or decide."
-                },
-                {
-                    "key": "q16_blurt",
-                    "type": "radio",
-                    "label": "Q16. Do you answer or react before someone has finished speaking?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Impulsivity",
-            "fields": [
-                {
-                    "key": "q17_wait",
-                    "type": "radio",
-                    "label": "Q17. Is waiting genuinely difficult for you — queues, traffic, slow conversations?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Impulsivity",
-            "fields": [
-                {
-                    "key": "q18_interrupt",
-                    "type": "radio",
-                    "label": "Q18. Do you interrupt or jump into other people's activities without meaning to?",
-                    "required": true,
-                    "score_group": "hyperactivity",
-                    "options": [
-                        {
-                            "value": "never",
-                            "label": "Never — this doesn't sound like me",
-                            "score": 0
-                        },
-                        {
-                            "value": "rarely",
-                            "label": "Rarely — once in a while, but not really",
-                            "score": 1
-                        },
-                        {
-                            "value": "sometimes",
-                            "label": "Sometimes — depends on the day",
-                            "score": 2
-                        },
-                        {
-                            "value": "often",
-                            "label": "Often — yes, this is pretty familiar",
-                            "score": 3,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        },
-                        {
-                            "value": "very_often",
-                            "label": "Very often — this is basically my default",
-                            "score": 4,
-                            "scores": {
-                                "often_hyperactivity": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Where it shows up",
-            "fields": [
-                {
-                    "key": "impact_areas",
-                    "type": "checkbox",
-                    "label": "Where in your life do these patterns cause you difficulty?",
-                    "options": [
-                        {
-                            "value": "work",
-                            "label": "Work or studies",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "family",
-                            "label": "Relationships or family life",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "social",
-                            "label": "Friendships and social contact",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "leisure",
-                            "label": "Free time and hobbies",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "self",
-                            "label": "Self-confidence and self-image",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "money",
-                            "label": "Money",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "driving",
-                            "label": "Driving or accidents",
-                            "scores": {
-                                "impact": 1
-                            }
-                        },
-                        {
-                            "value": "none",
-                            "label": "None of these — it's mostly fine"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "When it started",
-            "fields": [
-                {
-                    "key": "onset",
-                    "type": "radio",
-                    "label": "Thinking back — have these patterns been with you for most of your life?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "childhood",
-                            "label": "Yes, as far back as I can remember (childhood)",
-                            "scores": {
-                                "onset": 1
-                            }
-                        },
-                        {
-                            "value": "mostly",
-                            "label": "Mostly yes — they were there but milder when I was young",
-                            "scores": {
-                                "onset": 1
-                            }
-                        },
-                        {
-                            "value": "later",
-                            "label": "No — these started later in life",
-                            "scores": {
-                                "onset": 2
-                            }
-                        },
-                        {
-                            "value": "unsure",
-                            "label": "I'm honestly not sure",
-                            "scores": {
-                                "onset": 3
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Where should I send your reflection?",
-            "fields": [
-                {
-                    "key": "send_intro",
-                    "type": "info",
-                    "label": "Your results are personal — I'll send them only to you."
-                },
-                {
-                    "key": "first_name",
-                    "type": "text",
-                    "label": "First Name",
-                    "required": true,
-                    "prefill": "first_name"
-                },
-                {
-                    "key": "email",
-                    "type": "email",
-                    "label": "Email",
-                    "required": true,
-                    "prefill": "email",
-                    "help": "Your results are shown straight away and emailed to you with a private link."
-                },
-                {
-                    "key": "age_range",
-                    "type": "radio",
-                    "label": "Age range",
-                    "options": [
-                        {
-                            "value": "18_24",
-                            "label": "18–24"
-                        },
-                        {
-                            "value": "25_34",
-                            "label": "25–34"
-                        },
-                        {
-                            "value": "35_44",
-                            "label": "35–44"
-                        },
-                        {
-                            "value": "45_54",
-                            "label": "45–54"
-                        },
-                        {
-                            "value": "55_64",
-                            "label": "55–64"
-                        },
-                        {
-                            "value": "65_plus",
-                            "label": "65+"
-                        }
-                    ]
-                },
-                {
-                    "key": "gender",
-                    "type": "radio",
-                    "label": "Gender (optional — ADHD presents differently across genders)",
-                    "options": [
-                        {
-                            "value": "female",
-                            "label": "Female"
-                        },
-                        {
-                            "value": "male",
-                            "label": "Male"
-                        },
-                        {
-                            "value": "nonbinary",
-                            "label": "Non-binary"
-                        },
-                        {
-                            "value": "nosay",
-                            "label": "Prefer not to say"
-                        }
-                    ]
-                },
-                {
-                    "key": "consent",
-                    "type": "checkbox",
-                    "label": "Consent",
-                    "options": [
-                        {
-                            "value": "yes",
-                            "label": "I'd like to receive my results and helpful follow-up emails. I can unsubscribe any time."
-                        }
-                    ]
-                }
-            ]
+          "key": "important",
+          "type": "info",
+          "label": "Important: This is a self-reflection tool, not a clinical diagnosis. Only a qualified healthcare professional can diagnose ADHD.",
+          "help": "Based on the DIVA 2.0 (Kooij & Francken, DIVA Foundation, 2010)."
         }
-    ],
-    "scoring": {
-        "show_score": false,
-        "email": true,
-        "totals": [
+      ]
+    },
+    {
+      "title": "Focus & Attention",
+      "fields": [
+        {
+          "key": "q1_careless_intro",
+          "type": "info",
+          "label": "First, let's look at how your attention behaves day to day."
+        },
+        {
+          "key": "q1_careless",
+          "type": "radio",
+          "label": "Q1. Do you make careless mistakes or skip past details — even when you genuinely care about the work?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
             {
-                "key": "inattention",
-                "label": "Inattention indicators"
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
             },
             {
-                "key": "hyperactivity",
-                "label": "Hyperactivity / Impulsivity indicators"
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
             },
             {
-                "key": "often_inattention",
-                "label": "Inattention marked often or very often"
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
             },
             {
-                "key": "often_hyperactivity",
-                "label": "Hyperactivity / impulsivity marked often or very often"
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
             },
             {
-                "key": "impact",
-                "label": "Areas of life affected"
-            },
-            {
-                "key": "onset",
-                "label": "When it started"
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
             }
-        ],
-        "results": [
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Focus & Attention",
+      "fields": [
+        {
+          "key": "q2_sustain",
+          "type": "radio",
+          "label": "Q2. Do you struggle to stay focused on tasks — unless they're really interesting?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
             {
-                "section": "scores",
-                "always": true,
-                "title": "Your two scores",
-                "text": "Inattention indicators: {score:inattention} / {max:inattention}\nHyperactivity / Impulsivity indicators: {score:hyperactivity} / {max:hyperactivity}\n\nIndicators marked “Often” or “Very often”: {score:often_inattention} of 9 for inattention; {score:often_hyperactivity} of 9 for hyperactivity/impulsivity.\n\nThis isn't a diagnosis — only a clinician can give you one. It's a structured way to take your own experience seriously."
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
             },
             {
-                "section": "meaning",
-                "when": [
-                    {
-                        "total": "often_inattention",
-                        "min": 6
-                    },
-                    {
-                        "total": "often_hyperactivity",
-                        "min": 6
-                    }
-                ],
-                "title": "Combined-type indicators",
-                "text": "Your reflection shows clear patterns in both how your attention behaves and how your body and impulses move through the day. In clinical language this maps to the “combined-type” picture of ADHD — more usefully, it means your mind is asking a lot of you in two directions at once.\n\nYou probably know what it feels like to be wired and exhausted at the same time. To start things with brilliant momentum and lose the thread halfway. To want quiet and feel unable to find it.\n\nThe first useful thing isn't fixing anything. It's understanding the shape of how your nervous system works."
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
             },
             {
-                "section": "meaning",
-                "when": [
-                    {
-                        "total": "often_inattention",
-                        "min": 6
-                    }
-                ],
-                "title": "Predominantly inattentive indicators",
-                "text": "Your reflection shows the patterns of a mind that quietly slips its moorings — that loses the thread, misplaces things, finishes the conversation in your head twenty minutes after it ended. In clinical language this maps to the “predominantly inattentive” picture of ADHD. Often missed in adults — especially women — because it doesn't look like the stereotype.\n\nYou may have spent years suspecting you were “lazy” or “scattered” while the truth is that you've been working harder than most just to look ordinary."
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
             },
             {
-                "section": "meaning",
-                "when": [
-                    {
-                        "total": "often_hyperactivity",
-                        "min": 6
-                    }
-                ],
-                "title": "Predominantly hyperactive / impulsive indicators",
-                "text": "Your reflection shows the patterns of a mind that won't switch off — restlessness, impatience, the constant background sense that you should be doing the next thing. In clinical language this maps to the “predominantly hyperactive/impulsive” picture of ADHD.\n\nThe hyperactivity doesn't always look like a child climbing the curtains. In adults it shows up as inner restlessness, talking too much, jumping in, starting things on impulse, struggling to truly rest."
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
             },
             {
-                "section": "meaning",
-                "when": [
-                    {
-                        "total": "often_inattention",
-                        "min": 4
-                    }
-                ],
-                "title": "Sub-threshold — in the middle band",
-                "text": "Your reflection shows some ADHD-style patterns, but not at the threshold a clinician would call “clear.” You're somewhere in the middle.\n\nThat doesn't mean nothing's going on. You may be compensating well; experiencing ADHD-style symptoms for other reasons (burnout, hormonal shifts, long-term stress, sleep debt, anxiety, trauma); or have genuine traits that fit a broad picture rather than the strict diagnostic one. All worth taking seriously."
-            },
-            {
-                "section": "meaning",
-                "when": [
-                    {
-                        "total": "often_hyperactivity",
-                        "min": 4
-                    }
-                ],
-                "title": "Sub-threshold — in the middle band",
-                "text": "Your reflection shows some ADHD-style patterns, but not at the threshold a clinician would call “clear.” You're somewhere in the middle.\n\nThat doesn't mean nothing's going on. You may be compensating well; experiencing ADHD-style symptoms for other reasons (burnout, hormonal shifts, long-term stress, sleep debt, anxiety, trauma); or have genuine traits that fit a broad picture rather than the strict diagnostic one. All worth taking seriously."
-            },
-            {
-                "section": "meaning",
-                "always": true,
-                "title": "Few ADHD-style indicators today",
-                "text": "Your reflection shows few of the ADHD-style patterns in the questions you just answered.\n\nIf you took this because someone close to you might have ADHD, you've probably already started developing the patience and curiosity it asks for — and that matters more than you know. If you took this because you wondered about yourself: the picture you described doesn't look like clinical ADHD. The audio below may still be useful for the everyday noise of a busy life."
-            },
-            {
-                "section": "onset",
-                "when": [
-                    {
-                        "total": "onset",
-                        "min": 1,
-                        "max": 1
-                    }
-                ],
-                "title": "When did this start?",
-                "text": "You said these patterns have been with you for most of your life. That’s consistent with the ADHD picture — it’s a lifelong condition that starts in childhood, even if no one named it back then."
-            },
-            {
-                "section": "onset",
-                "when": [
-                    {
-                        "total": "onset",
-                        "min": 2,
-                        "max": 2
-                    }
-                ],
-                "title": "When did this start?",
-                "text": "You said these patterns started later in life. ADHD itself is lifelong, so a later onset usually points to something else: burnout, hormonal change, stress, sleep, or trauma. The reflection still matters; the cause may not be ADHD."
-            },
-            {
-                "section": "onset",
-                "when": [
-                    {
-                        "total": "onset",
-                        "min": 3
-                    }
-                ],
-                "title": "When did this start?",
-                "text": "Completely fair. Most adults can’t easily place the start of their own patterns. If you have access to family who knew you young, they might help fill in the picture."
-            },
-            {
-                "section": "impact",
-                "when": [
-                    {
-                        "total": "impact",
-                        "min": 1
-                    }
-                ],
-                "title": "Where this shows up in your life",
-                "text": "When ADHD-style traits show up in two or more areas of life — and you described some — they cross the line from “quirk” to “worth taking seriously”. That doesn't mean diagnosis; it means the cost is real, and finding something that helps is worth the effort."
-            },
-            {
-                "section": "audio",
-                "always": true,
-                "title": "Your free 20-minute self-hypnosis audio: “The Quiet Inside”",
-                "text": "A guided audio I made for people whose minds don’t switch off. Designed to give your nervous system a real rest — the kind that doesn’t require you to “just relax.”\n\nMARTIN: put the link to the audio here.\n\nWhen you’re ready for the next step, the Spiritual Hypnosis Intensive goes deeper — a 90-minute session designed to work directly with the patterns underneath ADHD-style overwhelm.\n\nTell me about the Intensive: https://martinpavion.com/spiritual-hypnosis-immersion/"
-            },
-            {
-                "section": "small_print",
-                "always": true,
-                "title": "About this reflection",
-                "text": "This reflection is adapted from the DIVA 2.0 (Diagnostic Interview for ADHD in Adults; Kooij & Francken, DIVA Foundation, 2010) for self-reflection only. It is not a diagnostic instrument and does not replace professional assessment. If you’re in crisis, please contact your GP, the Samaritans (116 123 in the UK), or your local emergency service."
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
             }
-        ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Focus & Attention",
+      "fields": [
+        {
+          "key": "q3_listening",
+          "type": "radio",
+          "label": "Q3. Do people often feel like you're not listening, even when you are?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tasks & Follow-through",
+      "fields": [
+        {
+          "key": "q4_finish_intro",
+          "type": "info",
+          "label": "Now let's look at how you handle tasks once they're in motion."
+        },
+        {
+          "key": "q4_finish",
+          "type": "radio",
+          "label": "Q4. Do you start things with energy — and then struggle to finish them?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tasks & Follow-through",
+      "fields": [
+        {
+          "key": "q5_organise",
+          "type": "radio",
+          "label": "Q5. Is organising and planning genuinely hard for you — even when you want it to be easy?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tasks & Follow-through",
+      "fields": [
+        {
+          "key": "q6_effort",
+          "type": "radio",
+          "label": "Q6. Do you avoid or dread tasks that need long stretches of focus?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Memory & Distraction",
+      "fields": [
+        {
+          "key": "q7_lose_intro",
+          "type": "info",
+          "label": "Memory and outside noise — how do they treat you?"
+        },
+        {
+          "key": "q7_lose",
+          "type": "radio",
+          "label": "Q7. Do you lose or misplace things often — keys, phone, wallet, important documents?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Memory & Distraction",
+      "fields": [
+        {
+          "key": "q8_distract",
+          "type": "radio",
+          "label": "Q8. Are you easily pulled off-task by sounds, movement, or other people's conversations?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Memory & Distraction",
+      "fields": [
+        {
+          "key": "q9_forget",
+          "type": "radio",
+          "label": "Q9. Are you forgetful about everyday things — appointments, replies, errands?",
+          "required": true,
+          "score_group": "inattention",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_inattention": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_inattention": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Restlessness",
+      "fields": [
+        {
+          "key": "q10_fidget_intro",
+          "type": "info",
+          "label": "Now let's look at how restlessness shows up in your body and your day."
+        },
+        {
+          "key": "q10_fidget",
+          "type": "radio",
+          "label": "Q10. Do you fidget, bounce your legs, fiddle with things — without realising you're doing it?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Restlessness",
+      "fields": [
+        {
+          "key": "q11_seated",
+          "type": "radio",
+          "label": "Q11. Do you find it hard to sit still when you're 'supposed' to — in meetings, at meals, on long flights?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Restlessness",
+      "fields": [
+        {
+          "key": "q12_inner",
+          "type": "radio",
+          "label": "Q12. Do you often feel restless or agitated inside, even when nothing's wrong?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Energy & Volume",
+      "fields": [
+        {
+          "key": "q13_quiet_intro",
+          "type": "info",
+          "label": "How does your energy and voice show up around other people?"
+        },
+        {
+          "key": "q13_quiet",
+          "type": "radio",
+          "label": "Q13. Do you find it hard to do quiet activities — to slow your volume or your energy in social settings?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Energy & Volume",
+      "fields": [
+        {
+          "key": "q14_motor",
+          "type": "radio",
+          "label": "Q14. Do you feel constantly 'on' — like there's a motor running you can't switch off?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Energy & Volume",
+      "fields": [
+        {
+          "key": "q15_talk",
+          "type": "radio",
+          "label": "Q15. Do you talk a lot — sometimes more than you mean to?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Impulsivity",
+      "fields": [
+        {
+          "key": "q16_blurt_intro",
+          "type": "info",
+          "label": "Finally, how quickly you act, speak, or decide."
+        },
+        {
+          "key": "q16_blurt",
+          "type": "radio",
+          "label": "Q16. Do you answer or react before someone has finished speaking?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Impulsivity",
+      "fields": [
+        {
+          "key": "q17_wait",
+          "type": "radio",
+          "label": "Q17. Is waiting genuinely difficult for you — queues, traffic, slow conversations?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Impulsivity",
+      "fields": [
+        {
+          "key": "q18_interrupt",
+          "type": "radio",
+          "label": "Q18. Do you interrupt or jump into other people's activities without meaning to?",
+          "required": true,
+          "score_group": "hyperactivity",
+          "options": [
+            {
+              "value": "never",
+              "label": "Never — this doesn't sound like me",
+              "score": 0
+            },
+            {
+              "value": "rarely",
+              "label": "Rarely — once in a while, but not really",
+              "score": 1
+            },
+            {
+              "value": "sometimes",
+              "label": "Sometimes — depends on the day",
+              "score": 2
+            },
+            {
+              "value": "often",
+              "label": "Often — yes, this is pretty familiar",
+              "score": 3,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            },
+            {
+              "value": "very_often",
+              "label": "Very often — this is basically my default",
+              "score": 4,
+              "scores": {
+                "often_hyperactivity": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Where it shows up",
+      "fields": [
+        {
+          "key": "impact_areas",
+          "type": "checkbox",
+          "label": "Where in your life do these patterns cause you difficulty?",
+          "options": [
+            {
+              "value": "work",
+              "label": "Work or studies",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "family",
+              "label": "Relationships or family life",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "social",
+              "label": "Friendships and social contact",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "leisure",
+              "label": "Free time and hobbies",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "self",
+              "label": "Self-confidence and self-image",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "money",
+              "label": "Money",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "driving",
+              "label": "Driving or accidents",
+              "scores": {
+                "impact": 1
+              }
+            },
+            {
+              "value": "none",
+              "label": "None of these — it's mostly fine"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "When it started",
+      "fields": [
+        {
+          "key": "onset",
+          "type": "radio",
+          "label": "Thinking back — have these patterns been with you for most of your life?",
+          "required": true,
+          "options": [
+            {
+              "value": "childhood",
+              "label": "Yes, as far back as I can remember (childhood)",
+              "scores": {
+                "onset": 1
+              }
+            },
+            {
+              "value": "mostly",
+              "label": "Mostly yes — they were there but milder when I was young",
+              "scores": {
+                "onset": 1
+              }
+            },
+            {
+              "value": "later",
+              "label": "No — these started later in life",
+              "scores": {
+                "onset": 2
+              }
+            },
+            {
+              "value": "unsure",
+              "label": "I'm honestly not sure",
+              "scores": {
+                "onset": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Where should I send your reflection?",
+      "fields": [
+        {
+          "key": "send_intro",
+          "type": "info",
+          "label": "Your results are personal — I'll send them only to you."
+        },
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First Name",
+          "required": true,
+          "prefill": "first_name"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email",
+          "required": true,
+          "prefill": "email",
+          "help": "Your results are shown straight away and emailed to you with a private link."
+        },
+        {
+          "key": "age_range",
+          "type": "radio",
+          "label": "Age range",
+          "options": [
+            {
+              "value": "18_24",
+              "label": "18–24"
+            },
+            {
+              "value": "25_34",
+              "label": "25–34"
+            },
+            {
+              "value": "35_44",
+              "label": "35–44"
+            },
+            {
+              "value": "45_54",
+              "label": "45–54"
+            },
+            {
+              "value": "55_64",
+              "label": "55–64"
+            },
+            {
+              "value": "65_plus",
+              "label": "65+"
+            }
+          ]
+        },
+        {
+          "key": "gender",
+          "type": "radio",
+          "label": "Gender (optional — ADHD presents differently across genders)",
+          "options": [
+            {
+              "value": "female",
+              "label": "Female"
+            },
+            {
+              "value": "male",
+              "label": "Male"
+            },
+            {
+              "value": "nonbinary",
+              "label": "Non-binary"
+            },
+            {
+              "value": "nosay",
+              "label": "Prefer not to say"
+            }
+          ]
+        },
+        {
+          "key": "consent",
+          "type": "checkbox",
+          "label": "Consent",
+          "options": [
+            {
+              "value": "yes",
+              "label": "I'd like to receive my results and helpful follow-up emails. I can unsubscribe any time."
+            }
+          ]
+        }
+      ]
     }
+  ],
+  "scoring": {
+    "show_score": false,
+    "email": true,
+    "totals": [
+      {
+        "key": "inattention",
+        "label": "Inattention indicators"
+      },
+      {
+        "key": "hyperactivity",
+        "label": "Hyperactivity / Impulsivity indicators"
+      },
+      {
+        "key": "often_inattention",
+        "label": "Inattention marked often or very often"
+      },
+      {
+        "key": "often_hyperactivity",
+        "label": "Hyperactivity / impulsivity marked often or very often"
+      },
+      {
+        "key": "impact",
+        "label": "Areas of life affected"
+      },
+      {
+        "key": "onset",
+        "label": "When it started"
+      }
+    ],
+    "results": [
+      {
+        "section": "scores",
+        "always": true,
+        "title": "Your two scores",
+        "text": "Inattention indicators: {score:inattention} / {max:inattention}\nHyperactivity / Impulsivity indicators: {score:hyperactivity} / {max:hyperactivity}\n\nIndicators marked “Often” or “Very often”: {score:often_inattention} of 9 for inattention; {score:often_hyperactivity} of 9 for hyperactivity/impulsivity.\n\nThis isn't a diagnosis — only a clinician can give you one. It's a structured way to take your own experience seriously."
+      },
+      {
+        "section": "meaning",
+        "when": [
+          {
+            "total": "often_inattention",
+            "min": 6
+          },
+          {
+            "total": "often_hyperactivity",
+            "min": 6
+          }
+        ],
+        "title": "Combined-type indicators",
+        "text": "Your reflection shows clear patterns in both how your attention behaves and how your body and impulses move through the day. In clinical language this maps to the “combined-type” picture of ADHD — more usefully, it means your mind is asking a lot of you in two directions at once.\n\nYou probably know what it feels like to be wired and exhausted at the same time. To start things with brilliant momentum and lose the thread halfway. To want quiet and feel unable to find it.\n\nThe first useful thing isn't fixing anything. It's understanding the shape of how your nervous system works."
+      },
+      {
+        "section": "meaning",
+        "when": [
+          {
+            "total": "often_inattention",
+            "min": 6
+          }
+        ],
+        "title": "Predominantly inattentive indicators",
+        "text": "Your reflection shows the patterns of a mind that quietly slips its moorings — that loses the thread, misplaces things, finishes the conversation in your head twenty minutes after it ended. In clinical language this maps to the “predominantly inattentive” picture of ADHD. Often missed in adults — especially women — because it doesn't look like the stereotype.\n\nYou may have spent years suspecting you were “lazy” or “scattered” while the truth is that you've been working harder than most just to look ordinary."
+      },
+      {
+        "section": "meaning",
+        "when": [
+          {
+            "total": "often_hyperactivity",
+            "min": 6
+          }
+        ],
+        "title": "Predominantly hyperactive / impulsive indicators",
+        "text": "Your reflection shows the patterns of a mind that won't switch off — restlessness, impatience, the constant background sense that you should be doing the next thing. In clinical language this maps to the “predominantly hyperactive/impulsive” picture of ADHD.\n\nThe hyperactivity doesn't always look like a child climbing the curtains. In adults it shows up as inner restlessness, talking too much, jumping in, starting things on impulse, struggling to truly rest."
+      },
+      {
+        "section": "meaning",
+        "when": [
+          {
+            "total": "often_inattention",
+            "min": 4
+          }
+        ],
+        "title": "Sub-threshold — in the middle band",
+        "text": "Your reflection shows some ADHD-style patterns, but not at the threshold a clinician would call “clear.” You're somewhere in the middle.\n\nThat doesn't mean nothing's going on. You may be compensating well; experiencing ADHD-style symptoms for other reasons (burnout, hormonal shifts, long-term stress, sleep debt, anxiety, trauma); or have genuine traits that fit a broad picture rather than the strict diagnostic one. All worth taking seriously."
+      },
+      {
+        "section": "meaning",
+        "when": [
+          {
+            "total": "often_hyperactivity",
+            "min": 4
+          }
+        ],
+        "title": "Sub-threshold — in the middle band",
+        "text": "Your reflection shows some ADHD-style patterns, but not at the threshold a clinician would call “clear.” You're somewhere in the middle.\n\nThat doesn't mean nothing's going on. You may be compensating well; experiencing ADHD-style symptoms for other reasons (burnout, hormonal shifts, long-term stress, sleep debt, anxiety, trauma); or have genuine traits that fit a broad picture rather than the strict diagnostic one. All worth taking seriously."
+      },
+      {
+        "section": "meaning",
+        "always": true,
+        "title": "Few ADHD-style indicators today",
+        "text": "Your reflection shows few of the ADHD-style patterns in the questions you just answered.\n\nIf you took this because someone close to you might have ADHD, you've probably already started developing the patience and curiosity it asks for — and that matters more than you know. If you took this because you wondered about yourself: the picture you described doesn't look like clinical ADHD. The audio below may still be useful for the everyday noise of a busy life."
+      },
+      {
+        "section": "onset",
+        "when": [
+          {
+            "total": "onset",
+            "min": 1,
+            "max": 1
+          }
+        ],
+        "title": "When did this start?",
+        "text": "You said these patterns have been with you for most of your life. That’s consistent with the ADHD picture — it’s a lifelong condition that starts in childhood, even if no one named it back then."
+      },
+      {
+        "section": "onset",
+        "when": [
+          {
+            "total": "onset",
+            "min": 2,
+            "max": 2
+          }
+        ],
+        "title": "When did this start?",
+        "text": "You said these patterns started later in life. ADHD itself is lifelong, so a later onset usually points to something else: burnout, hormonal change, stress, sleep, or trauma. The reflection still matters; the cause may not be ADHD."
+      },
+      {
+        "section": "onset",
+        "when": [
+          {
+            "total": "onset",
+            "min": 3
+          }
+        ],
+        "title": "When did this start?",
+        "text": "Completely fair. Most adults can’t easily place the start of their own patterns. If you have access to family who knew you young, they might help fill in the picture."
+      },
+      {
+        "section": "impact",
+        "when": [
+          {
+            "total": "impact",
+            "min": 1
+          }
+        ],
+        "title": "Where this shows up in your life",
+        "text": "When ADHD-style traits show up in two or more areas of life — and you described some — they cross the line from “quirk” to “worth taking seriously”. That doesn't mean diagnosis; it means the cost is real, and finding something that helps is worth the effort."
+      },
+      {
+        "section": "audio",
+        "always": true,
+        "title": "Your free 20-minute self-hypnosis audio: “The Quiet Inside”",
+        "text": "A guided audio I made for people whose minds don’t switch off. Designed to give your nervous system a real rest — the kind that doesn’t require you to “just relax.”\n\nMARTIN: put the link to the audio here.\n\nWhen you’re ready for the next step, the Spiritual Hypnosis Intensive goes deeper — a 90-minute session designed to work directly with the patterns underneath ADHD-style overwhelm.\n\nTell me about the Intensive: https://martinpavion.com/spiritual-hypnosis-immersion/"
+      },
+      {
+        "section": "small_print",
+        "always": true,
+        "title": "About this reflection",
+        "text": "This reflection is adapted from the DIVA 2.0 (Diagnostic Interview for ADHD in Adults; Kooij & Francken, DIVA Foundation, 2010) for self-reflection only. It is not a diagnostic instrument and does not replace professional assessment. If you’re in crisis, please contact your GP, the Samaritans (116 123 in the UK), or your local emergency service."
+      }
+    ]
+  }
 }

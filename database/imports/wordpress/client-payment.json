@@ -2,6 +2,7 @@
   "name": "Client payment",
   "slug": "client-payment",
   "website": "martinpavion.com",
+  "category": "administrative",
   "headline": "Client payment",
   "source": {
     "plugin": "Fluent Forms",

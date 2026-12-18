@@ -50,3 +50,5 @@ Each question has a width: full, half or a third (builder: Basics > Width). Ques
 ## Update 8 — Fluent Forms and Gravity Forms copied in (2026-12-18)
 
 Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Utility Bills (Gravity Forms) as files in `database/imports/wordpress`, and `forms:import-files`, which loads them as unpublished drafts under their website and warns about anything our format cannot hold. A gap list of what the copies cannot yet match is in [the handoff](handoffs/Handoff_WordPressFormsImport_2026-12-18.md). 5 new tests.
+
+Forms list: a button per website across the top (one click shows every form on that website, including forms shared with it), and a "Type of form" filter (Administrative, Self-assessments and quizzes, Other), set under Settings and when making a form. The copied forms come in with their type.

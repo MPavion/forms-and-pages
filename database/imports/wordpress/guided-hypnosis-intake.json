@@ -2,6 +2,7 @@
   "name": "Client intake",
   "slug": "guided-hypnosis-intake",
   "website": "martinpavion.com",
+  "category": "administrative",
   "headline": "Client intake form",
   "source": {
     "plugin": "Fluent Forms",

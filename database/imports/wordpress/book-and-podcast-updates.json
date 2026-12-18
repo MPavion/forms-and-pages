@@ -2,6 +2,7 @@
   "name": "Book and podcast updates",
   "slug": "book-and-podcast-updates",
   "website": "martinpavion.com",
+  "category": "administrative",
   "headline": "Book and podcast updates",
   "source": {
     "plugin": "Fluent Forms",

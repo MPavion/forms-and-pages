@@ -2,6 +2,7 @@
   "name": "Business utility quote",
   "slug": "cmub-business-quote",
   "website": "Cut My Utility Bills",
+  "category": "administrative",
   "headline": "Compare your business utility costs",
   "source": {
     "plugin": "Gravity Forms",

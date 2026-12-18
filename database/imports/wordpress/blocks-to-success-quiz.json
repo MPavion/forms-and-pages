@@ -2,6 +2,7 @@
   "name": "Blocks to Success quiz",
   "slug": "blocks-to-success-quiz",
   "website": "martinpavion.com",
+  "category": "self_assessment",
   "source": {
     "plugin": "Fluent Forms",
     "id": 17,

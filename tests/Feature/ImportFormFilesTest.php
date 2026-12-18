@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Models\Form;
+use App\Models\User;
 use App\Models\Site;
 use App\Models\Workspace;
 use App\Services\Forms\FormSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class ImportFormFilesTest extends TestCase
@@ -111,5 +114,23 @@ class ImportFormFilesTest extends TestCase
         $this->artisan('forms:import-files')->assertSuccessful();
         $this->assertSame(count($files), Form::count());
         $this->assertNotNull(Form::where('slug', 'adhd-self-assessment')->first()->scoring);
+    }
+
+    public function test_the_forms_list_has_a_button_per_website_and_a_type_filter(): void
+    {
+        $this->artisan('forms:import-files')->assertSuccessful();
+        $cmub = Site::where('name', 'Cut My Utility Bills')->first();
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'workspace_id' => Workspace::main()->id]));
+        [$quiz, $contact, $quote] = [Form::where('slug', 'adhd-self-assessment')->first(), Form::where('slug', 'contact')->first(), Form::where('slug', 'cmub-business-quote')->first()];
+
+        $this->assertSame('self_assessment', $quiz->category);
+        $this->assertSame('administrative', $contact->category);
+
+        Livewire::test(ListForms::class)->assertSee('All websites')->assertSee('martinpavion.com')->assertSee('Cut My Utility Bills')
+            ->set('activeTab', 'site-'.$cmub->id)
+            ->assertCanSeeTableRecords([$quote])->assertCanNotSeeTableRecords([$quiz, $contact]);
+
+        Livewire::test(ListForms::class)->filterTable('category', ['self_assessment'])
+            ->assertCanSeeTableRecords([$quiz])->assertCanNotSeeTableRecords([$contact, $quote]);
     }
 }

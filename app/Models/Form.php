@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Forms\FormLinks;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -22,6 +23,10 @@ class Form extends Model
 
     public const FONTS = ['system' => 'Device default', 'inter' => 'Inter', 'grotesque' => 'Bricolage Grotesque headings, Inter text'];
 
+    /** Kinds of form, for the forms list filter (Martin, 2026-12-18). */
+    public const CATEGORIES = ['administrative' => 'Administrative (contact, intake, sign-ups, payments)', 'self_assessment' => 'Self-assessments and quizzes',
+        'other' => 'Other'];
+
     public const DEFAULT_COLOUR = '#2563eb';
 
     /** Set by forSite(): the website this form is being shown on, when it is not the main one. */
@@ -30,7 +35,7 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from'];
+        'delete_files_after_days', 'active', 'imported_from', 'category'];
 
     protected $attributes = ['steps' => '[]', 'look' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
         'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false];
@@ -146,6 +151,12 @@ class Form extends Model
     }
 
     /** @return Collection<int, Site> the main website first, then the others */
+    /** Forms whose main website is this one, or that are also on it. */
+    public function scopeOnSite(Builder $query, int $siteId): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->where('site_id', $siteId)->orWhereHas('sites', fn (Builder $s) => $s->where('sites.id', $siteId)));
+    }
+
     public function allSites(): Collection
     {
         return collect([$this->site])->merge($this->sites)->filter()->unique('id')->values();

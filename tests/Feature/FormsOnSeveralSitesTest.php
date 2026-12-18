@@ -129,7 +129,7 @@ class FormsOnSeveralSitesTest extends TestCase
         $this->actingAs($this->admin());
         $onlyMain = $this->makeForm(['site_id' => $this->main->id, 'name' => 'Only main']);
 
-        Livewire::test(ListForms::class)->filterTable('site_id', $this->spiritual->id)
+        Livewire::test(ListForms::class)->set('activeTab', 'site-'.$this->spiritual->id)
             ->assertCanSeeTableRecords([$this->form])->assertCanNotSeeTableRecords([$onlyMain]);
 
         $this->get('/f/adhd-check?site=spiritualjourneywork-com');

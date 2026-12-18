@@ -2,6 +2,7 @@
   "name": "Donation",
   "slug": "donate",
   "website": "martinpavion.com",
+  "category": "administrative",
   "headline": "Donation",
   "source": {
     "plugin": "Fluent Forms",

@@ -63,6 +63,10 @@ Checked by loading every draft locally, publishing it on a local copy and puttin
 **Already matched**
 Multi-step forms, required questions, drop-downs, tick boxes, pick-one, long text, email, phone, sliders, file uploads shown only for certain answers, picture tick boxes, the Companies House business search, quiz totals and results (the ADHD scores that Fluent worked out with formulas), and spam protection with a hidden box.
 
+## Forms list by website and type
+
+Martin then asked for the copies to be tagged with their business, for buttons across the top of the forms list that select each website's forms in one click, and for a filter for administrative forms (contact us and the like), self-assessments and other. Done: `ListForms::getTabs()` (All websites plus one per website, with a count), `forms.category` (migration `2026_12_18_000400_form_category`, `Form::CATEGORIES`), a "Type of form" field under Settings and on New form, and a filter above the table. Each copy names its website and type in its file.
+
 ## Technical details
 
 - `App\Console\Commands\ImportFormFiles` (`forms:import-files {paths?*} {--dry-run}`), file format in its docblock. Sets `imported_from` to `fluentforms:7`, `gravityforms:11` and so on.

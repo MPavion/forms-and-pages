@@ -26,9 +26,11 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -62,6 +64,8 @@ class FormResource extends Resource
                 TextInput::make('slug')->label('Web address')->prefix('/f/')->required()->maxLength(80)
                     ->regex('/^[a-z0-9]+(-[a-z0-9]+)*$/')->unique(ignoreRecord: true)
                     ->helperText('Lower case letters, numbers and dashes. Changing it breaks links already sent and embeds already pasted.'),
+                Select::make('category')->label('Type of form')->options(Form::CATEGORIES)->default('other')->required()->selectablePlaceholder(false)
+                    ->helperText('Used to filter the forms list.'),
                 Toggle::make('active')->label('Form is live')->inline(false),
                 TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
@@ -242,16 +246,15 @@ class FormResource extends Resource
             ]))
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('site_id')->label('Website')
-                    ->options(fn () => Site::where('workspace_id', CurrentWorkspace::id())->orderBy('name')->pluck('name', 'id'))
-                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
-                        ? $query->where(fn (Builder $q) => $q->where('site_id', $data['value'])->orWhereHas('sites', fn (Builder $s) => $s->where('sites.id', $data['value'])))
-                        : $query),
-            ])
+                SelectFilter::make('category')->label('Type of form')->options(Form::CATEGORIES)->multiple(),
+            ], layout: FiltersLayout::AboveContent)
+            ->deferFilters(false)->filtersFormColumns(3)
             ->recordUrl(fn (Form $r) => self::getUrl('build', ['record' => $r]))
             ->columns([
                 TextColumn::make('name')->searchable()->description(fn (Form $r) => '/f/'.$r->slug),
                 TextColumn::make('site.name')->label('Website')->badge(),
+                TextColumn::make('category')->label('Type')->formatStateUsing(fn (?string $state) => Str::before(Form::CATEGORIES[$state] ?? 'Other', ' ('))
+                    ->color('gray')->badge()->toggleable(),
                 TextColumn::make('entries_count')->label('Started'),
                 TextColumn::make('done_count')->label('Completed'),
                 TextColumn::make('abandoned_count')->label('Stopped part way'),

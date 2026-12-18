@@ -2,6 +2,7 @@
   "name": "Contact me",
   "slug": "contact",
   "website": "martinpavion.com",
+  "category": "administrative",
   "headline": "Contact me",
   "source": {
     "plugin": "Fluent Forms",
