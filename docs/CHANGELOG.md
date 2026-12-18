@@ -106,3 +106,6 @@ With Martin signed in to WordPress, all 17 Fluent Forms were read from the admin
 - The server now also refuses tick-box values that are not options, yes/no answers other than yes or no, non-numbers in number questions and invalid dates.
 4 new tests.
 
+## Update 18 — "Remember me" for returning visitors (2026-12-18)
+
+Forms can offer a "Remember me" tick box (form setting, off by default). After someone ticks it and finishes, other forms on the same website fill in and hide their name and email, show "Welcome back, Jane" and a "Not you?" link. Works on forms in a page, in pop-ups and on their own page (each website remembers separately). The browser keeps only a random key; the server keeps its hash with the email and names for 12 months from last use, deleted daily once expired or forgotten. Finished entries are linked to the remembered person, and results reach the same Notifuse contact. Privacy notice explains it. 10 new tests.

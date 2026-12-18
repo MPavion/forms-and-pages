@@ -21,6 +21,8 @@ Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->contro
     Route::get('{token}/report.pdf', 'reportPdf')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.report_pdf');
     Route::post('{token}/save', 'save')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('forms.save');
     Route::post('{token}/upload', 'upload')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:15,1')->name('forms.upload');
+    Route::post('{token}/recall', 'recall')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('forms.recall');
+    Route::post('{token}/forget', 'forget')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('forms.forget');
     Route::post('{token}/complete', 'complete')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.complete');
     Route::match(['get', 'post'], '{token}/unsubscribe', 'unsubscribe')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.unsubscribe');
 });

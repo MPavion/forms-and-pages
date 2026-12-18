@@ -35,6 +35,9 @@
         .have-files { margin-top: 8px; font-size: .9rem; color: #52606d; }
         footer { text-align: center; font-size: .8rem; color: #7b8794; padding: 0 16px 30px; line-height: 1.6; }
         footer a, .trust a { color: inherit; }
+        .welcome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; background: #fff; border: 1px solid #e3e8ee; border-left: 4px solid var(--brand); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
+        .welcome[hidden] { display: none; }
+        .welcome button { background: none; border: 0; padding: 4px 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
         .trust { display: flex; gap: 12px; background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 18px; border: 1px solid #e3e8ee; font-size: .9rem; color: #3e4c59; }
         .trust svg { flex: none; width: 28px; height: 28px; color: var(--brand); }
         .trust ul { margin: 6px 0 0; padding-left: 18px; }
@@ -75,6 +78,7 @@
         @if (! $uploadOnly && $form->intro)<p class="intro">{{ $form->intro }}</p>@endif
         @if ($uploadOnly && $files->isNotEmpty())<p class="intro">We already have: {{ $files->pluck('name')->implode(', ') }}</p>@endif
         <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website_hp" tabindex="-1" autocomplete="off"></label></div>
+        <div id="fap-welcome" class="welcome" role="status" hidden><span id="fap-welcome-text"></span><button type="button" id="fap-not-you">Not you?</button></div>
         <div id="form"></div>
         <div id="fap-captcha"></div><p id="fap-captcha-msg" class="captcha-msg" role="alert" hidden></p>
         <div class="trust" role="note">
@@ -131,7 +135,58 @@
     survey.data = cfg.answers;
     if (cfg.startPage > 0 && survey.visiblePages[cfg.startPage]) survey.currentPage = survey.visiblePages[cfg.startPage];
 
-    const plain = () => { const d = Object.assign({}, survey.data); survey.getAllQuestions().forEach(q => { if (q.getType() === 'file') delete d[q.name]; }); return d; };
+    // "Remember me": a key kept in this browser (per website) fills in their name and email next time.
+    const R = cfg.remember, STORE = 'fap-remember', TICK = '_fap_remember';
+    let recalled = null;
+    const storedKey = () => { try { const v = JSON.parse(localStorage.getItem(STORE) || 'null'); return v && typeof v.key === 'string' ? v.key : null; } catch (e) { return null; } };
+    const keepKey = key => { try { if (key) localStorage.setItem(STORE, JSON.stringify({ key })); else localStorage.removeItem(STORE); } catch (e) {} };
+    const plain = () => {
+        const d = Object.assign({}, survey.data); survey.getAllQuestions().forEach(q => { if (q.getType() === 'file') delete d[q.name]; });
+        delete d[TICK];
+        if (recalled) Object.assign(d, recalled.values);
+        return d;
+    };
+    if (R) {
+        const emailQ = survey.getQuestionByName(R.emailKey);
+        let tick = null;
+        if (emailQ && emailQ.page) {
+            tick = emailQ.page.addNewQuestion('checkbox', TICK, emailQ.page.elements.indexOf(emailQ) + 1);
+            tick.titleLocation = 'hidden';
+            tick.title = 'Remember me';
+            tick.choices = [{ value: 'yes', text: 'Remember me on this device, so I can skip my details on other forms here' }];
+        }
+        const box = document.getElementById('fap-welcome');
+        const show = (on, values) => Object.keys(values).forEach(k => {
+            const q = survey.getQuestionByName(k); if (!q) return;
+            q.visible = !on; if (!on && q.page) q.page.visible = true;
+        });
+        const apply = r => {
+            recalled = { name: r.name || '', values: r.values || {} };
+            Object.keys(recalled.values).forEach(k => survey.setValue(k, recalled.values[k]));
+            show(true, recalled.values);
+            if (tick) tick.visible = false;
+            if (survey.currentPage && !survey.currentPage.isVisible && survey.visiblePages[0]) survey.currentPage = survey.visiblePages[0];
+            document.getElementById('fap-welcome-text').textContent = recalled.name ? 'Welcome back, ' + recalled.name + '. We\'ll use your saved details.' : 'Welcome back. We\'ll use your saved details.';
+            box.hidden = false;
+            tellHost({ type: 'height', height: document.documentElement.scrollHeight });
+        };
+        document.getElementById('fap-not-you').addEventListener('click', () => {
+            const key = storedKey(); keepKey(null);
+            post(R.forget, { key: key || '' });
+            const values = recalled ? recalled.values : {};
+            recalled = null;
+            Object.keys(values).forEach(k => survey.clearValue(k));
+            show(false, values);
+            if (tick) tick.visible = true;
+            box.hidden = true;
+            if (emailQ && emailQ.page) survey.currentPage = emailQ.page;
+            if (emailQ) emailQ.focus();
+        });
+        if (R.recalled) apply(R.recalled);
+        else if (storedKey() && !survey.data[R.emailKey]) {
+            post(R.recall, { key: storedKey() }).then(r => r.json()).then(j => { if (j.ok) apply(j); else keepKey(null); }).catch(() => {});
+        }
+    }
     const pageNo = () => survey.pages.indexOf(survey.currentPage) + 1;
     let timer = null;
     const save = () => { if (cfg.uploadOnly) return; clearTimeout(timer); timer = setTimeout(() => post(cfg.urls.save, { answers: plain(), page: pageNo(), website_hp: hp() }), 1200); };
@@ -231,7 +286,8 @@
     survey.onCompleting.add((s, opt) => {
         if (finished) return;
         opt.allow = false;
-        captchaToken().then(captcha => post(cfg.urls.complete, { answers: plain(), website_hp: hp(), captcha })).then(async r => {
+        const remember = !!(R && !recalled && (survey.data[TICK] || []).length);
+        captchaToken().then(captcha => post(cfg.urls.complete, { answers: plain(), website_hp: hp(), captcha, remember })).then(async r => {
             const j = await r.json().catch(() => ({}));
             if (j.captcha) {
                 capMsg.textContent = j.captcha; capMsg.hidden = false;
@@ -240,6 +296,7 @@
             }
             if (r.ok && j.ok) {
                 finished = true; s.doComplete();
+                if (j.remember) keepKey(j.remember);
                 if (j.results && !cfg.uploadOnly) { tellHost({ type: 'complete', missing: false }); window.location.reload(); return; }
                 if (cfg.redirect && !(j.missing && j.missing.length)) {
                     // The page chosen in the form's settings. Embedded, the host page goes there (its own data-redirect wins).

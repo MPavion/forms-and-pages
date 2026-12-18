@@ -12,7 +12,8 @@
 | `FormVersion` | A published copy of the steps and scoring, numbered per form. |
 | `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. `site_id` is the website the person used (null on older entries: the main website); `brandedForm()` returns the form set to that website, used by the page, emails and unsubscribe. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
-| `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe. For drop-off reports. |
+| `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe, remembered, recalled. For drop-off reports. |
+| `RememberedPerson` | "Remember me" (table `remembered_people`): per workspace, `key_hash` (sha256 of the 48-character key kept in the browser's `localStorage['fap-remember']`), `email`, `first_name`, `last_name`, `expires_at` (12 months from last use), `forgotten_at`. `fieldsFor($fields)` maps the first email question and text questions with prefill/key `first_name`/`last_name`. Only for forms with `remember_me`. |
 | `Suppression` | Do-not-email list per workspace. |
 | `Setting` | Encrypted key/value settings entered in the admin (`resend_api_key`, `mail_from_email`, `mail_from_name`, `companies_house_key`, `public_domain`, `operator_details`; for AI reports `anthropic_api_key`, `gemini_api_key`, `openai_api_key`, `brain_token`, `brain_url`, `ai_default_provider`, `ai_monthly_cap_gbp`, `pdf_enabled`; for Notifuse `notifuse_url`, `notifuse_workspace_id`, `notifuse_api_key`, `notifuse_field`). |
 | `ReportGuide` | One per form: `guide` (instructions), `brain_items` (ids of brain items with the marking criteria), `disclaimer`, `provider`/`model`/`backup_provider`, `hold_for_review`, `min_answers`, `active`. `providerChain()` gives the main AI then the backup. |
@@ -86,7 +87,7 @@ Public (`routes/web.php`), all throttled, no login (the token is the key):
 - `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
 - `GET /f/{slug}/{token}/report.pdf` their report as a PDF (only when PDF reports are on and the report is shown; otherwise back to their page).
 - `GET /f/{slug}/style/{sketch.css|patrick-hand.woff2}` the sketch style's files (next to the form so they load wherever it does).
-- `POST /f/{slug}/{token}/save|upload|complete`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
+- `POST /f/{slug}/{token}/save|upload|complete|recall|forget`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
 - `admin-files/...` document downloads for signed-in admins of that workspace.
 
 Unknown slugs, and tokens this service has never seen, redirect to `FORMS_LEGACY_URL` with the same path.
@@ -116,6 +117,7 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 
 - `forms:remind` every 15 minutes — abandoned-form reminders and document reminders.
 - `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.
+- `forms:tidy-remembered` daily 03:20 UK time — deletes "Remember me" details that ran out or were forgotten.
 - `reports:catch-up` every 15 minutes — emails ready reports held overnight, sends due follow-up emails, then writes reports paused by the monthly limit once there is room.
 - `forms:make-admin {email} {--name}` — makes or resets an admin.
 - `forms:import-files {paths?*} {--dry-run} {--refresh}` — loads forms written as JSON files (default `database/imports/wordpress/*.json`: the copies of the Fluent Forms and Gravity Forms) as unpublished drafts under the website each names, with their `button_texts` (older files: `submit_text`); skips addresses in use; warns about questions or rules `FormSchema::clean()` drops. `--refresh` updates a draft from its file only if it has the same `imported_from`, was never published and `updated_at` is within 5 seconds of `created_at` (a refresh resets `created_at` so it can be refreshed again).
@@ -131,3 +133,7 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - `tests/Unit` is kept with a `.gitkeep` so `php artisan test` finds both test folders.
 - The Anthropic library sends the key as `Authorization: Bearer`, not `x-api-key`. It also reads `ANTHROPIC_BASE_URL` from the environment if set.
 - `Form::forSite()` changes the model in memory only. Entries loaded together can share one Form instance, so anything that shows or emails a form for an entry must call `$entry->brandedForm()` first rather than reuse `$entry->form` as it was left.
+
+## Remember me
+
+A form with `remember_me` adds a tick box (`_fap_remember`, never saved as an answer) under its email question. Finishing with it ticked returns `remember` (a key) from `complete`, which the page keeps in `localStorage`. The frame's storage is partitioned by the top-level site in current browsers, so a key works on every form embedded on the same website (in a page or a pop-up), and separately on formsandpages.com pages. On the next form the page posts the key to `POST /f/{slug}/{token}/recall`, which fills the entry's email and prefill, stores `meta.remembered_id`, and returns the values and first name; the page hides those questions and shows "Welcome back, … Not you?". `complete` takes those answers from the remembered record, never the browser. `POST /f/{slug}/{token}/forget` (Not you?) marks the record forgotten and removes the details from the entry. Links that already carry an email (Leads) don't offer it. Results go to the same email, so Notifuse keeps one contact per person.

@@ -39,7 +39,7 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon', 'redirect_url', 'notify_emails', 'sheet_url', 'captcha',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai'];
+        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai', 'remember_me'];
 
     // brain_item_id, brain_synced_at, brain_error: set by FormBrainItem only.
 
@@ -48,7 +48,7 @@ class Form extends Model
 
     protected function casts(): array
     {
-        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
+        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'remember_me' => 'boolean', 'webhook_secret' => 'encrypted'];
     }
 
     protected static function booted(): void
