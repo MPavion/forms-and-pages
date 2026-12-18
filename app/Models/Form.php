@@ -37,7 +37,7 @@ class Form extends Model
     protected ?Site $shownOn = null;
 
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
-        'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
+        'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon', 'redirect_url', 'notify_emails', 'sheet_url',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
         'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai'];
 
@@ -244,6 +244,21 @@ class Form extends Model
         $m = in_array($this->motion, ['none', 'subtle', 'lively'], true) ? $this->motion : $this->brandSite()?->motion;
 
         return in_array($m, ['none', 'lively'], true) ? $m : 'subtle';
+    }
+
+    /** Where to send people once they finish: a https address, or null. */
+    public function redirectTo(): ?string
+    {
+        $u = trim((string) $this->redirect_url);
+
+        return preg_match('#^https://[^\s<>"]+$#', $u) ? $u : null;
+    }
+
+    /** The addresses told about each new entry (up to 5). */
+    public function notifyEmails(): array
+    {
+        return collect(preg_split('/[\s,;]+/', (string) $this->notify_emails))->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))
+            ->unique()->take(5)->values()->all();
     }
 
     public function fontStack(): string
