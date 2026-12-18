@@ -252,6 +252,8 @@ class FormResource extends Resource
             ->recordUrl(fn (Form $r) => self::getUrl('build', ['record' => $r]))
             ->columns([
                 TextColumn::make('name')->searchable()->description(fn (Form $r) => '/f/'.$r->slug),
+                TextColumn::make('made_by_ai')->label('Made by')->formatStateUsing(fn (?string $state) => $state ? 'Made by AI ('.$state.')' : null)
+                    ->badge()->color('info')->placeholder('')->toggleable(),
                 TextColumn::make('site.name')->label('Website')->badge(),
                 TextColumn::make('category')->label('Type')->formatStateUsing(fn (?string $state) => Str::before(Form::CATEGORIES[$state] ?? 'Other', ' ('))
                     ->color('gray')->badge()->toggleable(),

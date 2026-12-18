@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Jobs\SyncFormToBrain;
 use App\Services\Forms\FormLinks;
+use App\Services\Reports\BrainClient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,14 +37,16 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from', 'category'];
+        'delete_files_after_days', 'active', 'imported_from', 'category', 'made_by_ai'];
+
+    // brain_item_id, brain_synced_at, brain_error: set by FormBrainItem only.
 
     protected $attributes = ['steps' => '[]', 'look' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
         'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false];
 
     protected function casts(): array
     {
-        return ['steps' => 'array', 'scoring' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
+        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
     }
 
     protected static function booted(): void
@@ -92,6 +96,9 @@ class Form extends Model
         $version = $this->versions()->create(['number' => (int) $this->versions()->max('number') + 1, 'steps' => $this->steps, 'scoring' => $this->scoring ?: null, 'published_by' => $by?->id]);
         $this->forceFill(['published_version_id' => $version->id])->save();
         $this->setRelation('publishedVersion', $version);
+        if (BrainClient::canWrite()) {
+            SyncFormToBrain::dispatch($this->id); // its description in the brain, never answers
+        }
 
         return $version;
     }
@@ -138,7 +145,7 @@ class Form extends Model
      */
     public function duplicate(?string $name = null): self
     {
-        $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from',
+        $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from', 'made_by_ai', 'brain_item_id', 'brain_synced_at', 'brain_error',
             'entries_count', 'done_count', 'abandoned_count']);
         $copy->name = Str::limit($name ?: 'Copy of '.$this->name, 120, '');
         $copy->save();

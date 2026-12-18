@@ -35,6 +35,20 @@ class Workspace extends Model
         return $key;
     }
 
+    /** A separate key for Martin's brain, so it and Leads can be switched off one at a time. Returned once; only its hash is kept. */
+    public function newBrainKey(): string
+    {
+        $key = 'fapb_'.Str::random(40);
+        $this->forceFill(['brain_key_hash' => hash('sha256', $key)])->save();
+
+        return $key;
+    }
+
+    public static function forBrainKey(?string $key): ?self
+    {
+        return $key ? self::where('brain_key_hash', hash('sha256', $key))->first() : null;
+    }
+
     public static function forApiKey(?string $key): ?self
     {
         return $key ? self::where('api_key_hash', hash('sha256', $key))->first() : null;
