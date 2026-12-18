@@ -21,10 +21,12 @@ class Site extends Model
         'humanist' => ['Warm and friendly', '"Trebuchet MS", "Segoe UI", Candara, "Gill Sans", sans-serif'],
     ];
 
+    public const MOTIONS = ['none' => 'None', 'subtle' => 'Subtle', 'lively' => 'Lively'];
+
     public const LOOKS = ['standard' => 'Standard', 'plain' => 'Plain (no boxes around questions)', 'sketch' => 'Hand-drawn sketch'];
 
     protected $fillable = ['workspace_id', 'name', 'slug', 'domains', 'from_name', 'from_email', 'reply_to', 'controller_name', 'controller_details',
-        'privacy_email', 'logo_url', 'brand_colour', 'font', 'look', 'brain_item_id', 'brain_brand', 'brain_synced_at', 'brain_error'];
+        'privacy_email', 'logo_url', 'brand_colour', 'font', 'look', 'motion', 'brain_item_id', 'brain_brand', 'brain_synced_at', 'brain_error'];
 
     protected function casts(): array
     {

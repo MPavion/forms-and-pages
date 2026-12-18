@@ -32,6 +32,8 @@ Quizzes and self-assessments (`App\Services\Forms\FormScoring`): `forms.scoring`
 
 Text-like questions and drop-downs (`FormSchema::PLACEHOLDER_TYPES`) may have `placeholder` (example text, 120 characters). Drop-downs allow `FormSchema::MAX_DROPDOWN_OPTIONS` (300) options, other choices `MAX_OPTIONS` (40). `info` text goes through `FormSchema::richText()` (Markdown, HTML escaped, unsafe links refused). Forms have `button_texts` (`submit`, `next`, `back`), applied by `Form::withButtons()` on the page and preview. Looks (`Form::LOOKS`, `Site::LOOKS`) include `plain`: `body.look-plain` in `forms/_device.blade.php` removes the boxes around questions.
 
+Animation: `Form::motion()` (the form's `motion`, else its website's, else subtle) puts `motion-none|subtle|lively` on the body; the CSS and `window.fapMotion()` are in `forms/_device.blade.php`, all inside `prefers-reduced-motion: no-preference`. Host styling: embed.js reads `--fap-colour|font|radius|background|text` from the host page and posts `{fap:1,type:'style',vars}` to the frame on load; `forms/page.blade.php` accepts it only from its parent, checks each value against a strict pattern and applies it with `survey.applyTheme()` and `--brand` / `--fap-host-font`.
+
 A field with key `consent` and one option is the agreement: its wording is copied into `meta.consent_text` when ticked.
 
 The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.

@@ -81,3 +81,9 @@ From the gap list found while copying the WordPress forms:
 - **Long drop-downs:** up to 300 choices (`FormSchema::MAX_DROPDOWN_OPTIONS`); other choice questions keep 40.
 6 new tests.
 
+## Update 13 — animation, and forms that take the host page's style (2026-12-18)
+
+- **Animation** (`motion`: none, subtle, lively) under Sites > Look; forms follow their website (`Form::motion()`, default subtle; `forms.motion` stays `site` unless Claude or the API sets one form). Subtle: steps fade in, buttons brighten and press in. Lively: steps slide in with their questions one after another, buttons lift on hover, choices nudge and selections pop. Only inside `@media (prefers-reduced-motion: no-preference)`, so people whose device asks for less motion see none. `window.fapMotion()` (in `forms/_device.blade.php`) replays the step animation on each step change, on the live page and the preview.
+- **Style from the host page:** the embed reads `--fap-colour`, `--fap-font`, `--fap-radius`, `--fap-background` and `--fap-text` from the host page's CSS (on `.fap-form` or a parent) and passes them to the form, which checks each value and applies it over the website's look. The form's settings page shows the snippet.
+4 new tests.
+
