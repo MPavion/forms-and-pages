@@ -282,7 +282,7 @@ TXT;
 
                     return;
                 }
-                $from = (string) ($entry->form->site?->from_name ?: $entry->form->brandName());
+                $from = (string) ($entry->brandedForm()->brandSite()?->from_name ?: $entry->brandedForm()->brandName());
                 $body = rtrim($next->body)."\n\n{$from}\n\nYour report: {$entry->url()}";
                 $this->mailer->send($entry, $to, $next->subject, $body, true);
                 $next->update(['status' => 'sent', 'sent_at' => now()]); // counted even if sending failed, so we never send twice
@@ -321,7 +321,7 @@ TXT;
             return false;
         }
         $first = $this->firstName($entry);
-        $from = (string) ($entry->form->site?->from_name ?: $entry->form->brandName());
+        $from = (string) ($entry->brandedForm()->brandSite()?->from_name ?: $entry->brandedForm()->brandName());
         $body = ($first ? "Hi {$first},\n\n" : "Hello,\n\n")."Your personal report is ready. You can read it here (the link is private to you):\n\n{$entry->url()}\n\nThanks,\n{$from}";
         $attachments = [];
         if ($report->guide?->pdf && PdfMaker::ready()) {

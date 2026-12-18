@@ -10,6 +10,8 @@ use App\Models\Site;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -39,6 +41,9 @@ class SiteResource extends Resource
         return $schema->columns(1)->components([
             Section::make('Website')->columns(2)->schema([
                 TextInput::make('name')->required()->maxLength(120),
+                TextInput::make('slug')->label('Short name for links')->maxLength(60)->regex('/^[a-z0-9]+(-[a-z0-9]+)*$/')
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->where('workspace_id', CurrentWorkspace::id()))
+                    ->helperText('Made from the name if left blank. Used in form links, e.g. ?site=spiritualjourneywork-com.'),
                 Textarea::make('domains')->label('Web addresses that may show its forms')->rows(2)
                     ->helperText('One per line, for example cutmyutilitybills.com. With or without www.; secure (https) sites only.')
                     ->rule(fn () => function ($attr, $value, $fail) {
@@ -48,6 +53,11 @@ class SiteResource extends Resource
                             }
                         }
                     }),
+            ]),
+            Section::make('Look')->description('How this website\'s forms look, on the website and on their own page. Blank uses each form\'s own look.')->columns(3)->schema([
+                TextInput::make('logo_url')->label('Logo web address')->url()->maxLength(250),
+                ColorPicker::make('brand_colour')->label('Brand colour')->regex('/^#[0-9a-fA-F]{6}$/'),
+                Select::make('font')->label('Font')->options(Site::fontOptions())->placeholder('Device default'),
             ]),
             Section::make('Emails to people who fill in its forms')->description('Thank-you, upload-link and reminder emails, sent through Resend.')->columns(3)->schema([
                 TextInput::make('from_name')->label('From name')->maxLength(120),
@@ -69,7 +79,8 @@ class SiteResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('domains')->label('Web addresses')->formatStateUsing(fn ($state) => preg_replace('/\s+/', ', ', trim((string) $state))),
-                TextColumn::make('forms_count')->counts('forms')->label('Forms'),
+                TextColumn::make('forms_count')->counts('forms')->label('Main website of'),
+                TextColumn::make('shared_forms_count')->counts('sharedForms')->label('Also shows'),
             ])
             ->recordActions([EditAction::make()]);
     }

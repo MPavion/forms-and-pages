@@ -27,8 +27,8 @@ class FormMailer
             return false;
         }
         config(['services.resend.key' => Setting::get('resend_api_key')]);
-        $form = $entry->form;
-        $site = $form->site;
+        $form = $entry->brandedForm();
+        $site = $form->brandSite(); // the website the person used
         $fromEmail = $site?->from_email ?: Setting::get('mail_from_email') ?: (string) config('mail.from.address');
         $fromName = $site?->from_name ?: $site?->name ?: Setting::get('mail_from_name') ?: $form->brandName();
         $replyTo = $site?->reply_to ?: $form->privacyContact();

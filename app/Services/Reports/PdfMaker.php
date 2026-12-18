@@ -28,7 +28,7 @@ class PdfMaker
         $entry = $report->entry;
 
         return view('reports.pdf', ['report' => $report, 'form' => $entry->form, 'entry' => $entry,
-            'colour' => $entry->form->colour(), 'brand' => $entry->form->brandName()])->render();
+            'colour' => $entry->brandedForm()->colour(), 'brand' => $entry->brandedForm()->brandName()])->render();
     }
 
     public function bytes(EntryReport $report): string

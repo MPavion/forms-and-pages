@@ -4,7 +4,7 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
     <title>Reminders | {{ $form->brandName() }}</title>
     <style>
-        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f5f6f8; color: #1f2933; line-height: 1.6; }
+        body { margin: 0; font-family: {!! $form->fontStack() !!}; background: #f5f6f8; color: #1f2933; line-height: 1.6; }
         main { max-width: 560px; margin: 0 auto; padding: 48px 16px; }
         .card { background: #fff; border-radius: 12px; padding: 24px; border-top: 4px solid {{ $form->colour() }}; }
         h1 { font-size: 1.3rem; margin-top: 0; }

@@ -28,3 +28,6 @@ Each form can have a **report guide** (Admin > AI reports > Report guides): plai
 
 **PDF.** With "PDF reports" on under Settings and on the guide, the "report ready" email carries the report as a PDF and their page offers "Download as PDF" (`/f/{slug}/{token}/report.pdf`). Made with Browsershot (MIT), which needs Node, Puppeteer and Chrome on the server, so it stays off until those are installed. Until then their page has a Print link. 5 new tests (60 in all).
 
+## Update 6 — one form on several websites (2026-12-18)
+
+A form keeps its main website and can also be on others ("Also on these websites"). Each website has its own look (logo, colour, font) and a short name for links (for example `spiritualjourneywork-com`). The same embed code works on every website, WordPress or Astro: it works out which website it sits on from the page address (or `data-site`). Each website also gets its own link to the form's page on Forms and Pages (`/f/{slug}?site={short-name}`). Every entry remembers the website the person used, and the page, privacy notice, thank-you and reminder emails all use that website's look, name and sender. The form list and the entries list filter by website (including forms shared with it). The form's own look is now only used where the website has none. 10 new tests.

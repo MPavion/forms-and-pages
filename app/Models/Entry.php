@@ -19,7 +19,7 @@ class Entry extends Model
 
     public const COLOURS = ['sent' => 'gray', 'opened' => 'info', 'started' => 'warning', 'awaiting_documents' => 'warning', 'completed' => 'success'];
 
-    protected $fillable = ['form_id', 'form_version_id', 'token', 'external_ref', 'prefill', 'answers', 'scores', 'meta', 'page_reached', 'status', 'email',
+    protected $fillable = ['form_id', 'form_version_id', 'site_id', 'token', 'external_ref', 'prefill', 'answers', 'scores', 'meta', 'page_reached', 'status', 'email',
         'opened_at', 'started_at', 'last_activity_at', 'abandoned_at', 'completed_at', 'reminders_sent', 'last_reminded_at', 'upload_link_sent_at',
         'unsubscribed_at', 'files_deleted_at', 'webhook_sent_at', 'webhook_error'];
 
@@ -40,6 +40,18 @@ class Entry extends Model
     public function form(): BelongsTo
     {
         return $this->belongsTo(Form::class);
+    }
+
+    /** The website the person used (null for older entries and private links: the form's main website). */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
+    }
+
+    /** The form, set to show and write as the website this person used. */
+    public function brandedForm(): Form
+    {
+        return $this->form->forSite($this->site_id ? $this->site : null);
     }
 
     public function version(): BelongsTo

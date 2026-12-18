@@ -9,7 +9,7 @@
     <style>
         :root { --brand: {{ $form->colour() }}; }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f5f6f8; color: #1f2933; }
+        body { margin: 0; font-family: {!! $form->fontStack() !!}; background: #f5f6f8; color: #1f2933; }
         .pv { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
               background: #fffbeb; border-bottom: 1px solid #fcd34d; padding: 8px 12px; font-size: .85rem; color: #78350f; }
         .pv button { font: inherit; border: 1px solid #d97706; background: #fff; color: #92400e; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
@@ -30,7 +30,7 @@
     <span><button type="button" id="fill">Fill with test answers</button> <button type="button" id="again">Start again</button></span>
 </div>
 <header><div class="bar">
-    @if ($form->logo_url)<img src="{{ $form->logo_url }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
+    @if ($form->logo())<img src="{{ $form->logo() }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
     <span class="name">{{ $form->brandName() }}</span>
 </div></header>
 <main>

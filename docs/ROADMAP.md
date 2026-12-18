@@ -10,6 +10,7 @@
 - **Update 4:** the drag-and-drop form builder (three panels, drag and drop, right-click menu, compact view, undo and redo, autosave, copy and paste between forms, preview at three sizes, publish), every form assigned to a website, and the hand-drawn admin look.
 - **Update 5:** AI-written reports, part 1. Report guides per form, marking criteria from the brain, Claude/Gemini/OpenAI with a backup, hold for review, monthly spending limit, report on the private link with print to PDF, report-ready email.
 - **Update 5 (continued):** AI reports, parts 2 and 3. Follow-up emails written with each report (only after a tick, a few days apart, Humaniser check, unsubscribe), finished surveys sent to Notifuse (one contact field for every survey, a list per survey), and a PDF of the report (Browsershot; switched on once the server has Chrome).
+- **Update 6:** one form on several websites, each in its own look, embedded or on its own page; entries remember the website used and filter by it.
 
 ## Next
 
@@ -29,7 +30,7 @@
 
 ## Needs Martin
 
-- Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details).
+- Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details), and give each website its logo, colour and font under Sites > Look.
 - Before switch-over: enter the Resend key and sender under Admin > Settings, press "New API key for Leads" and enter it in Leads.
 - Say yes to the switch-over steps in [SERVER.md](SERVER.md).
 - AI reports: enter the Gemini key (for testing) and the brain token and address under Admin > Settings > AI reports; later the Anthropic key once there is credit. Test only with made-up answers while on Gemini's free tier.

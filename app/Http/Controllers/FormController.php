@@ -6,6 +6,7 @@ use App\Models\Entry;
 use App\Models\EntryReport;
 use App\Models\Form;
 use App\Models\FormEvent;
+use App\Models\Site;
 use App\Models\Suppression;
 use App\Services\Forms\CompaniesHouse;
 use App\Services\Forms\FormDesk;
@@ -31,7 +32,7 @@ class FormController extends Controller
         if (! $form instanceof Form) {
             return $form;
         }
-        $entry = $this->desk->start($form, $this->meta($request));
+        $entry = $this->desk->start($form, $this->meta($request), site: $this->siteUsed($form, $request));
 
         return redirect()->route('forms.show', [$form->slug, $entry->token] + ($request->boolean('embed') ? ['embed' => 1] : []));
     }
@@ -184,6 +185,8 @@ class FormController extends Controller
             return $form;
         }
 
+        $form->forSite($form->siteBySlug($request->query('site')));
+
         return response()->view('forms.privacy', ['form' => $form])->header('X-Robots-Tag', 'noindex');
     }
 
@@ -213,7 +216,7 @@ class FormController extends Controller
 
     private function form(string $slug, Request $request): Form|Response
     {
-        $form = Form::with('site', 'publishedVersion', 'workspace')->where('slug', $slug)->first();
+        $form = Form::with('site', 'sites', 'publishedVersion', 'workspace')->where('slug', $slug)->first();
         if ($form && $form->active && $form->isPublished()) {
             return $form;
         }
@@ -225,7 +228,7 @@ class FormController extends Controller
 
     private function formOrFail(string $slug): Form
     {
-        return Form::with('site', 'publishedVersion', 'workspace')->where('slug', $slug)->where('active', true)->whereNotNull('published_version_id')->firstOrFail();
+        return Form::with('site', 'sites', 'publishedVersion', 'workspace')->where('slug', $slug)->where('active', true)->whereNotNull('published_version_id')->firstOrFail();
     }
 
     /** @return array{0: Form, 1: Entry}|Response */
@@ -235,12 +238,13 @@ class FormController extends Controller
         if (! $form instanceof Form) {
             return $form;
         }
-        $entry = Entry::with('version')->where('form_id', $form->id)->where('token', $token)->first();
+        $entry = Entry::with('version', 'site')->where('form_id', $form->id)->where('token', $token)->first();
         if (! $entry && ! Entry::where('token', $token)->exists() && ($legacy = rtrim((string) config('forms.legacy_url'), '/'))) {
             return redirect()->away($legacy.'/'.ltrim($request->getRequestUri(), '/'), 302); // a private link made by Leads before the move
         }
         abort_unless($entry, 404);
         $entry->setRelation('form', $form);
+        $entry->brandedForm(); // shown in the look of the website the person used
 
         return [$form, $entry];
     }
@@ -249,10 +253,28 @@ class FormController extends Controller
     private function resolveOrFail(string $slug, string $token): array
     {
         $form = $this->formOrFail($slug);
-        $entry = Entry::with('version')->where('form_id', $form->id)->where('token', $token)->firstOrFail();
+        $entry = Entry::with('version', 'site')->where('form_id', $form->id)->where('token', $token)->firstOrFail();
         $entry->setRelation('form', $form);
+        $entry->brandedForm();
 
         return [$form, $entry];
+    }
+
+    /**
+     * Which of the form's websites the person is on: the one named in the link (?site=, or data-site on the embed),
+     * else the one whose address the embedded form sits on, else the form's main website.
+     */
+    private function siteUsed(Form $form, Request $request): ?Site
+    {
+        $named = $form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null);
+        if ($named) {
+            return $named;
+        }
+        if ($request->boolean('embed') && is_string($request->query('src'))) {
+            return $form->siteByUrl($request->query('src')) ?? $form->site;
+        }
+
+        return $form->site;
     }
 
     /** The hidden "website" box is invisible to people; bots fill it in. */
