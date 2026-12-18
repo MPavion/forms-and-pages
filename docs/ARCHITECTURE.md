@@ -30,6 +30,8 @@ Quizzes and self-assessments (`App\Services\Forms\FormScoring`): `forms.scoring`
 
 `FormSchema::clean()` tidies anything saved; `toSurvey()` turns steps into SurveyJS JSON for the browser; `visible()` evaluates `visible_if`; `startingAnswers()` and `skippedSteps()` use the prefill so people are not asked twice. The server re-checks every answer against the steps (`FormDesk::check()`), so the browser is never trusted.
 
+Text-like questions and drop-downs (`FormSchema::PLACEHOLDER_TYPES`) may have `placeholder` (example text, 120 characters). Drop-downs allow `FormSchema::MAX_DROPDOWN_OPTIONS` (300) options, other choices `MAX_OPTIONS` (40). `info` text goes through `FormSchema::richText()` (Markdown, HTML escaped, unsafe links refused). Forms have `button_texts` (`submit`, `next`, `back`), applied by `Form::withButtons()` on the page and preview. Looks (`Form::LOOKS`, `Site::LOOKS`) include `plain`: `body.look-plain` in `forms/_device.blade.php` removes the boxes around questions.
+
 A field with key `consent` and one option is the agreement: its wording is copied into `meta.consent_text` when ticked.
 
 The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.

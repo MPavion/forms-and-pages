@@ -152,7 +152,7 @@ window.fapFormBuilder = function () {
         // A look-alike of the question, so the middle column reads like the real form.
         mock(f) {
             const opts = f.options || [], more = opts.length > 8 ? '<div class="fb-more">+ ' + (opts.length - 8) + ' more</div>' : '';
-            const box = (ph, cls = '') => '<div class="fb-input ' + cls + '">' + esc(ph) + '</div>';
+            const box = (ph, cls = '') => '<div class="fb-input ' + cls + '">' + esc(f.placeholder || ph) + '</div>';
             switch (f.type) {
                 case 'info': return '<div class="fb-info">' + esc(f.label) + (f.help ? '<br>' + esc(f.help) : '') + '</div>';
                 case 'heading': return '<div class="fb-heading">' + esc(f.label) + '</div>' + (f.help ? '<div class="fb-help">' + esc(f.help) + '</div>' : '');
@@ -321,6 +321,7 @@ window.fapFormBuilder = function () {
             f.key = this.uniqueKey(f.label);
             return f;
         },
+        optLimit(f) { return f && f.type === 'dropdown' ? cfg.limits.dropdownOptions : cfg.limits.options; },
         isDisplay(f) { return !!f && DISPLAY.includes(f.type); },
         // A page break starts a new step: the questions after the chosen place move onto it.
         pageBreak(s, index) {
@@ -403,7 +404,7 @@ window.fapFormBuilder = function () {
         optsToText(list) { return (list || []).map(o => o.label + (o.score !== undefined ? ' | ' + o.score : '')).join('\n'); },
         applyBulk(f, prop) {
             const old = f[prop] || [], out = [];
-            this.bulkText.split('\n').map(l => l.trim()).filter(Boolean).slice(0, cfg.limits.options).forEach(line => {
+            this.bulkText.split('\n').map(l => l.trim()).filter(Boolean).slice(0, this.optLimit(this.f())).forEach(line => {
                 const [label, pts] = line.split('|').map(x => x.trim());
                 // Keep the stored value of an option whose text is unchanged, so existing answers still match.
                 const same = old.find(o => o.label === label && !out.includes(o));

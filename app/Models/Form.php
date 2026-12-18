@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 class Form extends Model
 {
     /** A form's style: its website's, or one chosen for this form. */
-    public const LOOKS = ['site' => 'Same as the website', 'standard' => 'Standard', 'sketch' => 'Hand-drawn sketch'];
+    public const LOOKS = ['site' => 'Same as the website', 'standard' => 'Standard', 'plain' => 'Plain (no boxes around questions)', 'sketch' => 'Hand-drawn sketch'];
 
     public const FONTS = ['system' => 'Device default', 'inter' => 'Inter', 'grotesque' => 'Bricolage Grotesque headings, Inter text'];
 
@@ -37,7 +37,7 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from', 'category', 'made_by_ai'];
+        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai'];
 
     // brain_item_id, brain_synced_at, brain_error: set by FormBrainItem only.
 
@@ -46,7 +46,7 @@ class Form extends Model
 
     protected function casts(): array
     {
-        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
+        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
     }
 
     protected static function booted(): void
@@ -218,11 +218,22 @@ class Form extends Model
     }
 
     /** "standard" or "sketch": the form's own choice, else its website's. */
+    public const BUTTONS = ['submit' => 'Submit', 'next' => 'Next', 'back' => 'Back'];
+
+    /** The form's button wording over SurveyJS settings, defaults where none is set. */
+    public function withButtons(array $survey): array
+    {
+        $t = array_filter(array_map(fn ($v) => is_string($v) ? trim(mb_substr($v, 0, 40)) : null, (array) ($this->button_texts ?? [])));
+
+        return array_merge($survey, ['completeText' => $t['submit'] ?? self::BUTTONS['submit'], 'pageNextText' => $t['next'] ?? self::BUTTONS['next'],
+            'pagePrevText' => $t['back'] ?? self::BUTTONS['back']]);
+    }
+
     public function style(): string
     {
-        $look = in_array($this->look, ['standard', 'sketch'], true) ? $this->look : $this->brandSite()?->look();
+        $look = in_array($this->look, ['standard', 'plain', 'sketch'], true) ? $this->look : $this->brandSite()?->look();
 
-        return $look === 'sketch' ? 'sketch' : 'standard';
+        return in_array($look, ['plain', 'sketch'], true) ? $look : 'standard';
     }
 
     public function fontStack(): string

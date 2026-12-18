@@ -71,3 +71,13 @@ A separate **brain key** (Admin > Settings > "New key for the brain"), apart fro
 
 Publishing a form now writes (or updates) one item about it in Martin's brain: what it is for, its websites, live version, link and admin link, every question with its options and points, the results, and the marking criteria. Linking criteria through the brain refreshes it too. Answers never go to the brain. `BrainClient::save()` uses the brain's create-item and update-item tools with the brain token under Settings (it needs a token that can write). 4 new tests.
 
+## Update 12 — placeholders, button wording, plain look, formatted text, long drop-downs (2026-12-18)
+
+From the gap list found while copying the WordPress forms:
+- **Example text** (`placeholder`, up to 120 characters) on text, email, phone, postcode, number, company, address, drop-down and country questions. Builder: Basics > Example text.
+- **Button wording** per form (`forms.button_texts`: `submit`, `next`, `back`), under Settings; blank keeps Submit / Next / Back. `Form::withButtons()` applies it on the live page and the preview.
+- **Plain look** (`look: plain`): no boxes around questions, tighter spacing, for forms that sit inside a page. Chosen per website or per form like the other looks.
+- **Formatted text blocks:** text blocks (`info`) take simple formatting (**bold**, *italic*, lists, links, line breaks) through `FormSchema::richText()` (Markdown with any HTML shown as text and unsafe links refused; links open in a new tab).
+- **Long drop-downs:** up to 300 choices (`FormSchema::MAX_DROPDOWN_OPTIONS`); other choice questions keep 40.
+6 new tests.
+

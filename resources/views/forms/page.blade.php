@@ -43,7 +43,7 @@
     </style>
     @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ route('forms.style', [$form->slug, 'sketch.css']) }}">@endif
 </head>
-<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch'])>
+<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain'])>
 @unless ($embed)
 <header><div class="bar">
     @if ($form->logo())<img src="{{ $form->logo() }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
