@@ -1,0 +1,15 @@
+{{-- Phone, tablet or desktop layout. The screen is this window's, or the host page's when the form is embedded
+     (embed.js sends it), or the device picked in the builder's preview. --}}
+<style>{!! \App\Services\Forms\FormSchema::layoutCss($layoutSteps ?? []) !!}</style>
+<script>
+(function () {
+    var d = document.documentElement, host = 0;
+    var v = parseInt(new URLSearchParams(location.search).get('vw'), 10); if (v > 0) host = v;
+    var set = function () { var w = host || window.innerWidth; d.setAttribute('data-device', w < {{ \App\Services\Forms\FormSchema::PHONE_UNDER }} ? 'phone' : (w < {{ \App\Services\Forms\FormSchema::TABLET_UNDER }} ? 'tablet' : 'desktop')); };
+    set();
+    window.addEventListener('resize', set);
+    window.addEventListener('message', function (e) {
+        if (e.source === window.parent && window.parent !== window && e.data && e.data.fap === 1 && e.data.type === 'screen' && e.data.width > 0) { host = e.data.width; set(); }
+    });
+})();
+</script>

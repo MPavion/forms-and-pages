@@ -10,7 +10,9 @@ use Illuminate\Support\Str;
  *
  * Field: {key, type, label, help?, required?, options?: [{value, label, icon?, score?, scores?}], rows? (grid), min?, max?, step?,
  *   min_label?, max_label? (slider, rating), scored? and score_group? (quizzes), visible_if?, prefill?, default?,
- *   width? (half or third: sits beside the questions next to it; full when left out)}
+ *   width? (half or third: sits beside the questions next to it; full when left out),
+ *   width_tablet?, width_phone? (full, half or third on those screens; by default thirds become halves on tablets
+ *   and everything is full width on phones)}
  * visible_if: {field, equals|not_equals|contains|at_least|at_most}, or {all: [...]} / {any: [...]}.
  */
 class FormSchema
@@ -104,6 +106,11 @@ class FormSchema
                 }
                 if (isset(self::WIDTHS[$f['width'] ?? ''])) {
                     $field['width'] = $f['width'];
+                    foreach (['width_tablet', 'width_phone'] as $w) { // only matters beside other questions, so only kept with a desktop width
+                        if (in_array($f[$w] ?? null, self::DEVICE_WIDTHS, true)) {
+                            $field[$w] = $f[$w];
+                        }
+                    }
                 }
                 $seen[$key] = true;
                 $fields[] = $field;
@@ -344,6 +351,49 @@ class FormSchema
 
     /** Question widths, as a share of the row. A question sits beside the one before while the row has room. */
     public const WIDTHS = ['half' => 0.5, 'third' => 1 / 3];
+
+    /** Widths a question can take on tablets and phones. */
+    public const DEVICE_WIDTHS = ['full', 'half', 'third'];
+
+    /** Screen widths in CSS pixels: under 600 is a phone, under 1024 a tablet, the rest a desktop. */
+    public const PHONE_UNDER = 600;
+
+    public const TABLET_UNDER = 1024;
+
+    /** A question's width on a device: what was set, or thirds as halves on tablets and full width on phones. */
+    public static function widthOn(array $field, string $device): string
+    {
+        $desktop = isset(self::WIDTHS[$field['width'] ?? '']) ? $field['width'] : 'full';
+        if ($device === 'desktop' || $desktop === 'full') {
+            return $desktop;
+        }
+
+        return $field['width_'.$device] ?? ($device === 'tablet' ? 'half' : 'full');
+    }
+
+    /**
+     * The CSS that lays questions out differently on tablets and phones. The page marks <html data-device="…">
+     * from the visitor's screen (the host page's screen when embedded), and each question's box is found by its key.
+     */
+    public static function layoutCss(array $steps): string
+    {
+        $basis = ['full' => '100%', 'half' => '50%', 'third' => '33.333%'];
+        $css = [];
+        foreach ($steps as $step) {
+            foreach ($step['fields'] ?? [] as $f) {
+                if (! isset(self::WIDTHS[$f['width'] ?? '']) || ! preg_match('/^[A-Za-z0-9_\-]+$/', (string) ($f['key'] ?? ''))) {
+                    continue;
+                }
+                foreach (['tablet', 'phone'] as $device) {
+                    $w = $basis[self::widthOn($f, $device)];
+                    $css[] = 'html[data-device="'.$device.'"] .sd-element-wrapper:has(> [data-name="'.$f['key'].'"])'
+                        .'{flex:1 1 '.$w.'!important;max-width:'.$w.'!important;'.($w === '100%' ? 'min-width:100%!important;' : '').'}';
+                }
+            }
+        }
+
+        return implode("\n", $css);
+    }
 
     /** Lays half and third width questions side by side (SurveyJS wraps them onto one line each on phones). */
     private static function rows(array $elements, array $fields): array

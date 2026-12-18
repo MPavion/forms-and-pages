@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $form->headline }} | {{ $form->brandName() }}</title>
     <link rel="stylesheet" href="{{ asset('vendor/surveyjs/survey-core.min.css') }}">
+    @include('forms._device')
     <style>
         :root { --brand: {{ $form->colour() }}; }
         * { box-sizing: border-box; }

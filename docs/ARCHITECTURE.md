@@ -21,7 +21,7 @@
 
 ## The form format (`App\Services\Forms\FormSchema`)
 
-A field may have `width`: `half` or `third` (`FormSchema::WIDTHS`). `toSurvey()` packs them into rows with SurveyJS `width`, `minWidth: 220px` (so phones stack them) and `startWithNewLine: false`.
+A field may have `width`: `half` or `third` (`FormSchema::WIDTHS`). `toSurvey()` packs them into rows with SurveyJS `width`, `minWidth: 220px` and `startWithNewLine: false`. With a desktop width it may also have `width_tablet` and `width_phone` (`full`, `half`, `third`); `FormSchema::widthOn()` gives the defaults (thirds become halves on tablets, full on phones). `forms/_device.blade.php` (included by the form page and preview) sets `html[data-device]` to phone (<600px), tablet (<1024px) or desktop, from `?vw=` or a `{fap:1,type:'screen',width}` message from the parent window (embed.js sends both, the builder's preview too), else the window width, and prints `FormSchema::layoutCss()`, which finds each question's box by `data-name` with `:has()`. Rows can only be rearranged within a desktop row.
 
 Forms are stored as a list of steps (up to 40), each `{title, fields: [...]}` (up to 60). A field has `key`, `type`, `label`, optional `required`, `help`, `options` (`[{value, label, icon?, score?, scores?}]`), `rows` (grid), `min`, `max`, `step`, `min_label`, `max_label` (slider, rating), `scored` and `score_group` (quizzes), `prefill` (one of `FormSchema::PREFILL`), and `visible_if`: `{field, equals|not_equals|contains|at_least|at_most}`, or `{all: [...]}` / `{any: [...]}` of those. Types are in `FormSchema::TYPES`: choice_images, checkbox, radio, dropdown, yes_no, text, textarea, email, uk_mobile, phone (any country, kept as digits with +), uk_postcode, company_search, number, date, slider, rating (up to 10), grid (a SurveyJS matrix; answer `{row: column}`), signature (a PNG data address, at most 300 KB), file, info.
 
@@ -33,7 +33,7 @@ A field with key `consent` and one option is the agreement: its wording is copie
 
 The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.
 
-`FormTemplates` has ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
+`Form::duplicate()` copies a form as a draft (sites and a switched-off report guide included). New forms start blank or as a copy; `FormTemplates` is no longer offered in the admin but still holds ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
 
 ## The builder
 

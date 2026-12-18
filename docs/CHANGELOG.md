@@ -39,3 +39,12 @@ The admin drops the hand-drawn look and now looks like Martin's brain: indigo, w
 ## Update 7 (continued) — questions side by side (2026-12-18)
 
 Each question has a width: full, half or a third (builder: Basics > Width). Questions sit side by side while the row has room, and one under another on phones. The builder shows the rows as they will look. 3 new tests.
+
+## Update 7 (continued) — forms first, duplicate, phone/tablet/desktop layouts, better preview (2026-12-18)
+
+- **New form** starts blank or as a copy of any form (`CreateForm`); the built-in templates left the picker (`FormTemplates` stays in code).
+- **Duplicate** on the forms list, the builder and Settings (`Form::duplicate()`): a draft copy with questions, scoring, websites, look and settings; no entries, versions or webhook secret; the report guide comes across switched off.
+- **ADHD and Blocks quizzes** become draft forms on martinpavion.com (migration `2026_12_18_000400_quizzes_as_forms`), skipped if a similar form exists.
+- **Responsive layout:** each question has a width per screen (`width`, `width_tablet`, `width_phone`). By default thirds become halves on tablets and everything is full on phones. The builder has a Desktop/Tablet/Phone switch; the form page marks `html[data-device]` from the screen (the host page's screen when embedded, sent by embed.js) and `FormSchema::layoutCss()` applies the widths.
+- **Preview:** opens on the layout being edited, picks the website, jumps to any step or the thank-you page, opens full screen; Preview on the forms list.
+

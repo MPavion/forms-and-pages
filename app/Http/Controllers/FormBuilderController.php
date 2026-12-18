@@ -33,7 +33,7 @@ class FormBuilderController extends Controller
         $form->forSite($form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null)); // ?site= previews another website's look
 
         return response()->view('forms.preview', [
-            'form' => $form,
+            'form' => $form, 'layoutSteps' => $steps,
             'cfg' => ['survey' => FormSchema::toSurvey($steps), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }

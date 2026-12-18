@@ -34,7 +34,10 @@ class FormController extends Controller
         }
         $entry = $this->desk->start($form, $this->meta($request), site: $this->siteUsed($form, $request));
 
-        return redirect()->route('forms.show', [$form->slug, $entry->token] + ($request->boolean('embed') ? ['embed' => 1] : []));
+        $vw = (int) $request->query('vw'); // the host page's screen width, for the phone, tablet or desktop layout
+
+        return redirect()->route('forms.show', [$form->slug, $entry->token]
+            + ($request->boolean('embed') ? ['embed' => 1] + ($vw > 0 && $vw < 10000 ? ['vw' => $vw] : []) : []));
     }
 
     /**
@@ -90,7 +93,7 @@ class FormController extends Controller
         ];
 
         return response()->view('forms.page', [
-            'form' => $form, 'entry' => $entry, 'cfg' => $cfg, 'uploadOnly' => $uploadOnly, 'done' => $entry->isDone() && ! $uploadOnly, 'embed' => $embed,
+            'form' => $form, 'entry' => $entry, 'cfg' => $cfg, 'layoutSteps' => $steps, 'uploadOnly' => $uploadOnly, 'done' => $entry->isDone() && ! $uploadOnly, 'embed' => $embed,
             'files' => $entry->files()->whereNull('deleted_at')->get(['field', 'name']),
             'report' => $entry->isDone() && ! $uploadOnly ? EntryReport::with('guide')->firstWhere('entry_id', $entry->id) : null,
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer')

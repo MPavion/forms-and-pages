@@ -19,6 +19,11 @@
                 <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
             <button type="button" class="fb-btn" @click="redo()" :disabled="!canRedo()" title="Redo (Ctrl+Y)">
                 <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>Redo</span></button>
+            <div class="fb-seg" role="group" aria-label="Layout for">
+                <button type="button" :class="{ 'is-on': layout === 'desktop' }" :aria-pressed="layout === 'desktop'" @click="setLayout('desktop')" title="Lay out the form for computers">Desktop</button>
+                <button type="button" :class="{ 'is-on': layout === 'tablet' }" :aria-pressed="layout === 'tablet'" @click="setLayout('tablet')" title="Lay out the form for tablets">Tablet</button>
+                <button type="button" :class="{ 'is-on': layout === 'phone' }" :aria-pressed="layout === 'phone'" @click="setLayout('phone')" title="Lay out the form for phones">Phone</button>
+            </div>
             <label class="fb-switch" title="Show each question on one line, handy for long assessments">
                 <input type="checkbox" x-model="compact" @change="setCompact()"> <span>Compact view</span></label>
         </div>
@@ -78,7 +83,7 @@
                 <ul><template x-for="(p, n) in problems.slice(0, 8)" :key="n"><li><button type="button" @click="goProblem(p)" x-text="p.text"></button></li></template></ul>
             </div>
 
-            <div class="fb-sheet" :class="{ 'is-compact': compact }">
+            <div class="fb-sheet" :class="{ 'is-compact': compact, 'is-tablet': layout === 'tablet', 'is-phone': layout === 'phone' }">
                 <input type="text" class="fb-step-title" x-model="current().title" maxlength="120" placeholder="Step title" aria-label="Step title" x-show="current()">
                 <div class="fb-list" x-ref="list" @click="listClick($event)" @contextmenu="listMenu($event)" @dblclick="listDouble($event)"></div>
                 <div class="fb-empty" x-show="current() && !current().fields.length">
@@ -113,12 +118,20 @@
                         <template x-if="f().type !== 'info'">
                             <label class="fb-check"><input type="checkbox" :checked="!!f().required" @change="f().required = $event.target.checked || undefined"> Required</label>
                         </template>
-                        <label class="fb-l">Width <span class="fb-muted">(questions sit side by side while the row has room; one under another on phones)</span></label>
-                        <div class="fb-seg" role="group" aria-label="Width">
-                            <button type="button" :class="{ 'is-on': !f().width }" :aria-pressed="!f().width" @click="f().width = undefined">Full</button>
-                            <button type="button" :class="{ 'is-on': f().width === 'half' }" :aria-pressed="f().width === 'half'" @click="f().width = 'half'">Half</button>
-                            <button type="button" :class="{ 'is-on': f().width === 'third' }" :aria-pressed="f().width === 'third'" @click="f().width = 'third'">Third</button>
-                        </div>
+                        <label class="fb-l">Width on <span x-text="layout"></span> <span class="fb-muted">(switch Desktop, Tablet or Phone at the top)</span></label>
+                        <template x-if="layout === 'desktop' || f().width">
+                            <div>
+                                <div class="fb-seg" role="group" :aria-label="'Width on ' + layout">
+                                    <template x-for="w in ['full', 'half', 'third']" :key="w">
+                                        <button type="button" :class="{ 'is-on': widthOn(f(), layout) === w }" :aria-pressed="widthOn(f(), layout) === w"
+                                            @click="setWidth(f(), w)" x-text="w.charAt(0).toUpperCase() + w.slice(1)"></button>
+                                    </template>
+                                </div>
+                                <p class="fb-muted fb-small-note" x-show="layout !== 'desktop' && !widthSet(f(), layout)">Automatic. Pick one to change it.</p>
+                                <p class="fb-muted fb-small-note" x-show="layout !== 'desktop' && widthSet(f(), layout)"><button type="button" class="fb-link" @click="resetWidth(f())">Back to automatic</button></p>
+                            </div>
+                        </template>
+                        <p class="fb-muted fb-small-note" x-show="layout !== 'desktop' && !f().width">Full width, because it is full width on desktop. Make it half or a third on desktop to place it beside other questions.</p>
                         <template x-if="family(f().type).length > 1">
                             <div>
                                 <label class="fb-l">Question type</label>
@@ -336,10 +349,20 @@
                     <button type="button" class="fb-btn fb-small" :class="{ 'is-on': preview.device === 'tablet' }" @click="preview.device = 'tablet'">Tablet</button>
                     <button type="button" class="fb-btn fb-small" :class="{ 'is-on': preview.device === 'desktop' }" @click="preview.device = 'desktop'">Desktop</button>
                 </div>
+                <div class="fb-row">
+                    <template x-if="(cfg.sites || []).length > 1">
+                        <label class="fb-muted">Website
+                            <select x-model="preview.site" @change="loadPreview()">
+                                <option value="">Main website</option>
+                                <template x-for="s in cfg.sites" :key="s.slug"><option :value="s.slug" x-text="s.name"></option></template>
+                            </select></label>
+                    </template>
+                    <a class="fb-btn fb-small" :href="cfg.previewUrl + (preview.site ? '?site=' + preview.site : '')" target="_blank" rel="noopener" title="Open the preview in its own tab">Full screen</a>
+                </div>
                 <button type="button" class="fb-x" @click="preview.open = false" title="Close (Esc)">&times;</button>
             </div>
             <p class="fb-warn" x-show="preview.stale">This shows the last saved version. Fix the problems listed to save your latest changes.</p>
-            <div class="fb-preview-stage"><iframe x-ref="frame" title="Form preview" :class="'is-' + preview.device"></iframe></div>
+            <div class="fb-preview-stage"><iframe x-ref="frame" title="Form preview" :class="'is-' + preview.device" @load="previewScreen()"></iframe></div>
         </div>
     </div>
 

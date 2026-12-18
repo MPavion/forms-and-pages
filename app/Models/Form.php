@@ -126,6 +126,25 @@ class Form extends Model
         return $this->belongsToMany(Site::class);
     }
 
+    /**
+     * A copy to start a new form from: same questions, scoring, websites, look and settings, as a draft nobody can
+     * answer until it is published. Entries, versions and the webhook secret are not copied. A report guide comes
+     * across switched off.
+     */
+    public function duplicate(?string $name = null): self
+    {
+        $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from',
+            'entries_count', 'done_count', 'abandoned_count']);
+        $copy->name = Str::limit($name ?: 'Copy of '.$this->name, 120, '');
+        $copy->save();
+        $copy->sites()->sync($this->sites()->pluck('sites.id')->all());
+        if ($guide = $this->reportGuide) {
+            $copy->reportGuide()->save($guide->replicate(['form_id'])->forceFill(['active' => false]));
+        }
+
+        return $copy;
+    }
+
     /** @return Collection<int, Site> the main website first, then the others */
     public function allSites(): Collection
     {
