@@ -26,7 +26,7 @@
 
 7. **Gaps from the WordPress copies** (handoff 2026-12-18): a compact look without cards, placeholders, rich text, columns for tick boxes, button wording, hidden fields filled from the link, more than 40 drop-down choices, a "Save and resume" button.
 
-8. **Brain side of the AI connection** (repo business-brain): a Forms and Pages card under Connections and brain tools forms-list, form-get, form-draft-save, form-criteria, form-entries, form-entry-get, plus a forms-build-form skill. Then each published form writes its own item into the brain.
+8. **Brain side of the AI connection** (repo business-brain): a Forms and Pages card under Connections and brain tools forms-list, form-get, form-draft-save, form-criteria, form-entries, form-entry-get, plus a webdesign-build-form skill (business-brain update 239). Each published form already writes its own item into the brain (Update 9).
 
 ## Later
 

@@ -57,3 +57,7 @@ Forms list: a button per website across the top (one click shows every form on t
 
 A separate **brain key** (Admin > Settings > "New key for the brain"), apart from the Leads key. With it, Martin's brain can read forms and every response, and make or change drafts, for any AI connected to the brain: `GET /api/v1/brain/format|forms|forms/{slug}|forms/{slug}/entries|entries/{id}`, `POST /api/v1/brain/forms`, `PATCH /api/v1/brain/forms/{slug}`, `PUT /api/v1/brain/forms/{slug}/criteria`. Drafts are checked like the builder's (nothing is dropped quietly) and are never published; changing a live form changes only its draft and warns when a live question would disappear. Forms made this way record which AI made them (`forms.made_by_ai`, "Made by" column in the forms list). Each read of a full response is logged with the AI that asked. 7 new tests.
 
+## Update 9 (continued) — each form described in the brain (2026-12-18)
+
+Publishing a form now writes (or updates) one item about it in Martin's brain: what it is for, its websites, live version, link and admin link, every question with its options and points, the results, and the marking criteria. Linking criteria through the brain refreshes it too. Answers never go to the brain. `BrainClient::save()` uses the brain's create-item and update-item tools with the brain token under Settings (it needs a token that can write). 4 new tests.
+

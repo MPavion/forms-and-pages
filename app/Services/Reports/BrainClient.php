@@ -11,14 +11,18 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Reads marking criteria from Martin's brain (brain.pavion.net) through its MCP endpoint, with the
- * token entered under Admin > Settings. Only the brain's read tool get-item is used: this app never
- * changes anything in the brain. Items are kept for ten minutes so a busy form does not call it each time.
+ * Talks to Martin's brain (brain.pavion.net) through its MCP endpoint, with the token entered under Admin > Settings.
+ * Reads marking criteria and brand items (get-item, kept ten minutes so a busy form does not call it each time), and
+ * writes one item per published form describing it (create-item / update-item; Martin 2026-12-18). Answers are
+ * never written to the brain.
  */
 class BrainClient
 {
     /** Tests swap this in: fn (int $id) => ['title' => ..., 'text' => ...]. */
     public static ?Closure $fake = null;
+
+    /** Tests swap this in: fn (?int $id, array $arguments) => int (the item id). */
+    public static ?Closure $fakeSave = null;
 
     private ?string $session = null;
 
@@ -27,6 +31,12 @@ class BrainClient
     public static function ready(): bool
     {
         return self::$fake !== null || filled(Setting::get('brain_token'));
+    }
+
+    /** Can form descriptions be written to the brain? (Tests that only fake reads leave this off.) */
+    public static function canWrite(): bool
+    {
+        return self::$fakeSave !== null || (self::$fake === null && filled(Setting::get('brain_token')));
     }
 
     public static function url(): string
@@ -70,6 +80,35 @@ class BrainClient
         $title = trim((string) preg_replace('/^#\d+\s*/', '', (string) $first)) ?: 'Brain item #'.$id;
 
         return ['title' => mb_substr($title, 0, 200), 'text' => $text];
+    }
+
+    /**
+     * Creates an item, or replaces the body of item $id, and returns its id. If the item has gone (deleted in the
+     * brain), a new one is made.
+     *
+     * @param  array<string, mixed>  $arguments  title, body_md, and for a new item type, area, tags
+     */
+    public function save(?int $id, array $arguments): int
+    {
+        if (self::$fakeSave) {
+            return (self::$fakeSave)($id, $arguments);
+        }
+        if (! self::canWrite()) {
+            throw new RuntimeException('The brain is not connected. Add the brain token under Settings.');
+        }
+        if ($id) {
+            $result = $this->call('tools/call', ['name' => 'update-item', 'arguments' => ['id' => $id] + array_intersect_key($arguments, array_flip(['title', 'body_md']))]);
+            if (empty($result['isError'])) {
+                return $id;
+            }
+        }
+        $result = $this->call('tools/call', ['name' => 'create-item', 'arguments' => $arguments]);
+        $text = collect($result['content'] ?? [])->where('type', 'text')->pluck('text')->implode("\n");
+        if (! empty($result['isError']) || ! preg_match('/#(\d+)/', $text, $m)) {
+            throw new RuntimeException('The brain did not save the item: '.mb_substr($text, 0, 200));
+        }
+
+        return (int) $m[1];
     }
 
     /** One JSON-RPC call, opening the MCP session first. */

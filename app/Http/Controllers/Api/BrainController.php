@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Filament\Resources\Forms\FormResource;
 use App\Http\Controllers\Controller;
+use App\Jobs\SyncFormToBrain;
 use App\Models\Entry;
 use App\Models\Form;
 use App\Models\ReportGuide;
@@ -13,6 +14,7 @@ use App\Services\Forms\FormBuilder;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
 use App\Services\Forms\FormWebhook;
+use App\Services\Reports\BrainClient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -142,6 +144,9 @@ class BrainController extends Controller
         $guide->form()->associate($form);
         $guide->brain_items = $data['brain_items'];
         $guide->save();
+        if ($form->isPublished() && BrainClient::canWrite()) {
+            SyncFormToBrain::dispatch($form->id); // the form's brain item lists its criteria
+        }
 
         return response()->json(['slug' => $form->slug, 'criteria' => $guide->brain_items ?? [], 'report_on' => $guide->active]);
     }
@@ -191,7 +196,7 @@ class BrainController extends Controller
         return [
             'slug' => $f->slug, 'name' => $f->name, 'headline' => $f->headline, 'category' => $f->category,
             'site' => $f->site?->slug, 'state' => ! $f->active ? 'off' : (! $f->isPublished() ? 'draft' : ($f->hasUnpublishedChanges() ? 'live, draft changes waiting' : 'live')),
-            'made_by_ai' => $f->made_by_ai, 'entries' => $f->entries_count ?? $f->entries()->count(),
+            'made_by_ai' => $f->made_by_ai, 'brain_item_id' => $f->brain_item_id, 'entries' => $f->entries_count ?? $f->entries()->count(),
             'completed' => $f->completed_count ?? $f->entries()->whereIn('status', ['completed', 'awaiting_documents'])->count(),
             'link' => $f->isPublished() ? $f->publicUrl() : null,
             'admin_url' => FormResource::getUrl('build', ['record' => $f], panel: 'admin'),
