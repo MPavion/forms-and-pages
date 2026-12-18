@@ -20,7 +20,7 @@ class AdminTest extends TestCase
         $this->actingAs($this->admin());
 
         foreach (['/admin', '/admin/sites', '/admin/sites/create', "/admin/sites/{$site->id}/edit", '/admin/forms', '/admin/forms/create',
-            "/admin/forms/{$form->id}/edit", '/admin/entries', "/admin/entries/{$entry->id}", '/admin/settings'] as $url) {
+            "/admin/forms/{$form->id}/edit", "/admin/forms/{$form->id}/build", '/admin/entries', "/admin/entries/{$entry->id}", '/admin/settings'] as $url) {
             $this->get($url)->assertOk();
         }
     }
