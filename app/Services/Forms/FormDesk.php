@@ -306,7 +306,7 @@ class FormDesk
         foreach ($entry->steps() as $step) {
             $lines[] = '== '.$step['title'];
             foreach ($step['fields'] as $f) {
-                if ($f['type'] !== 'info') {
+                if (! FormSchema::isDisplay($f)) {
                     $lines[] = $f['label'].': '.$this->display($f, $entry->answers[$f['key']] ?? null, $entry);
                 }
             }
@@ -361,7 +361,7 @@ class FormDesk
         $errors = [];
         $haveFiles = $entry->files()->whereNull('deleted_at')->pluck('field');
         foreach ($entry->fields() as $f) {
-            if (! FormSchema::visible($f, $answers) || $f['type'] === 'info') {
+            if (! FormSchema::visible($f, $answers) || FormSchema::isDisplay($f)) {
                 continue;
             }
             $v = $answers[$f['key']] ?? null;
@@ -401,7 +401,7 @@ class FormDesk
 
     private function onlyFormFields(Entry $entry, array $answers): array
     {
-        $fields = collect($entry->fields())->reject(fn ($f) => in_array($f['type'], ['info', 'file'], true))->keyBy('key');
+        $fields = collect($entry->fields())->reject(fn ($f) => FormSchema::isDisplay($f) || $f['type'] === 'file')->keyBy('key');
         $clean = [];
         foreach ($answers as $k => $v) {
             $f = $fields[$k] ?? null;

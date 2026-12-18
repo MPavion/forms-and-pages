@@ -47,3 +47,10 @@ Each question has a width: full, half or a third (builder: Basics > Width). Ques
 - **Responsive layout:** each question has a width per screen (`width`, `width_tablet`, `width_phone`). By default thirds become halves on tablets and everything is full on phones. The builder has a Desktop/Tablet/Phone switch; the form page marks `html[data-device]` from the screen (the host page's screen when embedded, sent by embed.js) and `FormSchema::layoutCss()` applies the widths.
 - **Preview:** opens on the layout being edited, picks the website, jumps to any step or the thank-you page, opens full screen; Preview on the forms list.
 
+## Update 10 — builder tidy-up and layout items (2026-12-18)
+
+- The admin menu is narrower (14rem) and folds away to icons.
+- Fields are now an icon bar across the top of the builder (grouped, a label on hover, drag or click), which stays in view while scrolling. The builder has two columns: the form and its settings.
+- New layout items: Headline (`heading`), Separator (`divider`), Image (`image`, https `src` only, label is the alt text, help is the caption) and Page break (splits the step at that point). `FormSchema::DISPLAY_TYPES` / `isDisplay()` mark items that are never answered.
+- "Tick boxes with pictures" is no longer a separate field: Tick boxes has a "Show pictures with the choices" switch.
+

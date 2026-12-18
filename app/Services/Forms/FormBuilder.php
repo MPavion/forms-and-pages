@@ -13,11 +13,12 @@ class FormBuilder
 {
     /** The field list on the left of the builder, in groups. */
     public const GROUPS = [
-        'Basic' => ['text', 'textarea', 'number', 'date', 'info'],
-        'Choices' => ['radio', 'checkbox', 'dropdown', 'yes_no', 'choice_images'],
+        'Basic' => ['text', 'textarea', 'number', 'date'],
+        'Choices' => ['radio', 'checkbox', 'dropdown', 'yes_no'], // tick boxes with pictures: a switch on Tick boxes (Martin, 2026-12-18)
         'Scales' => ['rating', 'slider', 'grid'],
         'Contact' => ['email', 'phone', 'uk_mobile', 'uk_postcode', 'company_search'],
         'Advanced' => ['file', 'signature'],
+        'Layout' => ['heading', 'info', 'divider', 'image'], // plus Page break, which adds a step
     ];
 
     /**

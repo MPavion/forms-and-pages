@@ -33,7 +33,7 @@ class FormWebhook
                 'link' => $entry->url(),
             ],
             'answers' => (object) collect($entry->answers ?? [])->except($fields->where('type', 'file')->pluck('key')->all())->all(),
-            'labels' => (object) $fields->whereNotIn('type', ['info'])->mapWithKeys(fn ($f) => [$f['key'] => $f['label']])->all(),
+            'labels' => (object) $fields->whereNotIn('type', FormSchema::DISPLAY_TYPES)->mapWithKeys(fn ($f) => [$f['key'] => $f['label']])->all(),
             'files' => $entry->files()->whereNull('deleted_at')->get()->map(fn ($f) => ['id' => $f->id, 'field' => $f->field, 'name' => $f->name, 'size' => $f->size])->all(),
             'missing_documents' => app(FormDesk::class)->missingDocuments($entry),
             'results' => $entry->hasResults() ? ['totals' => (object) ($entry->scores['totals'] ?? []), 'results' => collect($entry->scores['results'])

@@ -68,7 +68,7 @@ class EntryResource extends Resource
                 if ($f['type'] === 'signature' && FormSchema::validSignature($entry->answers[$f['key']] ?? null)) {
                     $html .= '<dt style="color:#6b7280;font-size:.85rem">'.e($f['label']).'</dt><dd style="margin:0 0 .4rem"><img alt="Signature" style="max-width:320px;border:1px solid #e5e7eb;background:#fff" src="'
                         .e($entry->answers[$f['key']]).'"></dd>';
-                } elseif ($f['type'] !== 'info') {
+                } elseif (! FormSchema::isDisplay($f)) {
                     $html .= '<dt style="color:#6b7280;font-size:.85rem">'.e($f['label']).'</dt><dd style="margin:0 0 .4rem">'.e($desk->display($f, $entry->answers[$f['key']] ?? null, $entry)).'</dd>';
                 }
             }

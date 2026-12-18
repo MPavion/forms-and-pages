@@ -13,7 +13,7 @@ class EntryExport
     {
         $desk = app(FormDesk::class);
         $fields = $form->versions()->orderBy('number')->get()->flatMap(fn ($v) => $form->fields($v->steps))
-            ->reject(fn ($f) => $f['type'] === 'info')->unique('key')->values();
+            ->reject(fn ($f) => FormSchema::isDisplay($f))->unique('key')->values();
         fwrite($out, "\xEF\xBB\xBF"); // so Excel reads the pound sign and accents
         fputcsv($out, array_merge(['Entry', 'Status', 'Email', 'Started', 'Completed', 'Source'], $fields->pluck('label')->all(), ['Company number']));
         $form->entries()->with('version', 'files')->when($finishedOnly, fn ($q) => $q->whereIn('status', ['completed', 'awaiting_documents']))

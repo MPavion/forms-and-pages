@@ -38,30 +38,36 @@
     </div>
 
     <div class="fb-body">
-        {{-- Left: the field list --}}
-        <aside class="fb-palette" aria-label="Add a field">
-            <input type="search" class="fb-search" placeholder="Search fields" x-model="search" aria-label="Search fields">
-            <p class="fb-hint">Drag into the form, or click to add.</p>
+        {{-- The field bar: icons across the top that stay in view while scrolling (Martin, 2026-12-18). Drag one into the form, or click to add. --}}
+        <div class="fb-bar" aria-label="Add a field">
             @foreach ($cfg['groups'] as $group => $types)
-                <div class="fb-pal-group" x-show="groupShown(@js($types))">
-                    <h3>{{ $group }}</h3>
-                    <div class="fb-pal-items" data-palette>
+                <div class="fb-bar-group" role="group" aria-label="{{ $group }}">
+                    <span class="fb-bar-name">{{ $group }}</span>
+                    <div class="fb-bar-items" data-palette>
                         @foreach ($types as $type)
-                            <button type="button" class="fb-pal-item" data-type="{{ $type }}" x-show="typeShown('{{ $type }}')"
-                                    @click="addField('{{ $type }}')" title="{{ $cfg['types'][$type] }}">
-                                <span class="fb-ico" x-html="icon('{{ $type }}')"></span><span>{{ $cfg['types'][$type] }}</span>
+                            <button type="button" class="fb-pal-item" data-type="{{ $type }}" @click="addField('{{ $type }}')"
+                                    data-tip="{{ $cfg['types'][$type] }}" aria-label="Add {{ $cfg['types'][$type] }}">
+                                <span class="fb-ico" x-html="icon('{{ $type }}')"></span>
                             </button>
                         @endforeach
+                        @if ($group === 'Layout')
+                            <button type="button" class="fb-pal-item" data-type="pagebreak" @click="addField('pagebreak')"
+                                    data-tip="Page break (starts a new step)" aria-label="Add a page break">
+                                <span class="fb-ico" x-html="icon('pagebreak')"></span>
+                            </button>
+                        @endif
                     </div>
                 </div>
             @endforeach
-            <div class="fb-pal-group" x-show="!search">
-                <h3>From your clipboard</h3>
-                <button type="button" class="fb-pal-item" @click="paste()" :disabled="!hasClip()" title="Paste questions you copied (Ctrl+V), from this form or another">
-                    <span class="fb-ico"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></span>
-                    <span>Paste copied questions</span></button>
+            <div class="fb-bar-group" role="group" aria-label="Clipboard">
+                <span class="fb-bar-name">Paste</span>
+                <div class="fb-bar-items">
+                    <button type="button" class="fb-pal-item" @click="paste()" :disabled="!hasClip()" data-tip="Paste copied questions (Ctrl+V)" aria-label="Paste copied questions">
+                        <span class="fb-ico"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></span>
+                    </button>
+                </div>
             </div>
-        </aside>
+        </div>
 
         {{-- Middle: the form --}}
         <section class="fb-canvas" aria-label="The form">
@@ -111,11 +117,21 @@
                     </div>
 
                     <div x-show="ptab === 'basics' || (ptab === 'options' && !hasOptions(f()) && !isScale(f()))" class="fb-pane">
-                        <label class="fb-l" x-text="f().type === 'info' ? 'Text to show' : 'Question'"></label>
+                        <label class="fb-l" x-text="{ info: 'Text to show', heading: 'Headline', divider: 'Name (only you see this)', image: 'Describe the picture (read out to people who cannot see it)' }[f().type] || 'Question'"></label>
                         <textarea rows="3" x-ref="label" x-model="f().label" @input="labelChanged(f())" maxlength="300"></textarea>
-                        <label class="fb-l">Help text <span class="fb-muted">(optional, shown under the question)</span></label>
-                        <textarea rows="2" x-model="f().help" maxlength="500"></textarea>
-                        <template x-if="f().type !== 'info'">
+                        <template x-if="f().type === 'image'">
+                            <div>
+                                <label class="fb-l">Picture's web address <span class="fb-muted">(starts with https://)</span></label>
+                                <input type="url" x-model.lazy="f().src" placeholder="https://…" maxlength="1000">
+                            </div>
+                        </template>
+                        <template x-if="f().type !== 'divider'">
+                            <div>
+                                <label class="fb-l" x-text="{ heading: 'Line under the headline', image: 'Caption' }[f().type] ? ({ heading: 'Line under the headline', image: 'Caption' }[f().type]) : 'Help text'"></label>
+                                <textarea rows="2" x-model="f().help" maxlength="500"></textarea>
+                            </div>
+                        </template>
+                        <template x-if="!isDisplay(f())">
                             <label class="fb-check"><input type="checkbox" :checked="!!f().required" @change="f().required = $event.target.checked || undefined"> Required</label>
                         </template>
                         <label class="fb-l">Width on <span x-text="layout"></span> <span class="fb-muted">(switch Desktop, Tablet or Phone at the top)</span></label>
@@ -135,10 +151,14 @@
                         <template x-if="family(f().type).length > 1">
                             <div>
                                 <label class="fb-l">Question type</label>
-                                <select :value="f().type" @change="changeType(f(), $event.target.value)">
-                                    <template x-for="t in family(f().type)" :key="t"><option :value="t" x-text="cfg.types[t]" :selected="t === f().type"></option></template>
+                                <select :value="f().type === 'choice_images' ? 'checkbox' : f().type" @change="changeType(f(), $event.target.value)">
+                                    <template x-for="t in family(f().type).filter(t => t !== 'choice_images')" :key="t"><option :value="t" x-text="cfg.types[t]" :selected="t === (f().type === 'choice_images' ? 'checkbox' : f().type)"></option></template>
                                 </select>
                             </div>
+                        </template>
+                        <template x-if="f().type === 'checkbox' || f().type === 'choice_images'">
+                            <label class="fb-check"><input type="checkbox" :checked="f().type === 'choice_images'"
+                                @change="changeType(f(), $event.target.checked ? 'choice_images' : 'checkbox')"> Show pictures with the choices</label>
                         </template>
                     </div>
 
