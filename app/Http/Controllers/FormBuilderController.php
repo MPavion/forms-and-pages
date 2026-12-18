@@ -20,7 +20,7 @@ class FormBuilderController extends Controller
         'survey.js' => ['public/vendor/surveyjs/survey.core.min.js', 'application/javascript'],
         'survey-ui.js' => ['public/vendor/surveyjs/survey-js-ui.min.js', 'application/javascript'],
         'survey.css' => ['public/vendor/surveyjs/survey-core.min.css', 'text/css'],
-        'admin-theme.css' => ['resources/builder/admin-theme.css', 'text/css'],
+        'sketch.css' => ['resources/forms/sketch.css', 'text/css'],
         'patrick-hand.woff2' => ['resources/builder/fonts/patrick-hand-latin.woff2', 'font/woff2'],
     ];
 

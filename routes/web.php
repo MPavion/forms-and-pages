@@ -13,6 +13,7 @@ Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->contro
     Route::get('/', 'start')->middleware('throttle:20,1')->name('forms.start');
     Route::get('embed.js', 'embed')->name('forms.embed');
     Route::get('privacy', 'privacy')->name('forms.privacy');
+    Route::get('style/{name}', 'style')->where('name', 'sketch\.css|patrick-hand\.woff2')->name('forms.style');
     Route::get('companies', 'companies')->middleware('throttle:40,1')->name('forms.companies');
     Route::get('postcode', 'postcode')->middleware('throttle:40,1')->name('forms.postcode');
     Route::get('{token}', 'show')->where('token', '[A-Za-z0-9]{40}')->name('forms.show');

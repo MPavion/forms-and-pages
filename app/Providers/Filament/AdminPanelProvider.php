@@ -2,7 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Http\Controllers\FormBuilderController;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -24,6 +23,13 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
 {
+    /** Page, sidebar and top bar tints copied from the brain's Work space (pastel #f4f5ff, soft #e8ebfd, edge #b4bdf5, ink #3730a3). */
+    private const BRAIN_TINTS = 'html:not(.dark) .fi-body,html:not(.dark) .fi-layout,html:not(.dark) .fi-main-ctn{background-color:#f4f5ff}'
+        .'html:not(.dark) .fi-sidebar,html:not(.dark) .fi-sidebar-header{background-color:#e8ebfd}'
+        .'html:not(.dark) .fi-topbar>nav,html:not(.dark) .fi-topbar{background-color:#f4f5ff;box-shadow:inset 0 -2px 0 #b4bdf5}'
+        .'html:not(.dark) .fi-sidebar-item.fi-active>a .fi-sidebar-item-label,html:not(.dark) .fi-sidebar-item.fi-active>a .fi-icon{color:#3730a3!important}'
+        .'html:not(.dark) .fi-sidebar-item.fi-active>a{background-color:color-mix(in oklab,#b4bdf5 45%,white)!important}';
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -36,13 +42,14 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
             ->brandName('Forms and Pages')
-            // The hand-drawn look Martin chose (2026-12-18): cream paper, charcoal ink, red highlights. See resources/builder/admin-theme.css.
+            // The same look as Martin's brain (Martin, 2026-12-18): indigo, with the brain's periwinkle page, sidebar and
+            // top bar tints (business-brain App\Support\SpaceTheme, "business"). Cards and fields stay white.
+            // The hand-drawn look is now an optional form style.
             ->colors([
-                'primary' => Color::hex('#c8423b'),
-                'gray' => Color::Stone,
+                'primary' => Color::Indigo,
             ])
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<style>'.self::BRAIN_TINTS.'</style>'))
             ->darkMode(false)
-            ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<link rel="stylesheet" href="'.e(FormBuilderController::assetUrl('admin-theme.css')).'">'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

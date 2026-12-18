@@ -19,12 +19,14 @@
         .bar img { max-height: 48px; max-width: 200px; object-fit: contain; }
         .bar .name { font-weight: 700; font-size: 1.1rem; }
         main { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+        h1, h2 { font-family: {!! $form->headingFontStack() !!}; }
         h1 { font-size: 1.6rem; margin: 0 0 6px; }
         .intro { margin: 0 0 18px; color: #52606d; }
         .done { background: #fff; border-radius: 12px; padding: 28px; border-left: 5px solid var(--brand); }
     </style>
+    @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ \App\Http\Controllers\FormBuilderController::assetUrl('sketch.css') }}">@endif
 </head>
-<body>
+<body @class(['look-sketch' => $form->style() === 'sketch'])>
 <div class="pv" role="note">
     <span><strong>Preview</strong> of your saved draft. Nothing you type here is kept.</span>
     <span><button type="button" id="fill">Fill with test answers</button> <button type="button" id="again">Start again</button></span>

@@ -178,6 +178,12 @@ class FormController extends Controller
         return response()->json(['valid' => $pc !== null && FormDesk::postcodeIsReal($pc), 'postcode' => $pc]);
     }
 
+    /** The files of the optional sketch style, next to the form so they load wherever the form does. */
+    public function style(string $slug, string $name)
+    {
+        return app(FormBuilderController::class)->asset($name);
+    }
+
     public function privacy(Request $request, string $slug)
     {
         $form = $this->form($slug, $request);

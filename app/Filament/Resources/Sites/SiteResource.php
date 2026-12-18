@@ -7,20 +7,25 @@ use App\Filament\Resources\Sites\Pages\EditSite;
 use App\Filament\Resources\Sites\Pages\ListSites;
 use App\Models\Form;
 use App\Models\Site;
+use App\Services\Forms\SiteBranding;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 /** The websites Martin runs. Forms are shown on them, and emails go out in their name. */
 class SiteResource extends Resource
@@ -54,10 +59,26 @@ class SiteResource extends Resource
                         }
                     }),
             ]),
-            Section::make('Look')->description('How this website\'s forms look, on the website and on their own page. Blank uses each form\'s own look.')->columns(3)->schema([
+            Section::make('Branding from the brain')->columns(2)
+                ->description('The website\'s brand item in your brain gives its forms their colour, fonts and logo. Anything typed under Look below wins.')
+                ->headerActions([Action::make('fetchBrand')->label('Fetch now')->icon(Heroicon::OutlinedArrowPath)
+                    ->visible(fn (?Site $record) => (bool) $record?->brain_item_id)
+                    ->action(function (Site $record) {
+                        $ok = app(SiteBranding::class)->refresh($record);
+                        Notification::make()->title($ok ? 'Branding fetched from the brain' : 'Could not fetch the branding')
+                            ->body($ok ? null : $record->brain_error)->{$ok ? 'success' : 'danger'}()->send();
+                    })])
+                ->schema([
+                    TextInput::make('brain_item_id')->label('Brand item number in the brain')->numeric()->minValue(1)->prefix('#')
+                        ->helperText('For example 99 for martinpavion.com\'s Visual Identity. Fetched again every night.'),
+                    Text::make(fn (?Site $record) => new HtmlString(self::brainSummary($record))),
+                ]),
+            Section::make('Look')->description('Leave blank to use the brain\'s branding (or each form\'s own look where there is none).')->columns(3)->schema([
                 TextInput::make('logo_url')->label('Logo web address')->url()->maxLength(250),
                 ColorPicker::make('brand_colour')->label('Brand colour')->regex('/^#[0-9a-fA-F]{6}$/'),
                 Select::make('font')->label('Font')->options(Site::fontOptions())->placeholder('Device default'),
+                Select::make('look')->label('Style')->options(Site::LOOKS)->placeholder('Standard')
+                    ->helperText('Hand-drawn sketch: cream paper, ink outlines and handwritten headings and buttons.'),
             ]),
             Section::make('Emails to people who fill in its forms')->description('Thank-you, upload-link and reminder emails, sent through Resend.')->columns(3)->schema([
                 TextInput::make('from_name')->label('From name')->maxLength(120),
@@ -71,6 +92,26 @@ class SiteResource extends Resource
                 TextInput::make('privacy_email')->label('Privacy contact email')->email()->maxLength(200),
             ]),
         ]);
+    }
+
+    /** What the brain gave, in a line or two. */
+    public static function brainSummary(?Site $site): string
+    {
+        if (! $site?->brain_item_id) {
+            return '<span style="color:#71717a">Not linked to the brain.</span>';
+        }
+        $b = $site->brain_brand ?? [];
+        $bits = array_filter([
+            isset($b['colour']) ? 'Colour <span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:'.e($b['colour']).'"></span> '.e($b['colour']) : null,
+            isset($b['heading_font']) ? 'Headings '.e($b['heading_font']) : null,
+            isset($b['body_font']) ? 'Text '.e($b['body_font']) : null,
+            isset($b['logo']) ? 'Logo found' : null,
+            isset($b['style']) ? 'Style '.e($b['style']) : null,
+        ]);
+        $when = $site->brain_synced_at ? ' Fetched '.e($site->brain_synced_at->diffForHumans()).'.' : ' Not fetched yet.';
+        $error = $site->brain_error ? '<br><span style="color:#b42318">'.e($site->brain_error).'</span>' : '';
+
+        return ($bits ? implode(' · ', $bits).'.' : 'Nothing found yet.').$when.$error;
     }
 
     public static function table(Table $table): Table

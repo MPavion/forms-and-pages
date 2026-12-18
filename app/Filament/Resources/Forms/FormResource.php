@@ -66,7 +66,8 @@ class FormResource extends Resource
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
             ]),
-            Section::make('Look')->description('Used only where the website has no look of its own (set under Sites).')->columns(3)->collapsed()->schema([
+            Section::make('Look')->description('Logo and colour are used only where the website has none (set under Sites).')->columns(3)->collapsed()->schema([
+                Select::make('look')->label('Style')->options(Form::LOOKS)->default('site')->selectablePlaceholder(false),
                 ColorPicker::make('brand_colour')->label('Brand colour')->regex('/^#[0-9a-fA-F]{6}$/'),
                 TextInput::make('logo_url')->label('Logo web address')->url()->maxLength(250),
             ]),
