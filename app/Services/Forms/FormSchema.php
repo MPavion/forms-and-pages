@@ -62,6 +62,14 @@ class FormSchema
     /** Types that can show grey example text in an empty box. */
     public const PLACEHOLDER_TYPES = ['text', 'textarea', 'email', 'phone', 'uk_mobile', 'uk_postcode', 'number', 'company_search', 'address', 'dropdown', 'country'];
 
+    /** Answer checks a question may have (2026-12-18): text length, number range, date range, how many ticks, same as another answer. */
+    public const LENGTH_TYPES = ['text', 'textarea', 'address'];
+
+    public const TICK_TYPES = ['checkbox', 'choice_images'];
+
+    /** Types that can be checked against an earlier answer (e.g. "Confirm your email"). */
+    public const SAME_AS_TYPES = ['text', 'email', 'phone', 'uk_mobile', 'number', 'date', 'uk_postcode'];
+
     /** A drawn signature as a PNG data address, at most about 300 KB. */
     public const MAX_SIGNATURE = 300000;
 
@@ -103,6 +111,9 @@ class FormSchema
                 }
                 if (in_array($type, self::PLACEHOLDER_TYPES, true) && filled($f['placeholder'] ?? null)) {
                     $field['placeholder'] = Str::limit(trim((string) $f['placeholder']), 120, '');
+                }
+                foreach (self::cleanChecks($type, $f, $seen) as $k => $v) {
+                    $field[$k] = $v;
                 }
                 if ($type === 'image') { // a picture from the web, https only
                     $src = trim((string) ($f['src'] ?? ''));
@@ -168,6 +179,58 @@ class FormSchema
         }
 
         return $out;
+    }
+
+    /** The optional answer checks for one question, tidied (see LENGTH_TYPES and friends). */
+    private static function cleanChecks(string $type, array $f, array $seen): array
+    {
+        $out = [];
+        $int = fn ($v, $lo, $hi) => is_numeric($v) ? (int) max($lo, min($hi, (int) $v)) : null;
+        if (in_array($type, self::LENGTH_TYPES, true)) {
+            $out['min_length'] = $int($f['min_length'] ?? null, 1, 5000);
+            $out['max_length'] = $int($f['max_length'] ?? null, 1, 5000);
+            if ($out['min_length'] && $out['max_length'] && $out['max_length'] < $out['min_length']) {
+                $out['max_length'] = $out['min_length'];
+            }
+        }
+        if ($type === 'number') {
+            foreach (['min', 'max'] as $k) {
+                $out[$k] = is_numeric($f[$k] ?? null) ? self::number($f[$k]) : null;
+            }
+            if ($out['min'] !== null && $out['max'] !== null && $out['max'] < $out['min']) {
+                $out['max'] = $out['min'];
+            }
+            if (! empty($f['whole'])) {
+                $out['whole'] = true;
+            }
+        }
+        if ($type === 'date') {
+            foreach (['min_date', 'max_date'] as $k) {
+                $v = trim((string) ($f[$k] ?? ''));
+                $out[$k] = $v === 'today' || (preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4))) ? $v : null;
+            }
+        }
+        if (in_array($type, self::TICK_TYPES, true)) {
+            $out['min_choices'] = $int($f['min_choices'] ?? null, 1, self::MAX_OPTIONS);
+            $out['max_choices'] = $int($f['max_choices'] ?? null, 1, self::MAX_OPTIONS);
+            if ($out['min_choices'] && $out['max_choices'] && $out['max_choices'] < $out['min_choices']) {
+                $out['max_choices'] = $out['min_choices'];
+            }
+        }
+        if (in_array($type, self::SAME_AS_TYPES, true) && ($other = self::key($f['same_as'] ?? '')) !== '' && isset($seen[$other])) {
+            $out['same_as'] = $other;
+        }
+        if (! in_array($type, self::DISPLAY_TYPES, true) && $type !== 'hidden' && filled($f['error'] ?? null)) {
+            $out['error'] = Str::limit(trim((string) $f['error']), 150, '');
+        }
+
+        return array_filter($out, fn ($v) => $v !== null);
+    }
+
+    /** A date check value as Y-m-d ('today' is today in the UK). */
+    public static function checkDate(string $v): string
+    {
+        return $v === 'today' ? now('Europe/London')->toDateString() : $v;
     }
 
     /** A field or option key: lower case letters, numbers and underscores. */
@@ -507,13 +570,14 @@ class FormSchema
         if (! empty($f['placeholder'])) {
             $e['placeholder'] = $f['placeholder'];
         }
+        $checks = self::surveyChecks($f);
         $choices = fn () => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label']], $f['options'] ?? []);
         if ($f['type'] === 'slider' && (isset($f['min_label']) || isset($f['max_label']))) {
             $e['description'] = trim(($f['help'] ?? '').' '.implode(', ', array_filter([
                 isset($f['min_label']) ? $f['min'].' = '.$f['min_label'] : null, isset($f['max_label']) ? $f['max'].' = '.$f['max_label'] : null])));
         }
 
-        return $e + match ($f['type']) {
+        $el = $e + match ($f['type']) {
             'choice_images' => ['type' => 'imagepicker', 'multiSelect' => true, 'showLabel' => true, 'imageFit' => 'contain', 'imageHeight' => 72, 'imageWidth' => 96,
                 'choices' => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label'], 'imageLink' => self::iconSrc($o['icon'] ?? null)], $f['options'])],
             'checkbox' => ['type' => 'checkbox', 'choices' => $choices(), 'colCount' => 2],
@@ -550,6 +614,78 @@ class FormSchema
                 ? '<figure class="fap-image"><img src="'.e($f['src']).'" alt="'.e($f['label']).'" loading="lazy" referrerpolicy="no-referrer">'
                     .(! empty($f['help']) ? '<figcaption>'.e($f['help']).'</figcaption>' : '').'</figure>' : ''],
             default => ['type' => 'text'],
+        };
+        if (isset($checks['validators'], $el['validators'])) {
+            $checks['validators'] = array_merge($el['validators'], $checks['validators']);
+        }
+
+        return array_merge($el, $checks);
+    }
+
+    /** The same answer checks as FormDesk::check(), for the browser, so people see them as they type. */
+    private static function surveyChecks(array $f): array
+    {
+        $msg = fn (string $default) => $f['error'] ?? $default;
+        $e = [];
+        $v = [];
+        if (isset($f['min_length']) || isset($f['max_length'])) {
+            $v[] = array_filter(['type' => 'text', 'minLength' => $f['min_length'] ?? null, 'maxLength' => $f['max_length'] ?? null, 'allowDigits' => true,
+                'text' => $msg(self::lengthMessage($f))], fn ($x) => $x !== null);
+            if (isset($f['max_length'])) {
+                $e['maxLength'] = $f['max_length'];
+            }
+        }
+        if ($f['type'] === 'number') {
+            $v[] = array_filter(['type' => 'numeric', 'minValue' => $f['min'] ?? null, 'maxValue' => $f['max'] ?? null, 'text' => $msg(self::numberMessage($f))], fn ($x) => $x !== null);
+            if (! empty($f['whole'])) {
+                $v[] = ['type' => 'regex', 'regex' => '^\\s*-?\\d+\\s*$', 'text' => $msg('Please enter a whole number.')];
+            }
+        }
+        if ($f['type'] === 'date') {
+            foreach (['min_date' => 'min', 'max_date' => 'max'] as $k => $attr) {
+                if (isset($f[$k])) {
+                    $e[$attr] = self::checkDate($f[$k]);
+                }
+            }
+        }
+        if (isset($f['min_choices'])) {
+            $e['minSelectedChoices'] = $f['min_choices'];
+        }
+        if (isset($f['max_choices'])) {
+            $e['maxSelectedChoices'] = $f['max_choices'];
+        }
+        if (isset($f['same_as'])) {
+            $v[] = ['type' => 'expression', 'expression' => '{'.$f['key'].'} = {'.$f['same_as'].'}', 'text' => $msg('This does not match.')];
+        }
+        if ($v) {
+            $e['validators'] = $v;
+        }
+
+        return $e;
+    }
+
+    public static function lengthMessage(array $f): string
+    {
+        $min = $f['min_length'] ?? null;
+        $max = $f['max_length'] ?? null;
+
+        return match (true) {
+            $min && $max => "Please use between {$min} and {$max} characters.",
+            (bool) $min => "Please use at least {$min} characters.",
+            default => "Please use no more than {$max} characters.",
+        };
+    }
+
+    public static function numberMessage(array $f): string
+    {
+        $min = $f['min'] ?? null;
+        $max = $f['max'] ?? null;
+
+        return match (true) {
+            $min !== null && $max !== null => "Please enter a number from {$min} to {$max}.",
+            $min !== null => "Please enter a number of at least {$min}.",
+            $max !== null => "Please enter a number no more than {$max}.",
+            default => 'Please enter a number.',
         };
     }
 

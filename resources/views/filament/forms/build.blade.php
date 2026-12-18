@@ -160,6 +160,53 @@
                         <template x-if="!isDisplay(f()) && f().type !== 'hidden'">
                             <label class="fb-check"><input type="checkbox" :checked="!!f().required" @change="f().required = $event.target.checked || undefined"> Required</label>
                         </template>
+                        <template x-if="!isDisplay(f()) && f().type !== 'hidden' && hasChecks(f())">
+                            <details class="fb-checks" :open="hasAnyCheck(f())">
+                                <summary class="fb-l">Answer checks <span class="fb-muted">(optional)</span></summary>
+                                <template x-if="cfg.checks.length.includes(f().type)">
+                                    <div class="fb-row">
+                                        <label>At least <input type="number" min="1" max="5000" class="fb-num" :value="f().min_length ?? ''" @change="setNum(f(), 'min_length', $event.target.value)"> characters</label>
+                                        <label>At most <input type="number" min="1" max="5000" class="fb-num" :value="f().max_length ?? ''" @change="setNum(f(), 'max_length', $event.target.value)"></label>
+                                    </div>
+                                </template>
+                                <template x-if="f().type === 'number'">
+                                    <div>
+                                        <div class="fb-row">
+                                            <label>Lowest <input type="number" class="fb-num" :value="f().min ?? ''" @change="setNum(f(), 'min', $event.target.value, true)"></label>
+                                            <label>Highest <input type="number" class="fb-num" :value="f().max ?? ''" @change="setNum(f(), 'max', $event.target.value, true)"></label>
+                                        </div>
+                                        <label class="fb-check"><input type="checkbox" :checked="!!f().whole" @change="f().whole = $event.target.checked || undefined"> Whole numbers only</label>
+                                    </div>
+                                </template>
+                                <template x-if="f().type === 'date'">
+                                    <div class="fb-row">
+                                        <label>From <select :value="dateMode(f(), 'min_date')" @change="setDateMode(f(), 'min_date', $event.target.value)">
+                                            <option value="">Any date</option><option value="today">Today</option><option value="date">A date…</option></select>
+                                            <input type="date" x-show="dateMode(f(), 'min_date') === 'date'" :value="f().min_date !== 'today' ? (f().min_date || '') : ''" @change="f().min_date = $event.target.value || undefined"></label>
+                                        <label>Until <select :value="dateMode(f(), 'max_date')" @change="setDateMode(f(), 'max_date', $event.target.value)">
+                                            <option value="">Any date</option><option value="today">Today</option><option value="date">A date…</option></select>
+                                            <input type="date" x-show="dateMode(f(), 'max_date') === 'date'" :value="f().max_date !== 'today' ? (f().max_date || '') : ''" @change="f().max_date = $event.target.value || undefined"></label>
+                                    </div>
+                                </template>
+                                <template x-if="cfg.checks.ticks.includes(f().type)">
+                                    <div class="fb-row">
+                                        <label>Tick at least <input type="number" min="1" max="40" class="fb-num" :value="f().min_choices ?? ''" @change="setNum(f(), 'min_choices', $event.target.value)"></label>
+                                        <label>At most <input type="number" min="1" max="40" class="fb-num" :value="f().max_choices ?? ''" @change="setNum(f(), 'max_choices', $event.target.value)"></label>
+                                    </div>
+                                </template>
+                                <template x-if="cfg.checks.sameAs.includes(f().type)">
+                                    <div>
+                                        <label class="fb-l">Must match an earlier answer <span class="fb-muted">(e.g. "Confirm your email")</span></label>
+                                        <select :value="f().same_as || ''" @change="f().same_as = $event.target.value || undefined">
+                                            <option value="">No</option>
+                                            <template x-for="o in earlierFields(f())" :key="o.key"><option :value="o.key" x-text="o.label" :selected="o.key === f().same_as"></option></template>
+                                        </select>
+                                    </div>
+                                </template>
+                                <label class="fb-l">Your own message when the answer is not right <span class="fb-muted">(optional)</span></label>
+                                <input type="text" maxlength="150" x-model="f().error" placeholder="e.g. Please enter your full name">
+                            </details>
+                        </template>
                         <div x-show="f().type !== 'hidden'">
                         <label class="fb-l">Width on <span x-text="layout"></span> <span class="fb-muted">(switch Desktop, Tablet or Phone at the top)</span></label>
                         <template x-if="layout === 'desktop' || f().width">

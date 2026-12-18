@@ -369,6 +369,18 @@ window.fapFormBuilder = function () {
         family(type) { return FAMILIES.find(fam => fam.includes(type)) || [type]; },
         hasOptions(f) { return !!f && cfg.choiceTypes.includes(f.type); },
         isScale(f) { return !!f && (f.type === 'slider' || f.type === 'rating'); },
+        // Answer checks (FormSchema::cleanChecks): which types have them, and small helpers for the inputs.
+        hasChecks(f) { return !!f; }, // every answerable question can at least have its own error message
+        hasAnyCheck(f) { return ['min_length', 'max_length', 'min', 'max', 'whole', 'min_date', 'max_date', 'min_choices', 'max_choices', 'same_as', 'error']
+            .some(k => f[k] !== undefined && f[k] !== '' && !((k === 'min' || k === 'max') && this.isScale(f))); },
+        setNum(f, k, v, decimals) { const n = decimals ? parseFloat(v) : parseInt(v, 10); f[k] = Number.isFinite(n) ? n : undefined; },
+        dateMode(f, k) { return !f[k] ? '' : (f[k] === 'today' ? 'today' : 'date'); },
+        setDateMode(f, k, mode) { f[k] = mode === 'today' ? 'today' : (mode === 'date' ? (f[k] && f[k] !== 'today' ? f[k] : new Date().toISOString().slice(0, 10)) : undefined); },
+        earlierFields(f) {
+            const out = [];
+            for (const st of this.steps) { for (const x of st.fields) { if (x._uid === f._uid) return out; if (this.cfg.checks.sameAs.includes(x.type)) out.push({ key: x.key, label: x.label || x.key }); } }
+            return out;
+        },
         changeType(f, type) {
             if (type === f.type) return;
             if (type === 'choice_images') (f.options || []).forEach(o => { o.icon = o.icon || 'other'; });
