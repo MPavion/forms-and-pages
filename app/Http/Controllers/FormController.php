@@ -84,7 +84,7 @@ class FormController extends Controller
         $embed = $request->boolean('embed');
 
         $cfg = [
-            'survey' => $survey, 'answers' => (object) $answers, 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed,
+            'survey' => $form->withButtons($survey), 'answers' => (object) $answers, 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed,
             'startPage' => $uploadOnly ? 0 : min(max(0, $entry->page_reached - 1), max(0, count($steps) - 1)),
             'companyFields' => $fields->where('type', 'company_search')->pluck('key')->values(),
             'postcodeKey' => $fields->firstWhere('prefill', 'site_postcode')['key'] ?? null,

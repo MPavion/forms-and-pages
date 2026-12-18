@@ -34,7 +34,7 @@ class FormBuilderController extends Controller
 
         return response()->view('forms.preview', [
             'form' => $form, 'layoutSteps' => $steps,
-            'cfg' => ['survey' => FormSchema::toSurvey($steps), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
+            'cfg' => ['survey' => $form->withButtons(FormSchema::toSurvey($steps)), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 

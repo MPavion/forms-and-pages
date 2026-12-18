@@ -56,6 +56,12 @@ class FormSchema
 
     public const MAX_OPTIONS = 40;
 
+    /** Drop-down lists may be long (years, products); people search them by typing. */
+    public const MAX_DROPDOWN_OPTIONS = 300;
+
+    /** Types that can show grey example text in an empty box. */
+    public const PLACEHOLDER_TYPES = ['text', 'textarea', 'email', 'phone', 'uk_mobile', 'uk_postcode', 'number', 'company_search', 'address', 'dropdown', 'country'];
+
     /** A drawn signature as a PNG data address, at most about 300 KB. */
     public const MAX_SIGNATURE = 300000;
 
@@ -95,6 +101,9 @@ class FormSchema
                         $field['value'] = Str::limit(trim((string) ($f['value'] ?? '')), 250, '');
                     }
                 }
+                if (in_array($type, self::PLACEHOLDER_TYPES, true) && filled($f['placeholder'] ?? null)) {
+                    $field['placeholder'] = Str::limit(trim((string) $f['placeholder']), 120, '');
+                }
                 if ($type === 'image') { // a picture from the web, https only
                     $src = trim((string) ($f['src'] ?? ''));
                     if ($src !== '' && str_starts_with(strtolower($src), 'https://') && filter_var($src, FILTER_VALIDATE_URL)) {
@@ -105,7 +114,7 @@ class FormSchema
                     $field['required'] = true;
                 }
                 if (in_array($type, self::CHOICE_TYPES, true)) {
-                    $field['options'] = self::options($f['options'] ?? [], $type === 'choice_images');
+                    $field['options'] = self::options($f['options'] ?? [], $type === 'choice_images', $type === 'dropdown' ? self::MAX_DROPDOWN_OPTIONS : self::MAX_OPTIONS);
                     if (! $field['options']) {
                         continue;
                     }
@@ -168,9 +177,9 @@ class FormSchema
     }
 
     /** Choices (or grid rows): [{value, label, icon?, score?, scores?}]. Plain strings are accepted too. */
-    private static function options(mixed $options, bool $icons): array
+    private static function options(mixed $options, bool $icons, int $max = self::MAX_OPTIONS): array
     {
-        return collect(is_array($options) ? $options : [])->take(self::MAX_OPTIONS)->map(function ($o) use ($icons) {
+        return collect(is_array($options) ? $options : [])->take($max)->map(function ($o) use ($icons) {
             $o = is_array($o) ? $o : ['value' => $o, 'label' => $o];
             $value = self::key($o['value'] ?? $o['label'] ?? '');
             if ($value === '') {
@@ -495,6 +504,9 @@ class FormSchema
         if (isset($f['visible_if'])) {
             $e['visibleIf'] = self::expression($f['visible_if']);
         }
+        if (! empty($f['placeholder'])) {
+            $e['placeholder'] = $f['placeholder'];
+        }
         $choices = fn () => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label']], $f['options'] ?? []);
         if ($f['type'] === 'slider' && (isset($f['min_label']) || isset($f['max_label']))) {
             $e['description'] = trim(($f['help'] ?? '').' '.implode(', ', array_filter([
@@ -528,7 +540,7 @@ class FormSchema
                 'penColor' => '#111827', 'placeholder' => 'Sign here with your finger or mouse'],
             'phone' => ['type' => 'text', 'inputType' => 'tel', 'autocomplete' => 'tel', 'placeholder' => 'e.g. 07123 456789 or +33 6 12 34 56 78',
                 'validators' => [['type' => 'regex', 'regex' => '^\\s*\\+?[\\d\\s().\\-]{7,24}\\s*$', 'text' => 'Please enter a phone number, with the country code if outside the UK.']]],
-            'info' => ['type' => 'html', 'html' => '<p>'.e($f['label']).'</p>'.(! empty($f['help']) ? '<p>'.e($f['help']).'</p>' : '')],
+            'info' => ['type' => 'html', 'html' => self::richText($f['label']).(! empty($f['help']) ? self::richText($f['help']) : '')],
             'country' => ['type' => 'dropdown', 'choices' => Countries::ordered(), 'placeholder' => 'Choose a country…', 'searchEnabled' => true, 'autocomplete' => 'country-name'],
             'address' => ['type' => 'comment', 'rows' => 3, 'autoGrow' => true, 'autocomplete' => 'street-address',
                 'placeholder' => 'Start typing your address or postcode'],
@@ -539,6 +551,17 @@ class FormSchema
                     .(! empty($f['help']) ? '<figcaption>'.e($f['help']).'</figcaption>' : '').'</figure>' : ''],
             default => ['type' => 'text'],
         };
+    }
+
+    /**
+     * Text blocks may use simple formatting: **bold**, *italic*, [a link](https://…), lists and new lines. Any HTML
+     * typed in is shown as text, and only web and email links are allowed.
+     */
+    public static function richText(string $text): string
+    {
+        $html = (string) Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]);
+
+        return preg_replace('/<a href="/', '<a target="_blank" rel="noopener" href="', $html);
     }
 
     /** The picture for a choice, inlined as a data address so it shows inside any website's frame. */

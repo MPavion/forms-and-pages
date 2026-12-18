@@ -30,8 +30,8 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 /**
  * Forms. Questions are edited in the drag-and-drop builder (Pages\BuildForm) or as data in the code view, which
@@ -70,6 +70,9 @@ class FormResource extends Resource
                 TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
+                TextInput::make('button_texts.submit')->label('Submit button')->placeholder('Submit')->maxLength(40),
+                TextInput::make('button_texts.next')->label('Next button')->placeholder('Next')->maxLength(40),
+                TextInput::make('button_texts.back')->label('Back button')->placeholder('Back')->maxLength(40),
             ]),
             Section::make('Look')->description('Logo and colour are used only where the website has none (set under Sites).')->columns(3)->collapsed()->schema([
                 Select::make('look')->label('Style')->options(Form::LOOKS)->default('site')->selectablePlaceholder(false),

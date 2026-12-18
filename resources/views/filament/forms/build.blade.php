@@ -119,6 +119,13 @@
                     <div x-show="ptab === 'basics' || (ptab === 'options' && !hasOptions(f()) && !isScale(f()))" class="fb-pane">
                         <label class="fb-l" x-text="{ info: 'Text to show', heading: 'Headline', divider: 'Name (only you see this)', image: 'Describe the picture (read out to people who cannot see it)', hidden: 'Name (only you see this, in entries and exports)' }[f().type] || 'Question'"></label>
                         <textarea rows="3" x-ref="label" x-model="f().label" @input="labelChanged(f())" maxlength="300"></textarea>
+                        <p class="fb-muted fb-small-note" x-show="f().type === 'info'">You can use **bold**, *italic*, [a link](https://…) and lists starting with "- ".</p>
+                        <template x-if="cfg.placeholderTypes.includes(f().type)">
+                            <div>
+                                <label class="fb-l">Example text <span class="fb-muted">(grey, inside the empty box)</span></label>
+                                <input type="text" x-model="f().placeholder" maxlength="120" placeholder="e.g. Jane">
+                            </div>
+                        </template>
                         <template x-if="f().type === 'image'">
                             <div>
                                 <label class="fb-l">Picture's web address <span class="fb-muted">(starts with https://)</span></label>
@@ -205,7 +212,7 @@
                             </template>
                         </div>
                         <div class="fb-row">
-                            <button type="button" class="fb-btn fb-small" @click="addOpt(f(), 'options')" :disabled="f().options.length >= cfg.limits.options">+ Add</button>
+                            <button type="button" class="fb-btn fb-small" @click="addOpt(f(), 'options')" :disabled="f().options.length >= optLimit(f())">+ Add</button>
                             <button type="button" class="fb-btn fb-small" @click="bulk = bulk === 'options' ? null : 'options'; bulkText = optsToText(f().options)">Edit as a list</button>
                         </div>
                         <div x-show="bulk === 'options'" class="fb-bulk">

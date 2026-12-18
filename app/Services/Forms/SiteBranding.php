@@ -52,7 +52,7 @@ class SiteBranding
                 'logo' => ($u = self::imageUrl($value)) ? $out['logo'] = $u : null,
                 'heading-font' => ($f = self::fontName($value)) ? $out['heading_font'] = $f : null,
                 'font' => ($f = self::fontName($value)) ? $out['body_font'] = $f : null,
-                'style' => in_array(strtolower($value), ['sketch', 'standard'], true) ? $out['style'] = strtolower($value) : null,
+                'style' => in_array(strtolower($value), ['sketch', 'plain', 'standard'], true) ? $out['style'] = strtolower($value) : null,
             };
         }
 
