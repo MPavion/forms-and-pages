@@ -35,3 +35,7 @@ A form keeps its main website and can also be on others ("Also on these websites
 ## Update 7 — the brain's look for the admin, sketch as a form style, branding from the brain (2026-12-18)
 
 The admin drops the hand-drawn look and now looks like Martin's brain: indigo, with the brain's periwinkle page, sidebar and top bar. The builder matches: plain font, hairline borders, indigo for the selection and the main button, red only for problems. The hand-drawn look becomes an optional **style** for forms ("Hand-drawn sketch": cream paper, ink outlines, handwritten headings and buttons, questions in a plain font), chosen per website or per form (forms follow their website by default). Each website can point at its **brand item in the brain** (for example #99 for martinpavion.com): its colour, headline and text fonts, logo and style are read from it when linked and every night, and anything typed under the website's Look wins. Brand colours too light for white button text are darkened just enough to be readable (4.5:1). Corrected the 11 Dec note about payments. 12 new tests.
+
+## Update 7 (continued) — questions side by side (2026-12-18)
+
+Each question has a width: full, half or a third (builder: Basics > Width). Questions sit side by side while the row has room, and one under another on phones. The builder shows the rows as they will look. 3 new tests.

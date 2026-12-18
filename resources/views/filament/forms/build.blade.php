@@ -113,6 +113,12 @@
                         <template x-if="f().type !== 'info'">
                             <label class="fb-check"><input type="checkbox" :checked="!!f().required" @change="f().required = $event.target.checked || undefined"> Required</label>
                         </template>
+                        <label class="fb-l">Width <span class="fb-muted">(questions sit side by side while the row has room; one under another on phones)</span></label>
+                        <div class="fb-seg" role="group" aria-label="Width">
+                            <button type="button" :class="{ 'is-on': !f().width }" :aria-pressed="!f().width" @click="f().width = undefined">Full</button>
+                            <button type="button" :class="{ 'is-on': f().width === 'half' }" :aria-pressed="f().width === 'half'" @click="f().width = 'half'">Half</button>
+                            <button type="button" :class="{ 'is-on': f().width === 'third' }" :aria-pressed="f().width === 'third'" @click="f().width = 'third'">Third</button>
+                        </div>
                         <template x-if="family(f().type).length > 1">
                             <div>
                                 <label class="fb-l">Question type</label>

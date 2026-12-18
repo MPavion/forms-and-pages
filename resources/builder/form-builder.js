@@ -127,7 +127,8 @@ window.fapFormBuilder = function () {
                 ? '<div class="fb-c"><span class="fb-ico">' + this.icon(f.type) + '</span><span class="fb-c-label">' + esc(f.label || 'Untitled') + (f.required ? ' <span class="fb-star">*</span>' : '')
                     + '</span><code class="fb-c-key">' + esc(f.key) + '</code></div>'
                 : label + (f.help && f.type !== 'info' ? '<div class="fb-help">' + esc(f.help) + '</div>' : '') + this.mock(f);
-            return '<div class="fb-field' + (on ? ' is-sel' : '') + (bad ? ' is-bad' : '') + '" data-uid="' + f._uid + '">'
+            const width = !this.compact && (f.width === 'half' || f.width === 'third') ? ' w-' + f.width : '';
+            return '<div class="fb-field' + width + (on ? ' is-sel' : '') + (bad ? ' is-bad' : '') + '" data-uid="' + f._uid + '">'
                 + '<span class="fb-handle" title="Drag to move">' + ICONS.grip + '</span>'
                 + '<div class="fb-field-body">' + body + (badges.length && !this.compact ? '<div class="fb-badges">' + badges.join('') + '</div>' : '') + '</div>'
                 + '<div class="fb-tools">'

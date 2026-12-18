@@ -18,6 +18,10 @@ Martin went off the hand-drawn admin within the hour: "let's revert to a more pr
 2. Else: colour = first hex on a line mentioning a button, CTA or accent; fonts from table rows `| Headlines | **Lora** …` and `| Body | **Poppins** …`; logo = first https image address on a line mentioning a logo.
 Fonts are named first in the CSS font list with a safe fallback; they show when the visitor's device has them (nothing is downloaded from Google).
 
+## Also in this update: columns
+
+Martin: "I don't think the current form builder provides the opportunity to have multiple columns." Each question now has Width (Full, Half, Third) under Basics. `FormSchema::clean()` keeps `width`; `toSurvey()` packs rows (a question joins the row while the shares add up to 1). The builder's middle column wraps the same way (stacked below 900px). Tests: `ColumnsTest` (3). Checked in a browser: builder, and a live form at 1280 (two halves, then three thirds) and 375 (stacked, no sideways scroll).
+
 ## Technical details
 
 - Migration `2026_12_18_000300_form_styles`: `sites.look`, `brain_item_id`, `brain_brand`, `brain_synced_at`, `brain_error`; forms' unused `soft`/`bold` looks become `site`.

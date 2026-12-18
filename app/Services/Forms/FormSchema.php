@@ -9,7 +9,8 @@ use Illuminate\Support\Str;
  * the server checks answers against it, and it is turned into SurveyJS JSON for the page.
  *
  * Field: {key, type, label, help?, required?, options?: [{value, label, icon?, score?, scores?}], rows? (grid), min?, max?, step?,
- *   min_label?, max_label? (slider, rating), scored? and score_group? (quizzes), visible_if?, prefill?, default?}
+ *   min_label?, max_label? (slider, rating), scored? and score_group? (quizzes), visible_if?, prefill?, default?,
+ *   width? (half or third: sits beside the questions next to it; full when left out)}
  * visible_if: {field, equals|not_equals|contains|at_least|at_most}, or {all: [...]} / {any: [...]}.
  */
 class FormSchema
@@ -100,6 +101,9 @@ class FormSchema
                 }
                 if (is_array($f['visible_if'] ?? null) && ($cond = self::condition($f['visible_if'], $seen))) {
                     $field['visible_if'] = $cond;
+                }
+                if (isset(self::WIDTHS[$f['width'] ?? ''])) {
+                    $field['width'] = $f['width'];
                 }
                 $seen[$key] = true;
                 $fields[] = $field;
@@ -325,7 +329,7 @@ class FormSchema
     {
         $pages = [];
         foreach ($steps as $i => $step) {
-            $elements = array_map(fn ($f) => self::element($f), $step['fields']);
+            $elements = self::rows(array_map(fn ($f) => self::element($f), $step['fields']), $step['fields']);
             $page = ['name' => 'step'.($i + 1), 'title' => $step['title'], 'elements' => $elements];
             if (in_array($i, $skip, true)) {
                 $page['visible'] = false;
@@ -336,6 +340,31 @@ class FormSchema
         return ['pages' => $pages, 'showQuestionNumbers' => 'off', 'showProgressBar' => 'top', 'progressBarType' => 'pages',
             'questionErrorLocation' => 'bottom', 'completeText' => 'Submit', 'pageNextText' => 'Next', 'pagePrevText' => 'Back',
             'checkErrorsMode' => 'onValueChanged', 'textUpdateMode' => 'onTyping', 'showCompletedPage' => false, 'widthMode' => 'static'];
+    }
+
+    /** Question widths, as a share of the row. A question sits beside the one before while the row has room. */
+    public const WIDTHS = ['half' => 0.5, 'third' => 1 / 3];
+
+    /** Lays half and third width questions side by side (SurveyJS wraps them onto one line each on phones). */
+    private static function rows(array $elements, array $fields): array
+    {
+        $used = 1.0;
+        foreach ($fields as $i => $f) {
+            $share = self::WIDTHS[$f['width'] ?? ''] ?? 1.0;
+            if ($share < 1) {
+                $elements[$i]['width'] = round($share * 100, 2).'%';
+                $elements[$i]['minWidth'] = '220px';
+                if ($used + $share <= 1.001) {
+                    $elements[$i]['startWithNewLine'] = false;
+                    $used += $share;
+
+                    continue;
+                }
+            }
+            $used = $share;
+        }
+
+        return $elements;
     }
 
     private static function element(array $f): array
