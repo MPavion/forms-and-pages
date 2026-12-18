@@ -98,3 +98,11 @@ n8n already works through the webhook; Pabbly is no longer used; Notifuse replac
 ## Update 15 — every Fluent Form checked, two more copied in (2026-12-18)
 
 With Martin signed in to WordPress, all 17 Fluent Forms were read from the admin: questions, emails, thank-you messages and connections. Two forms that are on no public page are now copied as drafts: the Grounded Happiness community survey (#35, 57 entries) and the stress-related illness self-assessment (#32, Holmes-Rahe points and three risk bands). The Blocks quiz results now use Martin's own wording from Fluent. The earlier copies now have their placeholders, button wording, a Country question, a full year-of-birth list, and hidden `service_id` and `booking_id` on the intake form. `forms:import-files` sets button wording and the page to go to when finished (contact and survey use their old pages), and has `--refresh`, which updates drafts nobody has edited or published. 3 new tests.
+
+## Update 16 — spam check (Cloudflare Turnstile) and answer checks (2026-12-18)
+
+- **Turnstile** (free): keys under Settings > Spam protection (`turnstile_site_key`, encrypted `turnstile_secret`); each form has "Spam check" (`forms.captcha`, on by default). The widget loads only when keys are set, is usually invisible (`appearance: interaction-only`), and the token is checked with Cloudflare (`App\Support\Turnstile`) before a new entry is finished; a failed check returns `{captcha: message}` and resets the widget. If Cloudflare cannot be reached, people are let through (the hidden trap and rate limits still apply).
+- **Answer checks** per question (`FormSchema::cleanChecks()`, builder Basics > Answer checks): `min_length`/`max_length` (short and long text, address), `min`/`max`/`whole` (number), `min_date`/`max_date` (a date or `today`), `min_choices`/`max_choices` (tick boxes), `same_as` (an earlier answer, e.g. Confirm email; case and spaces ignored), and `error` (own message). The browser shows them as people type (`surveyChecks()`), and the server enforces them (`FormDesk::checkRules()`).
+- The server now also refuses tick-box values that are not options, yes/no answers other than yes or no, non-numbers in number questions and invalid dates.
+4 new tests.
+

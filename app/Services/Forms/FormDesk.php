@@ -396,14 +396,71 @@ class FormDesk
                 'slider', 'rating' => is_numeric($v) && $v >= $f['min'] && $v <= $f['max'] ? null : "Please choose a number from {$f['min']} to {$f['max']}.",
                 'grid' => ! empty($f['required']) && count((array) $v) < count($f['rows']) ? 'Please answer every row.' : null,
                 'signature' => FormSchema::validSignature($v) ? null : 'Please sign again.',
+                'checkbox', 'choice_images' => array_diff(array_map('strval', (array) $v), array_column($f['options'], 'value')) ? 'Please choose from the options.' : null,
+                'yes_no' => in_array((string) $v, ['yes', 'no'], true) ? null : 'Please choose yes or no.',
+                'number' => is_numeric(trim((string) $v)) ? null : 'Please enter a number.',
+                'date' => self::isDate((string) $v) ? null : 'Please enter a date.',
                 default => null,
-            };
+            } ?? $this->checkRules($f, $v, $answers);
             if ($error) {
-                $errors[$f['key']] = $error;
+                $errors[$f['key']] = $f['error'] ?? $error;
             }
         }
 
         return $errors;
+    }
+
+    /** The question's own checks (length, range, dates, number of ticks, same as another answer). Null when they pass. */
+    private function checkRules(array $f, mixed $v, array $answers): ?string
+    {
+        if (in_array($f['type'], FormSchema::LENGTH_TYPES, true)) {
+            $len = mb_strlen(trim((string) $v));
+            if ((isset($f['min_length']) && $len < $f['min_length']) || (isset($f['max_length']) && $len > $f['max_length'])) {
+                return FormSchema::lengthMessage($f);
+            }
+        }
+        if ($f['type'] === 'number') {
+            $n = (float) trim((string) $v);
+            if ((isset($f['min']) && $n < $f['min']) || (isset($f['max']) && $n > $f['max'])) {
+                return FormSchema::numberMessage($f);
+            }
+            if (! empty($f['whole']) && ! preg_match('/^\s*-?\d+\s*$/', (string) $v)) {
+                return 'Please enter a whole number.';
+            }
+        }
+        if ($f['type'] === 'date') {
+            $d = trim((string) $v);
+            if (isset($f['min_date']) && $d < FormSchema::checkDate($f['min_date'])) {
+                return $f['min_date'] === 'today' ? 'Please choose today or a later date.' : 'Please choose a date from '.date('j M Y', strtotime($f['min_date'])).'.';
+            }
+            if (isset($f['max_date']) && $d > FormSchema::checkDate($f['max_date'])) {
+                return $f['max_date'] === 'today' ? 'Please choose today or an earlier date.' : 'Please choose a date up to '.date('j M Y', strtotime($f['max_date'])).'.';
+            }
+        }
+        if (in_array($f['type'], FormSchema::TICK_TYPES, true)) {
+            $n = count((array) $v);
+            if (isset($f['min_choices']) && $n < $f['min_choices']) {
+                return "Please choose at least {$f['min_choices']}.";
+            }
+            if (isset($f['max_choices']) && $n > $f['max_choices']) {
+                return "Please choose no more than {$f['max_choices']}.";
+            }
+        }
+        if (isset($f['same_as'])) {
+            $norm = fn ($x) => mb_strtolower(trim((string) (is_scalar($x) ? $x : '')));
+            if ($norm($v) !== $norm($answers[$f['same_as']] ?? null)) {
+                return 'This does not match.';
+            }
+        }
+
+        return null;
+    }
+
+    private static function isDate(string $v): bool
+    {
+        $v = trim($v);
+
+        return (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4));
     }
 
     private function onlyFormFields(Entry $entry, array $answers): array
