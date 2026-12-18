@@ -9,22 +9,21 @@
 
 - **Update 4:** the drag-and-drop form builder (three panels, drag and drop, right-click menu, compact view, undo and redo, autosave, copy and paste between forms, preview at three sizes, publish), every form assigned to a website, and the hand-drawn admin look.
 - **Update 5:** AI-written reports, part 1. Report guides per form, marking criteria from the brain, Claude/Gemini/OpenAI with a backup, hold for review, monthly spending limit, report on the private link with print to PDF, report-ready email.
+- **Update 5 (continued):** AI reports, parts 2 and 3. Follow-up emails written with each report (only after a tick, a few days apart, Humaniser check, unsubscribe), finished surveys sent to Notifuse (one contact field for every survey, a list per survey), and a PDF of the report (Browsershot; switched on once the server has Chrome).
 
 ## Next
 
 1. **Builder update 2, logic and quizzes:** point-and-click show-only-if rules (all or any), scoring totals and result bands edited in the builder with rich text, a "try it" panel showing which result appears, warnings before publish.
 2. **Builder update 3, style, templates and reuse:** style panel with presets per website, rich text intros, two or three fields per row, saved fields and answer scales, template library, save as template, duplicate form, tags.
 3. **Builder update 4, entries and reports:** favourite and notes on entries, per-question charts, drop-off by step, print an entry.
-4. **AI reports, part 2:** a series of personalised emails per report (with a tick box to agree, and the Humaniser check copied from Leads). **Part 3:** a proper PDF with Browsershot (needs Chrome on the server, so ask Martin first).
-5. **First AI-report form:** our own 16-type personality assessment (own name and questions, not Myers-Briggs/MBTI, which are trademarks), with its marking criteria in the brain.
+4. **First AI-report form:** our own 16-type personality assessment (own name and questions, not Myers-Briggs/MBTI, which are trademarks), with its marking criteria in the brain.
 
-6. **Switch-over on the server** (see [SERVER.md](SERVER.md)): run the import, point formsandpages.com `/f/` at the app, keep `/u/` on Leads.
-7. **martinpavion.com and spiritualjourneywork.com forms**, written by Claude as steps, in this order (the two quizzes are done as templates in Update 3): the guided hypnosis intake form, then the contact, podcast, book and group coaching sign-ups. Payment and donation forms stay on WordPress (WP Simple Pay).
+5. **Switch-over on the server** (see [SERVER.md](SERVER.md)): run the import, point formsandpages.com `/f/` at the app, keep `/u/` on Leads.
+6. **martinpavion.com and spiritualjourneywork.com forms**, written by Claude as steps, in this order (the two quizzes are done as templates in Update 3): the guided hypnosis intake form, then the contact, podcast, book and group coaching sign-ups. Payment and donation forms stay on WordPress (WP Simple Pay).
 
 ## Later
 
 - Drop-off report per step (the events are already recorded), charts with Chart.js.
-- Send finished self-assessments to Notifuse (mail.pavion.net, the newsletter app) for personalised newsletters, if Martin says yes.
 - Full address finder by postcode (needs paid Royal Mail data, so only if Martin asks).
 - Selling accounts to others (workspaces are already separate).
 
@@ -34,4 +33,7 @@
 - Before switch-over: enter the Resend key and sender under Admin > Settings, press "New API key for Leads" and enter it in Leads.
 - Say yes to the switch-over steps in [SERVER.md](SERVER.md).
 - AI reports: enter the Gemini key (for testing) and the brain token and address under Admin > Settings > AI reports; later the Anthropic key once there is credit. Test only with made-up answers while on Gemini's free tier.
-- Deploying Update 5 (AI reports) needs `php artisan migrate` on the server.
+- Deploying Update 5 (AI reports) needs `composer install` and `php artisan migrate` on the server.
+- PDF reports: say yes to installing Node, Puppeteer and Chrome on the server (see SERVER.md, "PDF reports"), then switch "PDF reports" on under Settings.
+- Notifuse: run its setup wizard, add a sending domain, make an API key, and create a list per survey; enter the address, workspace id and key under Settings > Newsletter, press "Check Notifuse". Each form needs a newsletter tick box, chosen on its report guide.
+- Forms with follow-up emails need a tick box such as "Send me a few emails to help me use my report", chosen on the report guide.

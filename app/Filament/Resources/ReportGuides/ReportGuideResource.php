@@ -78,11 +78,37 @@ class ReportGuideResource extends Resource
                     ->helperText('Leave empty for the usual model.'),
                 Select::make('backup_provider')->label('If it fails, try')->options($providers)->placeholder('No backup'),
             ]),
+            Section::make('Follow-up emails')->columns(3)
+                ->description('A short series of personal emails written with each report, sent a few days apart once they can see their report. Only to people who tick the box you choose here, 8am to 8pm UK time, with an unsubscribe link in each.')
+                ->schema([
+                    TextInput::make('email_count')->label('How many')->numeric()->minValue(0)->maxValue(10)->required()->helperText('0 for none.'),
+                    TextInput::make('email_gap_days')->label('Days between them')->numeric()->minValue(1)->maxValue(30)->required(),
+                    Select::make('email_consent_field')->label('Only if they ticked')->placeholder('Choose the question')
+                        ->options(fn ($get) => ReportGuide::tickFields(Form::find($get('form_id'))))
+                        ->required(fn ($get) => (int) $get('email_count') > 0)
+                        ->helperText('A tick box or yes/no question such as "Send me a few emails to help me use my report".'),
+                    Textarea::make('email_guide')->label('What the emails should do')->rows(5)->maxLength(10000)->columnSpanFull()
+                        ->placeholder('For example: one practical idea per email from the strengths in their report; the last one mentions my coaching sessions, gently.'),
+                ]),
+            Section::make('Newsletter (Notifuse)')->columns(3)
+                ->description('People who tick this box are added to Notifuse with their results, so newsletters can use them. All their surveys sit in one contact field, a section each. The connection is under Settings.')
+                ->schema([
+                    Select::make('newsletter_field')->label('Only if they ticked')->placeholder('Do not send to Notifuse')
+                        ->options(fn ($get) => ReportGuide::tickFields(Form::find($get('form_id')))),
+                    TextInput::make('notifuse_list')->label('Notifuse list id')->maxLength(120)->helperText('The list for this survey, from Notifuse.'),
+                    TextInput::make('notifuse_key')->label('Name for this survey')->maxLength(60)->alphaDash()
+                        ->placeholder(fn (?ReportGuide $record) => $record?->notifuseKey() ?? 'the form\'s web name')
+                        ->helperText('Its section in the contact\'s surveys field, e.g. personality.'),
+                    Toggle::make('notifuse_answers')->label('Also send their answers')->inline(false)->columnSpanFull()
+                        ->helperText('Off: only results, scores, date and the link to their report. Their answers always stay here.'),
+                ]),
             Section::make('Checks')->columns(2)->schema([
                 Toggle::make('hold_for_review')->label('Hold each report for my approval')->inline(false)
                     ->helperText('They see nothing until you press Approve under Reports.'),
                 TextInput::make('min_answers')->label('Fewest answered questions for a report')->numeric()->minValue(1)->maxValue(200)->required()
                     ->helperText('Below this, no report is made (no thin reports). Contact details do not count.'),
+                Toggle::make('pdf')->label('Attach a PDF to the "report ready" email')->inline(false)
+                    ->helperText('Works once PDF reports are switched on under Settings. Until then they can print the page.'),
             ]),
         ]);
     }

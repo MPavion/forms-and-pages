@@ -59,6 +59,11 @@ class EntryReportResource extends Resource
             Section::make(fn (EntryReport $record) => $record->statusLabel())->schema([
                 Text::make(fn (EntryReport $record) => new HtmlString(self::reportHtml($record))),
             ]),
+            Section::make('Follow-up emails')->visible(fn (EntryReport $record) => $record->emails()->exists())
+                ->description('Sent a few days apart once they can see the report. Scores over 30 are worth a look before you approve.')
+                ->schema([
+                    Text::make(fn (EntryReport $record) => new HtmlString(self::emailsHtml($record))),
+                ]),
             Section::make('How it was written')->collapsed()->schema([
                 Text::make(fn (EntryReport $record) => new HtmlString(self::detailsHtml($record))),
             ]),
@@ -78,6 +83,19 @@ class EntryReportResource extends Resource
         }
 
         return $html.'<p style="margin-top:1rem;font-size:.85rem;color:#6b7280">'.e($r->guide?->disclaimerText() ?? ReportGuide::DEFAULT_DISCLAIMER).'</p>';
+    }
+
+    public static function emailsHtml(EntryReport $r): string
+    {
+        return $r->emails->map(function ($e) {
+            $due = $e->status === 'sent' ? 'sent '.$e->sent_at?->timezone('Europe/London')->format('j M Y H:i')
+                : ($e->status === 'stopped' ? 'stopped (unsubscribed or no longer allowed)' : 'due '.($e->dueAt()?->timezone('Europe/London')->format('j M Y') ?? 'once approved'));
+            $warn = $e->spam_score > 30 || $e->ai_score > 30 ? ' style="color:#b45309"' : '';
+
+            return '<div style="margin-bottom:1rem"><div style="font-size:.85rem;color:#6b7280">Email '.$e->position.', '.e($due).' · '
+                .'<span'.$warn.'>spam '.$e->spam_score.', sounds like AI '.$e->ai_score.($e->notes ? ' ('.e($e->notes).')' : '').'</span></div>'
+                .'<div style="font-weight:700">'.e($e->subject).'</div><div>'.nl2br(e($e->body)).'</div></div>';
+        })->implode('');
     }
 
     public static function detailsHtml(EntryReport $r): string

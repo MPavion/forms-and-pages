@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** The AI report written for one finished entry. People see it only once it is "ready" (approved, when the guide holds reports). */
 class EntryReport extends Model
@@ -16,7 +17,7 @@ class EntryReport extends Model
     public const COLOURS = ['queued' => 'gray', 'writing' => 'info', 'held' => 'warning', 'ready' => 'success', 'skipped' => 'gray', 'failed' => 'danger', 'over_cap' => 'warning'];
 
     protected $fillable = ['entry_id', 'report_guide_id', 'status', 'provider', 'model', 'title', 'summary', 'sections', 'inputs', 'input_tokens', 'output_tokens',
-        'cost_micro_usd', 'attempts', 'error', 'approved_by', 'approved_at', 'edited', 'written_at', 'emailed_at'];
+        'cost_micro_usd', 'attempts', 'error', 'approved_by', 'approved_at', 'edited', 'written_at', 'emailed_at', 'pdf_path'];
 
     protected $attributes = ['status' => 'queued', 'attempts' => 0, 'edited' => false];
 
@@ -33,6 +34,11 @@ class EntryReport extends Model
     public function guide(): BelongsTo
     {
         return $this->belongsTo(ReportGuide::class, 'report_guide_id');
+    }
+
+    public function emails(): HasMany
+    {
+        return $this->hasMany(EntryReportEmail::class)->orderBy('position');
     }
 
     public function isVisible(): bool

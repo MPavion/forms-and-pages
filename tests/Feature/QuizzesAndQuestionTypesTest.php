@@ -30,7 +30,7 @@ class QuizzesAndQuestionTypesTest extends TestCase
         {
             public function __construct(private array &$log) {}
 
-            public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false): bool
+            public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false, array $attachments = []): bool
             {
                 $this->log[] = compact('to', 'subject', 'body');
 

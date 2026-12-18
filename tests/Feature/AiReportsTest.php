@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SyncEntryToNotifuse;
 use App\Jobs\WriteEntryReport;
 use App\Models\AiUsage;
 use App\Models\Entry;
 use App\Models\EntryReport;
+use App\Models\EntryReportEmail;
 use App\Models\Form;
 use App\Models\ReportGuide;
 use App\Models\Setting;
@@ -16,6 +18,8 @@ use App\Services\Forms\FormMailer;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
 use App\Services\Reports\BrainClient;
+use App\Services\Reports\NotifuseClient;
+use App\Services\Reports\PdfMaker;
 use App\Services\Reports\ReportDesk;
 use App\Support\PublicUrl;
 use GuzzleHttp\Client as GuzzleClient;
@@ -53,9 +57,9 @@ class AiReportsTest extends TestCase
         {
             public function __construct(private array &$log) {}
 
-            public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false): bool
+            public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false, array $attachments = []): bool
             {
-                $this->log[] = compact('to', 'subject', 'body');
+                $this->log[] = compact('to', 'subject', 'body', 'withUnsubscribe', 'attachments');
 
                 return true;
             }
@@ -64,6 +68,13 @@ class AiReportsTest extends TestCase
             $this->calls[] = compact('provider', 'model', 'system', 'prompt');
             if (in_array($provider, $this->failing, true)) {
                 throw new RuntimeException('Service unavailable');
+            }
+            if (isset($schema['properties']['emails'])) {
+                return new AiReply(['emails' => [
+                    ['subject' => 'One small step!', 'body' => "Hi Sam,\n\nYou do not need a crowd to recharge — a quiet walk works. Try one this week!"],
+                    ['subject' => 'Planning ahead', 'body' => "Hi Sam,\n\nYour planning is a strength. Pick one evening to plan the week."],
+                    ['subject' => 'Extra', 'body' => 'Should be dropped: only two were asked for.'],
+                ]], $provider, $model, 800, 400);
             }
 
             return new AiReply(['title' => 'Your energy style, Sam', 'summary' => 'You recharge best on your own.',
@@ -78,6 +89,8 @@ class AiReportsTest extends TestCase
         AiClient::$fake = null;
         BrainClient::$fake = null;
         PublicUrl::$resolver = null;
+        NotifuseClient::$fake = null;
+        PdfMaker::$fake = null;
         Carbon::setTestNow();
         parent::tearDown();
     }
@@ -92,6 +105,8 @@ class AiReportsTest extends TestCase
                 ['key' => 'first_name', 'type' => 'text', 'label' => 'First name', 'prefill' => 'first_name'],
                 ['key' => 'email', 'type' => 'email', 'label' => 'Email', 'required' => true],
                 ['key' => 'tel', 'type' => 'phone', 'label' => 'Phone'],
+                ['key' => 'more_emails', 'type' => 'checkbox', 'label' => 'Follow-up emails', 'options' => [['value' => 'yes', 'label' => 'Send me a few emails to help me use my report']]],
+                ['key' => 'newsletter', 'type' => 'yes_no', 'label' => 'Would you like our newsletter?'],
             ]],
         ]), 'scoring' => FormScoring::clean(['results' => [['min' => 0, 'max' => 6, 'title' => 'The quiet planner', 'text' => 'You scored {score} of {max}.']], 'show_score' => true])]);
         $form->publish();
@@ -181,7 +196,7 @@ class AiReportsTest extends TestCase
 
         Setting::put('ai_monthly_cap_gbp', '10');
         Carbon::setTestNow(now()->addMinutes(20));
-        $this->assertSame(['emailed' => 0, 'written' => 1], app(ReportDesk::class)->catchUp());
+        $this->assertSame(['emailed' => 0, 'written' => 1, 'follow_ups' => 0], app(ReportDesk::class)->catchUp());
         $this->assertSame('held', $report->fresh()->status);
     }
 
@@ -319,5 +334,139 @@ class AiReportsTest extends TestCase
         $this->get("/admin/entry-reports/{$report->id}")->assertOk()->assertSee('You plan ahead.')->assertSee('Personality marking criteria');
         $this->get('/admin/settings')->assertOk()->assertSee('Monthly limit');
         $this->assertNotNull($entry);
+    }
+
+    public function test_follow_up_emails_are_written_checked_and_sent_days_apart_only_to_people_who_ticked_the_box(): void
+    {
+        $form = $this->form(['email_count' => 2, 'email_gap_days' => 3, 'email_consent_field' => 'more_emails', 'email_guide' => 'One practical idea each.']);
+        $this->finish($form, ['more_emails' => ['yes']]);
+        $report = app(ReportDesk::class)->write(EntryReport::sole());
+
+        $this->assertSame('held', $report->status);
+        $this->assertCount(2, $this->calls);
+        $this->assertStringContainsString('One practical idea each.', $this->calls[1]['prompt']);
+        $this->assertStringContainsString('<report>', $this->calls[1]['prompt']);
+        $this->assertStringNotContainsString('07700', $this->calls[1]['prompt']);
+        $this->assertSame(2800, $report->input_tokens);
+        $emails = $report->emails;
+        $this->assertCount(2, $emails);
+        $this->assertSame('One small step', $emails[0]->subject);
+        $this->assertStringNotContainsString('—', $emails[0]->body);
+        $this->assertStringNotContainsString('!', $emails[0]->body);
+        $this->assertStringContainsString("don't need", $emails[0]->body);
+
+        // Nothing goes before approval, then one every three days, 8am to 8pm.
+        $this->assertSame(0, app(ReportDesk::class)->sendDueEmails());
+        $before = count($this->sent); // the thank-you email
+        app(ReportDesk::class)->approve($report);
+        $this->assertCount($before + 1, $this->sent); // the "report ready" email
+        $this->assertSame(0, app(ReportDesk::class)->sendDueEmails());
+        Carbon::setTestNow(now()->addDays(3)->setTime(21, 0));
+        $this->assertSame(0, app(ReportDesk::class)->sendDueEmails());
+        Carbon::setTestNow(now()->addDay()->setTime(9, 0));
+        $this->assertSame(1, app(ReportDesk::class)->sendDueEmails());
+        $this->assertSame(0, app(ReportDesk::class)->sendDueEmails());
+        $this->assertSame('One small step', $this->sent[$before + 1]['subject']);
+        $this->assertTrue($this->sent[$before + 1]['withUnsubscribe']);
+        $this->assertStringContainsString($report->entry->url(), $this->sent[$before + 1]['body']);
+        Carbon::setTestNow(now()->addDays(3));
+        $this->assertSame(1, app(ReportDesk::class)->catchUp()['follow_ups']);
+        $this->assertSame(2, EntryReportEmail::where('status', 'sent')->count());
+    }
+
+    public function test_no_follow_ups_without_the_tick_and_they_stop_when_someone_unsubscribes(): void
+    {
+        $form = $this->form(['email_count' => 2, 'email_consent_field' => 'more_emails', 'hold_for_review' => false]);
+        $this->finish($form);
+        app(ReportDesk::class)->write(EntryReport::sole());
+        $this->assertCount(1, $this->calls);
+        $this->assertSame(0, EntryReportEmail::count());
+
+        $entry = $this->finish($form, ['more_emails' => ['yes']]);
+        $report = app(ReportDesk::class)->write(EntryReport::where('entry_id', $entry->id)->sole());
+        $this->assertSame('ready', $report->status);
+        $this->assertSame(2, $report->emails()->count());
+        $entry->update(['unsubscribed_at' => now()]);
+        Carbon::setTestNow(now()->addDays(4));
+        $this->assertSame(0, app(ReportDesk::class)->sendDueEmails());
+        $this->assertSame(2, $report->emails()->where('status', 'stopped')->count());
+    }
+
+    public function test_surveys_go_to_notifuse_in_one_field_merged_with_their_other_surveys_and_onto_the_surveys_list(): void
+    {
+        $form = $this->form(['newsletter_field' => 'newsletter', 'notifuse_list' => 'list_personality', 'notifuse_key' => 'personality']);
+        $calls = [];
+        NotifuseClient::$fake = function (string $method, string $path, array $data) use (&$calls) {
+            $calls[] = compact('method', 'path', 'data');
+
+            return $path === 'contacts.getByEmail'
+                ? ['contact' => ['email' => 'sam@example.test', 'custom_json_1' => ['adhd' => ['result' => 'Mostly focused']]]]
+                : ['action' => 'update'];
+        };
+
+        $this->finish($form);
+        Queue::assertNotPushed(SyncEntryToNotifuse::class);
+        $entry = $this->finish($form, ['newsletter' => 'yes']);
+        Queue::assertPushed(SyncEntryToNotifuse::class, fn ($job) => $job->entryId === $entry->id);
+        (new SyncEntryToNotifuse($entry->id))->handle(app(NotifuseClient::class));
+
+        $this->assertSame(['contacts.getByEmail', 'contacts.upsert', 'lists.subscribe'], array_column($calls, 'path'));
+        $contact = $calls[1]['data']['contact'];
+        $this->assertSame('sam@example.test', $contact['email']);
+        $this->assertSame('Sam', $contact['first_name']);
+        $this->assertSame('Mostly focused', $contact['custom_json_1']['adhd']['result']);
+        $section = $contact['custom_json_1']['personality'];
+        $this->assertSame('The quiet planner', $section['result']);
+        $this->assertSame(4, (int) ((array) $section['scores'])[FormScoring::DEFAULT_TOTAL]);
+        $this->assertSame($entry->url(), $section['link']);
+        $this->assertArrayNotHasKey('answers', $section);
+        $this->assertSame(['list_personality'], $calls[2]['data']['list_ids']);
+        $this->assertNotNull($entry->fresh()->meta['notifuse_at'] ?? null);
+
+        // With answers switched on: answers go too, but never contact details.
+        ReportGuide::sole()->update(['notifuse_answers' => true]);
+        $calls = [];
+        (new SyncEntryToNotifuse($entry->id))->handle(app(NotifuseClient::class));
+        $answers = (array) $calls[1]['data']['contact']['custom_json_1']['personality']['answers'];
+        $this->assertSame('Agree', $answers['I like quiet evenings']);
+        $this->assertStringNotContainsString('07700', json_encode($answers));
+        $this->assertStringNotContainsString('sam@example.test', json_encode($answers));
+        $this->assertArrayNotHasKey('Would you like our newsletter?', $answers);
+    }
+
+    public function test_the_report_can_be_a_pdf_attached_to_the_email_and_downloaded_from_their_page(): void
+    {
+        $form = $this->form(['pdf' => true]);
+        $entry = $this->finish($form);
+        $report = app(ReportDesk::class)->write(EntryReport::sole());
+        $this->get("/f/{$form->slug}/{$entry->token}/report.pdf")->assertRedirect($entry->url());
+
+        $html = null;
+        PdfMaker::$fake = function (string $h) use (&$html) {
+            $html = $h;
+
+            return '%PDF-1.7 fake';
+        };
+        app(ReportDesk::class)->approve($report);
+        $this->assertSame(['your-energy-style-sam.pdf' => '%PDF-1.7 fake'], last($this->sent)['attachments']);
+        $this->assertStringContainsString('attached as a PDF', last($this->sent)['body']);
+        $this->assertStringContainsString('You plan ahead.', $html);
+        $this->assertStringContainsString('The quiet planner', $html);
+
+        $this->get($entry->url())->assertOk()->assertSee('Download as PDF');
+        $this->get("/f/{$form->slug}/{$entry->token}/report.pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_the_admin_shows_follow_ups_and_the_new_settings(): void
+    {
+        $form = $this->form(['email_count' => 2, 'email_consent_field' => 'more_emails']);
+        $this->finish($form, ['more_emails' => ['yes']]);
+        $report = app(ReportDesk::class)->write(EntryReport::sole());
+        $this->actingAs($this->admin());
+
+        $this->get("/admin/entry-reports/{$report->id}")->assertOk()->assertSee('Follow-up emails')->assertSee('Planning ahead');
+        $this->get('/admin/report-guides/'.ReportGuide::sole()->id.'/edit')->assertOk()->assertSee('Only if they ticked');
+        $this->get('/admin/settings')->assertOk()->assertSee('Newsletter (Notifuse)')->assertSee('PDF reports');
+        $this->assertSame(['more_emails' => 'Follow-up emails', 'newsletter' => 'Would you like our newsletter?'], ReportGuide::tickFields($form));
     }
 }

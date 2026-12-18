@@ -29,3 +29,17 @@ The import only reads Leads' database. Running it again later copies only new en
 In `/etc/nginx/sites-enabled/formsandpages.com.conf`, send `/`, `/f/`, `/vendor/surveyjs/` and `/forms/icons/` to the new app's `public` folder. **Keep `/u/` on Leads**: it is Leads' cold email opt-out link. Test with `nginx -t`, reload, then open both CMUB forms, an old private link, and an embed on cutmyutilitybills.com.
 
 To undo: put the old nginx file back and reload. Leads still has its forms and nothing in it was changed.
+
+## PDF reports (only after Martin says yes)
+
+Browsershot needs Node, Puppeteer and Chrome on the VPS. Nothing else uses them.
+
+```bash
+# as root, once
+apt-get install -y nodejs npm
+cd /path/to/the/forms/app && npm install puppeteer   # downloads its own Chrome into ~/.cache/puppeteer
+php8.3 artisan tinker --execute="echo strlen(app(App\Services\Reports\PdfMaker::class)->bytes(App\Models\EntryReport::where('status','ready')->first()));"
+```
+
+If Node or Chrome are not on the usual path, set `BROWSERSHOT_NODE`, `BROWSERSHOT_NPM` or `BROWSERSHOT_CHROME` in `.env`. Then switch "PDF reports" on under Admin > Settings, and "Attach a PDF" on each report guide that should send one.
+

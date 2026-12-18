@@ -19,7 +19,12 @@
             @endforeach
         @endforeach
         <p class="disclaimer">{{ $report->guide?->disclaimerText() ?? \App\Models\ReportGuide::DEFAULT_DISCLAIMER }}</p>
-        <p class="report-print"><a href="#" onclick="window.print(); return false;">Print or save as PDF</a></p>
+        <p class="report-print">
+            @if ($report->guide?->pdf && \App\Services\Reports\PdfMaker::ready())
+                <a href="{{ route('forms.report_pdf', [$report->entry->form->slug, $report->entry->token]) }}">Download as PDF</a> ·
+            @endif
+            <a href="#" onclick="window.print(); return false;">Print</a>
+        </p>
     </article>
 @elseif (in_array($report->status, ['queued', 'writing', 'held', 'over_cap'], true))
     <div class="done report-wait">
