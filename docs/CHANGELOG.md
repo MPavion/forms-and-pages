@@ -106,3 +106,6 @@ With Martin signed in to WordPress, all 17 Fluent Forms were read from the admin
 - The server now also refuses tick-box values that are not options, yes/no answers other than yes or no, non-numbers in number questions and invalid dates.
 4 new tests.
 
+## Update 17 — pop-up forms (2026-12-18)
+
+The embed script can now show a form in a pop-up as well as inside the page. Add `data-popup` to the script tag. It opens from any element with `data-fap-open="{slug}"`, a button made by `data-button="..."`, `window.FormsAndPages.open(slug)`, or by itself: `delay:20` seconds, `exit` (mouse heads for the top of the window, computers only), `scroll:50` per cent. Automatic openings stay quiet for `data-popup-days` days after it is closed (7 by default) and never return once the form is finished in that browser. The form only loads when the pop-up opens, so no empty entries. Esc (also from inside the form), the close button or a click outside closes it; the rest of the page is made inert while open; phones get a full-screen pop-up. First used on spiritualjourneywork.com through two Astro components (`Form` and `FormPopup`). 3 new tests.

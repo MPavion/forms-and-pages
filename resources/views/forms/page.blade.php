@@ -104,6 +104,13 @@
     const cfg = {!! json_encode($cfg, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!};
     const csrf = document.querySelector('meta[name=csrf-token]').content;
     const tellHost = msg => { if (window.parent !== window) window.parent.postMessage(Object.assign({ fap: 1 }, msg), '*'); };
+    // Esc closes the host's pop-up, unless it was meant for a field or an open list inside the form.
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        const t = e.target;
+        if (t && t.closest && t.closest('input, textarea, select, [role=combobox], [role=listbox], .sv-popup')) return;
+        tellHost({ type: 'escape' });
+    });
     const hp = () => document.getElementById('website_hp').value;
     const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify(body) });
 
