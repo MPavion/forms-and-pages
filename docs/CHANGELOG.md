@@ -87,3 +87,6 @@ From the gap list found while copying the WordPress forms:
 - **Style from the host page:** the embed reads `--fap-colour`, `--fap-font`, `--fap-radius`, `--fap-background` and `--fap-text` from the host page's CSS (on `.fap-form` or a parent) and passes them to the form, which checks each value and applies it over the website's look. The form's settings page shows the snippet.
 4 new tests.
 
+## Update 14 — every Fluent Form checked, two more copied in (2026-12-18)
+
+With Martin signed in to WordPress, all 17 Fluent Forms were read from the admin: questions, emails, thank-you messages and connections. Two forms that are on no public page are now copied as drafts: the Grounded Happiness community survey (#35, 57 entries) and the stress-related illness self-assessment (#32, Holmes-Rahe points and three risk bands). The Blocks quiz results now use Martin's own wording from Fluent. The earlier copies now have their placeholders, button wording, a Country question, a full year-of-birth list, and hidden `service_id` and `booking_id` on the intake form. `forms:import-files` sets button wording and has `--refresh`, which updates drafts nobody has edited or published. The gap list adds redirects after finishing, emails to Martin, and passing entries to Mautic, Google Sheets, Pabbly and n8n. 3 new tests.

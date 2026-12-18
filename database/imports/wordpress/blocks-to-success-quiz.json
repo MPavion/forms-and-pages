@@ -276,14 +276,16 @@
           "label": "First Name",
           "required": true,
           "prefill": "first_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Enter Your First Name"
         },
         {
           "key": "last_name",
           "type": "text",
           "label": "Last Name",
           "prefill": "last_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Enter Your Last Name"
         },
         {
           "key": "email",
@@ -291,7 +293,8 @@
           "label": "Email",
           "required": true,
           "prefill": "email",
-          "help": "Your results are shown straight away and emailed to you with a private link."
+          "help": "Your results are shown straight away and emailed to you with a private link.",
+          "placeholder": "Email Address"
         },
         {
           "key": "consent",
@@ -328,21 +331,26 @@
       {
         "section": "block",
         "highest": "perfectionist",
-        "title": "Your #1 block: The Perfectionist",
-        "text": "DRAFT for Martin to rewrite. You chose the Perfectionist's answer {score:perfectionist} times out of 7.\n\nNothing you do ever feels finished. You hold back until the plan, the time and the resources are perfect, and when something is done you can still list five things that should have been better. Underneath it is a belief that being good enough is not safe.\n\nMARTIN: put the link to the Perfectionist MP3 here."
+        "title": "Your Core Block is: The Perfectionist",
+        "text": "\"If I don’t do it perfectly, I’m not safe.\"\n\nYou likely have incredibly high standards. To the outside world, you appear driven and reliable. But internally, you are exhausted. Your subconscious believes that mistakes = danger.\n\nYour \"Inner Critic Release\" self-hypnosis audio works to quiet the part of your mind that demands perfection, so you can finally take action.\n\nMARTIN: put the link to the \"Inner Critic Release\" MP3 here."
       },
       {
         "section": "block",
         "highest": "martyr",
-        "title": "Your #1 block: The Martyr",
-        "text": "DRAFT for Martin to rewrite. You chose the Martyr's answer {score:martyr} times out of 7.\n\nYou carry everyone else's load and put your own goals last. You say yes out of guilt, end up exhausted, and quietly wish someone would take care of you for once. Underneath it is a belief that your worth comes from what you give.\n\nMARTIN: put the link to the Martyr MP3 here."
+        "title": "Your Core Block is: The Martyr",
+        "text": "\"I have to carry it all, or it will all fall apart.\"\n\nYou are the \"strong one.\" People rely on you, and you rarely say no. But beneath the helpfulness is resentment. Your subconscious believes your value comes from what you do for others.\n\nYour \"Guilt-Free Boundary\" self-hypnosis audio is designed to help you release the fear of saying \"no\" and reclaim your energy.\n\nMARTIN: put the link to the \"Guilt-Free Boundary\" MP3 here."
       },
       {
         "section": "block",
         "highest": "imposter",
-        "title": "Your #1 block: The Imposter",
-        "text": "DRAFT for Martin to rewrite. You chose the Imposter's answer {score:imposter} times out of 7.\n\nHowever much you achieve, part of you waits to be found out. New opportunities feel like a mistake, success feels like luck, and a slip feels like proof. Underneath it is a belief that you do not truly belong.\n\nMARTIN: put the link to the Imposter MP3 here."
+        "title": "Your Core Block is: The Imposter",
+        "text": "\"Sooner or later, they’re going to find me out.\"\n\nYou are successful on paper, but you struggle to internalise your wins. Your subconscious runs a visibility protection program, believing that if you are fully seen, you will be exposed.\n\nYour \"Deep Confidence Anchor\" self-hypnosis audio grounds you in the certainty that you belong in the room.\n\nMARTIN: put the link to the \"Deep Confidence Anchor\" MP3 here."
       }
     ]
+  },
+  "button_texts": {
+    "submit": "Get My Results",
+    "next": "Next",
+    "back": "Previous"
   }
 }

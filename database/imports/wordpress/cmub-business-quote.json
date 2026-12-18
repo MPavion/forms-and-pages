@@ -9,7 +9,6 @@
     "id": 11,
     "page": "https://cutmyutilitybills.com/"
   },
-  "submit_text": "Get My Quote ▶",
   "steps": [
     {
       "title": "What would you like to compare?",
@@ -194,5 +193,8 @@
         }
       ]
     }
-  ]
+  ],
+  "button_texts": {
+    "submit": "Get My Quote ▶"
+  }
 }

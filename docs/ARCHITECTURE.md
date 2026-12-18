@@ -114,7 +114,7 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.
 - `reports:catch-up` every 15 minutes — emails ready reports held overnight, sends due follow-up emails, then writes reports paused by the monthly limit once there is room.
 - `forms:make-admin {email} {--name}` — makes or resets an admin.
-- `forms:import-files {paths?*} {--dry-run}` — loads forms written as JSON files (default `database/imports/wordpress/*.json`: the copies of the Fluent Forms and Gravity Forms) as unpublished drafts under the website each names; skips addresses in use; warns about questions or rules `FormSchema::clean()` drops.
+- `forms:import-files {paths?*} {--dry-run} {--refresh}` — loads forms written as JSON files (default `database/imports/wordpress/*.json`: the copies of the Fluent Forms and Gravity Forms) as unpublished drafts under the website each names, with their `button_texts` (older files: `submit_text`); skips addresses in use; warns about questions or rules `FormSchema::clean()` drops. `--refresh` updates a draft from its file only if it has the same `imported_from`, was never published and `updated_at` is within 5 seconds of `created_at` (a refresh resets `created_at` so it can be refreshed again).
 - `forms:import-leads --database= --files= --slug=* --site= --webhook=` — copies forms and entries from Martin's Leads, read-only. Keeps tokens, sets `external_ref` to `lead:{id}`, marks webhooks as already sent, copies documents. Safe to run twice.
 
 ## Gotchas

@@ -14,13 +14,15 @@ use Illuminate\Support\Str;
  * database/imports/wordpress) as unpublished drafts, so they can be checked in the builder before anyone sees them.
  * A file is {name, slug, website, category? (a key of Form::CATEGORIES), headline?, intro?, thank_you?, steps, scoring?, source: {plugin, id, page}}. Each file is a
  * whole form of its own, not a template (Martin, 2026-12-18: templates are made from finished forms later).
- * Forms whose address is already taken are left alone, so it is safe to run again.
+ * Forms whose address is already taken are left alone, so it is safe to run again. With --refresh, a form that was
+ * loaded from the same file and has not been edited or published since is brought up to date with the file.
  */
 class ImportFormFiles extends Command
 {
     protected $signature = 'forms:import-files
         {paths?* : JSON files to load (default: every file in database/imports/wordpress)}
-        {--dry-run : Only report what would be made and what our format cannot hold}';
+        {--dry-run : Only report what would be made and what our format cannot hold}
+        {--refresh : Update drafts loaded earlier from these files, if nobody has edited or published them since}';
 
     protected $description = 'Load forms from JSON files as unpublished drafts';
 
@@ -40,7 +42,8 @@ class ImportFormFiles extends Command
                 continue;
             }
             $slug = Str::slug($data['slug']);
-            if (Form::where('slug', $slug)->exists()) {
+            $existing = Form::where('slug', $slug)->first();
+            if ($existing && ! ($this->option('refresh') && $this->untouched($existing, $data))) {
                 $this->line("{$slug}: already here, left alone.");
 
                 continue;
@@ -60,20 +63,51 @@ class ImportFormFiles extends Command
                 $this->warn("{$slug}: {$problem}");
             }
             if ($this->option('dry-run')) {
-                $this->info("{$slug}: would be made under {$site->name} with ".count($clean).' step(s).');
+                $this->info("{$slug}: would be ".($existing ? 'refreshed' : 'made')." under {$site->name} with ".count($clean).' step(s).');
+
+                continue;
+            }
+            $buttons = $this->buttons($data);
+            if ($existing) {
+                $existing->forceFill([
+                    'headline' => (string) ($data['headline'] ?? $data['name'] ?? $slug), 'intro' => $data['intro'] ?? null, 'thank_you' => $data['thank_you'] ?? null,
+                    'steps' => $clean, 'scoring' => $scoring, 'button_texts' => $buttons,
+                ])->save();
+                // Keep it looking untouched, so a later refresh can update it again.
+                $existing->forceFill(['created_at' => $existing->updated_at])->saveQuietly();
+                $this->info("{$slug}: refreshed from the file (".count($clean).' step(s)).');
 
                 continue;
             }
             Form::create(array_filter([
                 'workspace_id' => $workspace->id, 'site_id' => $site->id, 'name' => Str::limit((string) ($data['name'] ?? $slug), 120, ''), 'slug' => $slug,
                 'headline' => (string) ($data['headline'] ?? $data['name'] ?? $slug), 'intro' => $data['intro'] ?? null, 'thank_you' => $data['thank_you'] ?? null, 'steps' => $clean, 'scoring' => $scoring,
-                'imported_from' => $this->source($data),
+                'imported_from' => $this->source($data), 'button_texts' => $buttons,
                 'category' => isset(Form::CATEGORIES[$data['category'] ?? '']) ? $data['category'] : null,
             ], fn ($v) => $v !== null));
             $this->info("{$slug}: made as a draft under {$site->name} (".count($clean).' step(s)). Check it in the builder, then publish.');
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** Loaded from this same file, never published, and not changed since it was loaded. */
+    private function untouched(Form $form, array $data): bool
+    {
+        return $form->imported_from !== null && $form->imported_from === $this->source($data) && ! $form->published_version_id
+            && $form->updated_at && $form->created_at && $form->updated_at->diffInSeconds($form->created_at, true) < 5;
+    }
+
+    /** The wording of the Submit, Next and Back buttons (older files have submit_text only). */
+    private function buttons(array $data): ?array
+    {
+        $b = is_array($data['button_texts'] ?? null) ? $data['button_texts'] : [];
+        if (! isset($b['submit']) && filled($data['submit_text'] ?? null)) {
+            $b['submit'] = $data['submit_text'];
+        }
+        $b = array_filter(array_intersect_key($b, array_flip(['submit', 'next', 'back'])), fn ($v) => is_string($v) && trim($v) !== '');
+
+        return $b ?: null;
     }
 
     /** The website by name, or by one of its domains. */
