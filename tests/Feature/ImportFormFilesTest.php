@@ -8,6 +8,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Forms\FormSchema;
+use App\Services\Forms\FormScoring;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -132,5 +133,66 @@ class ImportFormFilesTest extends TestCase
 
         Livewire::test(ListForms::class)->filterTable('category', ['self_assessment'])
             ->assertCanSeeTableRecords([$quiz])->assertCanNotSeeTableRecords([$contact, $quote]);
+    }
+
+    public function test_button_wording_comes_from_the_file(): void
+    {
+        $new = $this->file(['name' => 'A', 'slug' => 'a', 'website' => 'martinpavion.com', 'button_texts' => ['submit' => 'Get My Results', 'next' => 'Next →', 'colour' => 'red'],
+            'steps' => [['title' => 'A', 'fields' => [['key' => 'email', 'type' => 'email', 'label' => 'Email']]]]]);
+        $old = $this->file(['name' => 'B', 'slug' => 'b', 'website' => 'martinpavion.com', 'submit_text' => 'Subscribe',
+            'steps' => [['title' => 'B', 'fields' => [['key' => 'email', 'type' => 'email', 'label' => 'Email']]]]]);
+
+        $this->artisan('forms:import-files', ['paths' => [$new, $old]])->assertSuccessful();
+
+        $this->assertSame(['submit' => 'Get My Results', 'next' => 'Next →'], Form::where('slug', 'a')->first()->button_texts);
+        $this->assertSame(['submit' => 'Subscribe'], Form::where('slug', 'b')->first()->button_texts);
+    }
+
+    public function test_refresh_updates_untouched_drafts_only(): void
+    {
+        $file = fn (string $label) => $this->file(['name' => 'Survey', 'slug' => 'survey', 'website' => 'martinpavion.com', 'source' => ['plugin' => 'Fluent Forms', 'id' => 35],
+            'steps' => [['title' => 'A', 'fields' => [['key' => 'email', 'type' => 'email', 'label' => $label]]]]]);
+        $this->artisan('forms:import-files', ['paths' => [$file('Old')]])->assertSuccessful();
+
+        $this->artisan('forms:import-files', ['paths' => [$file('New')], '--refresh' => true])->expectsOutputToContain('refreshed')->assertSuccessful();
+        $this->assertSame('New', Form::first()->steps[0]['fields'][0]['label']);
+
+        // A second refresh still works: the form still counts as untouched.
+        $this->artisan('forms:import-files', ['paths' => [$file('Newer')], '--refresh' => true])->expectsOutputToContain('refreshed')->assertSuccessful();
+        $this->assertSame('Newer', Form::first()->steps[0]['fields'][0]['label']);
+
+        // Once Martin edits it, the file no longer wins.
+        $this->travel(1)->minutes();
+        Form::first()->update(['name' => 'Edited by Martin']);
+        $this->artisan('forms:import-files', ['paths' => [$file('Newest')], '--refresh' => true])->expectsOutputToContain('already here')->assertSuccessful();
+        $this->assertSame('Newer', Form::first()->steps[0]['fields'][0]['label']);
+        $this->assertSame('Edited by Martin', Form::first()->name);
+    }
+
+    public function test_the_survey_and_stress_quiz_copies_work(): void
+    {
+        $this->artisan('forms:import-files')->assertSuccessful();
+
+        $survey = Form::where('slug', 'grounded-happiness-survey')->firstOrFail();
+        $fields = collect($survey->steps)->flatMap(fn ($s) => $s['fields'])->keyBy('key');
+        $this->assertSame('hidden', $fields['src']['type']);
+        $this->assertSame(['field' => 'other_idea', 'contains' => 'yes'], $fields['other_idea_details']['visible_if']);
+        $this->assertSame('rating', $fields['perma_p']['type']);
+        $this->assertSame('https://groundedhappiness.org.uk/thank-you/', $survey->redirect_url);
+
+        $stress = Form::where('slug', 'stress-illness-assessment')->firstOrFail();
+        $this->assertSame('self_assessment', $stress->category);
+        $points = collect($stress->steps)->flatMap(fn ($s) => $s['fields'])->flatMap(fn ($f) => $f['options'] ?? [])->sum(fn ($o) => $o['score'] ?? 0);
+        $this->assertSame(1429, $points);
+        $fields = collect($stress->steps)->flatMap(fn ($s) => $s['fields'])->all();
+        $risk = fn (array $answers) => collect(FormScoring::results(FormScoring::clean($stress->scoring), $fields, $answers)['results'] ?? [])->pluck('title')->all();
+        $this->assertSame(['Your Result: High Stress Risk'], $risk(['srss_personal_loss' => ['death_of_spouse', 'divorce', 'death_of_family_member', 'death_of_friend'], 'srss_work' => ['dismissed_from_work']]));
+        $this->assertSame(['Your Result: Moderate Stress Risk'], $risk(['srss_personal_loss' => ['death_of_spouse', 'divorce']]));
+        $this->assertSame(['Your Result: Minor Stress Risk'], $risk(['srss_transitions' => ['vacation']]));
+
+        $intake = collect(Form::where('slug', 'guided-hypnosis-intake')->first()->steps)->flatMap(fn ($s) => $s['fields'])->keyBy('key');
+        $this->assertSame('country', $intake['address_country']['type']);
+        $this->assertCount(107, $intake['dropdown_2']['options']);
+        $this->assertSame('url', $intake['service_id']['value_from']);
     }
 }

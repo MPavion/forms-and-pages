@@ -988,7 +988,8 @@
           "type": "text",
           "label": "First Name",
           "required": true,
-          "prefill": "first_name"
+          "prefill": "first_name",
+          "placeholder": "Enter Your First Name"
         },
         {
           "key": "email",
@@ -996,7 +997,8 @@
           "label": "Email",
           "required": true,
           "prefill": "email",
-          "help": "Your results are shown straight away and emailed to you with a private link."
+          "help": "Your results are shown straight away and emailed to you with a private link.",
+          "placeholder": "Email Address"
         },
         {
           "key": "age_range",
@@ -1226,5 +1228,10 @@
         "text": "This reflection is adapted from the DIVA 2.0 (Diagnostic Interview for ADHD in Adults; Kooij & Francken, DIVA Foundation, 2010) for self-reflection only. It is not a diagnostic instrument and does not replace professional assessment. If you’re in crisis, please contact your GP, the Samaritans (116 123 in the UK), or your local emergency service."
       }
     ]
+  },
+  "button_texts": {
+    "submit": "Get my reflection →",
+    "next": "Next",
+    "back": "Previous"
   }
 }

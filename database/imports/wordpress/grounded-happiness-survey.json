@@ -1,0 +1,662 @@
+{
+  "name": "Grounded Happiness community survey",
+  "slug": "grounded-happiness-survey",
+  "website": "martinpavion.com",
+  "category": "other",
+  "headline": "Grounded Happiness — Community Survey",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 35,
+    "page": "https://martinpavion.com/ (no public page found; thank-you page groundedhappiness.org.uk/thank-you/)"
+  },
+  "thank_you": "Thank you! Your answers will shape what Grounded Happiness runs, when and where.",
+  "button_texts": {
+    "submit": "Submit",
+    "next": "Next →",
+    "back": "Back"
+  },
+  "steps": [
+    {
+      "title": "About you",
+      "fields": [
+        {
+          "key": "intro",
+          "type": "info",
+          "label": "**Let's make Liverpool a happier city.**\n\nMost of us are doing okay — but okay isn't the same as thriving.\n\nGrounded Happiness is a new community interest company in Liverpool, running practical, low-cost sessions based on the science of happiness (positive psychology) for people who want more from life.\n\nThis survey is **anonymous**, takes about **4 minutes**, and will shape what we run, when and where. Thank you!"
+        },
+        {
+          "key": "postcode",
+          "type": "text",
+          "label": "What is the first part of your postcode?",
+          "help": "Just the first part, e.g. L1, L18 or L25.",
+          "placeholder": "e.g. L1"
+        },
+        {
+          "key": "age",
+          "type": "radio",
+          "label": "Your age",
+          "options": [
+            {
+              "value": "18–24",
+              "label": "18–24"
+            },
+            {
+              "value": "25–34",
+              "label": "25–34"
+            },
+            {
+              "value": "35–44",
+              "label": "35–44"
+            },
+            {
+              "value": "45–54",
+              "label": "45–54"
+            },
+            {
+              "value": "55–64",
+              "label": "55–64"
+            },
+            {
+              "value": "65+",
+              "label": "65+"
+            },
+            {
+              "value": "Prefer not to say",
+              "label": "Prefer not to say"
+            }
+          ]
+        },
+        {
+          "key": "gender",
+          "type": "radio",
+          "label": "Your gender (optional)",
+          "options": [
+            {
+              "value": "Woman",
+              "label": "Woman"
+            },
+            {
+              "value": "Man",
+              "label": "Man"
+            },
+            {
+              "value": "Non-binary",
+              "label": "Non-binary"
+            },
+            {
+              "value": "Prefer not to say",
+              "label": "Prefer not to say"
+            }
+          ]
+        },
+        {
+          "key": "self_description",
+          "type": "radio",
+          "label": "Which best describes you right now?",
+          "options": [
+            {
+              "value": "Thriving",
+              "label": "Thriving"
+            },
+            {
+              "value": "Doing okay, but something's missing",
+              "label": "Doing okay, but something's missing"
+            },
+            {
+              "value": "Finding things hard at the moment",
+              "label": "Finding things hard at the moment"
+            },
+            {
+              "value": "Prefer not to say",
+              "label": "Prefer not to say"
+            }
+          ]
+        },
+        {
+          "key": "src",
+          "type": "hidden",
+          "label": "Where the link came from",
+          "value_from": "url",
+          "param": "src"
+        }
+      ]
+    },
+    {
+      "title": "A quick wellbeing check",
+      "fields": [
+        {
+          "key": "wellbeing_intro",
+          "type": "info",
+          "label": "How true is each statement for you **at the moment**? There are no right or wrong answers.\n\n1 = Not at all true for me · 3 = Somewhat true · 5 = Completely true for me"
+        },
+        {
+          "key": "perma_p",
+          "type": "rating",
+          "label": "I often feel positive and cheerful",
+          "min": 1,
+          "max": 5,
+          "min_label": "Not at all true",
+          "max_label": "Completely true"
+        },
+        {
+          "key": "perma_e",
+          "type": "rating",
+          "label": "I regularly get absorbed in things I enjoy",
+          "min": 1,
+          "max": 5,
+          "min_label": "Not at all true",
+          "max_label": "Completely true"
+        },
+        {
+          "key": "perma_r",
+          "type": "rating",
+          "label": "I have people I feel close to and supported by",
+          "min": 1,
+          "max": 5,
+          "min_label": "Not at all true",
+          "max_label": "Completely true"
+        },
+        {
+          "key": "perma_m",
+          "type": "rating",
+          "label": "My life feels meaningful",
+          "min": 1,
+          "max": 5,
+          "min_label": "Not at all true",
+          "max_label": "Completely true"
+        },
+        {
+          "key": "perma_a",
+          "type": "rating",
+          "label": "I'm making progress on things that matter to me",
+          "min": 1,
+          "max": 5,
+          "min_label": "Not at all true",
+          "max_label": "Completely true"
+        }
+      ]
+    },
+    {
+      "title": "What would help",
+      "fields": [
+        {
+          "key": "difference",
+          "type": "rating",
+          "label": "How much difference would practical, low-cost sessions to help you flourish make to your life?",
+          "help": "1 = no difference, 5 = a big difference",
+          "min": 1,
+          "max": 5,
+          "min_label": "No difference",
+          "max_label": "A big difference"
+        },
+        {
+          "key": "difference_words",
+          "type": "textarea",
+          "label": "In your own words, what difference could it make?"
+        }
+      ]
+    },
+    {
+      "title": "How interested are you in…?",
+      "fields": [
+        {
+          "key": "interest_help",
+          "type": "info",
+          "label": "Tap one option for each."
+        },
+        {
+          "key": "act_social",
+          "type": "radio",
+          "label": "Social events designed to help you connect with like-minded people",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_coaching",
+          "type": "radio",
+          "label": "Personal coaching circles",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_course",
+          "type": "radio",
+          "label": "A 6-week course teaching the science of happiness",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_film",
+          "type": "radio",
+          "label": "Film nights with workshops based around happiness",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_art",
+          "type": "radio",
+          "label": "Creative workshops (art & craft, music, dance, writing, drama)",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_outdoor",
+          "type": "radio",
+          "label": "Outdoor adventures including foraging and exploring",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_relationships",
+          "type": "radio",
+          "label": "Communication & confidence workshops (public speaking, relationships, communication skills)",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_projects",
+          "type": "radio",
+          "label": "Group community projects (e.g. renovations, decorating, repairs, sustainability)",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_talks",
+          "type": "radio",
+          "label": "Educational talks from guest speakers",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_openmic",
+          "type": "radio",
+          "label": "Spoken word, open mic & performance nights",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "act_holistic",
+          "type": "radio",
+          "label": "Holistic wellness activities (sound baths, yoga, meditation etc.)",
+          "options": [
+            {
+              "value": "Not for me",
+              "label": "Not for me"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "Yes please",
+              "label": "Yes please"
+            }
+          ]
+        },
+        {
+          "key": "other_idea",
+          "type": "checkbox",
+          "label": "Anything missing?",
+          "options": [
+            {
+              "value": "yes",
+              "label": "I've got another idea"
+            }
+          ]
+        },
+        {
+          "key": "other_idea_details",
+          "type": "textarea",
+          "label": "What would you love us to run?",
+          "visible_if": {
+            "field": "other_idea",
+            "contains": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Making it easier to join",
+      "fields": [
+        {
+          "key": "easier_to_join",
+          "type": "checkbox",
+          "label": "What would make it easier for you to join?",
+          "options": [
+            {
+              "value": "A low or pay-what-you-can price",
+              "label": "A low or pay-what-you-can price"
+            },
+            {
+              "value": "Evening or weekend times",
+              "label": "Evening or weekend times"
+            },
+            {
+              "value": "Coming with a friend or knowing someone there",
+              "label": "Coming with a friend or knowing someone there"
+            },
+            {
+              "value": "Knowing exactly what to expect",
+              "label": "Knowing exactly what to expect"
+            },
+            {
+              "value": "An easy-to-reach venue near public transport",
+              "label": "An easy-to-reach venue near public transport"
+            },
+            {
+              "value": "An online option",
+              "label": "An online option"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Making it work for you",
+      "fields": [
+        {
+          "key": "when",
+          "type": "checkbox",
+          "label": "When would suit you?",
+          "options": [
+            {
+              "value": "Weekday daytime",
+              "label": "Weekday daytime"
+            },
+            {
+              "value": "Weekday evening",
+              "label": "Weekday evening"
+            },
+            {
+              "value": "Weekend",
+              "label": "Weekend"
+            }
+          ]
+        },
+        {
+          "key": "caring",
+          "type": "checkbox",
+          "label": "Do you have caring responsibilities that affect when you can get out?",
+          "options": [
+            {
+              "value": "Children under 5",
+              "label": "Children under 5"
+            },
+            {
+              "value": "School-age children",
+              "label": "School-age children"
+            },
+            {
+              "value": "Caring for an adult (e.g. a parent or partner)",
+              "label": "Caring for an adult (e.g. a parent or partner)"
+            },
+            {
+              "value": "None of these",
+              "label": "None of these"
+            },
+            {
+              "value": "Prefer not to say",
+              "label": "Prefer not to say"
+            }
+          ],
+          "help": "Optional. Tick any that apply."
+        },
+        {
+          "key": "where",
+          "type": "checkbox",
+          "label": "Where would suit you?",
+          "options": [
+            {
+              "value": "Liverpool city centre",
+              "label": "Liverpool city centre"
+            },
+            {
+              "value": "Elsewhere in Liverpool",
+              "label": "Elsewhere in Liverpool"
+            },
+            {
+              "value": "Online",
+              "label": "Online"
+            }
+          ]
+        },
+        {
+          "key": "price",
+          "type": "radio",
+          "label": "What would you usually be happy to pay for an event like this?",
+          "options": [
+            {
+              "value": "Only if it were free",
+              "label": "Only if it were free"
+            },
+            {
+              "value": "Up to £5",
+              "label": "Up to £5"
+            },
+            {
+              "value": "£5–£12",
+              "label": "£5–£12"
+            },
+            {
+              "value": "£12–£20",
+              "label": "£12–£20"
+            },
+            {
+              "value": "More than £20",
+              "label": "More than £20"
+            }
+          ]
+        },
+        {
+          "key": "frequency",
+          "type": "radio",
+          "label": "How often do you think you'd come along?",
+          "options": [
+            {
+              "value": "Weekly",
+              "label": "Weekly"
+            },
+            {
+              "value": "Fortnightly",
+              "label": "Fortnightly"
+            },
+            {
+              "value": "Monthly",
+              "label": "Monthly"
+            },
+            {
+              "value": "A few times a year",
+              "label": "A few times a year"
+            },
+            {
+              "value": "Not sure yet",
+              "label": "Not sure yet"
+            }
+          ]
+        },
+        {
+          "key": "supporter",
+          "type": "radio",
+          "label": "Would you consider a supporter membership (about £15/month) with members' events, discounts and perks?",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "Maybe",
+              "label": "Maybe"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Last bit",
+      "fields": [
+        {
+          "key": "anything_else",
+          "type": "textarea",
+          "label": "Anything else you'd like us to offer or know?"
+        },
+        {
+          "key": "heard",
+          "type": "dropdown",
+          "label": "How did you hear about this survey?",
+          "placeholder": "--- Please choose ---",
+          "options": [
+            {
+              "value": "Toastmasters",
+              "label": "Toastmasters"
+            },
+            {
+              "value": "Counselling course group",
+              "label": "Counselling course group"
+            },
+            {
+              "value": "Facebook group",
+              "label": "Facebook group"
+            },
+            {
+              "value": "WhatsApp or a friend",
+              "label": "WhatsApp or a friend"
+            },
+            {
+              "value": "Poster or QR code",
+              "label": "Poster or QR code"
+            },
+            {
+              "value": "Other",
+              "label": "Other"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "redirect_url": "https://groundedhappiness.org.uk/thank-you/"
+}

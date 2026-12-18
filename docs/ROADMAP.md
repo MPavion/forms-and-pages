@@ -13,6 +13,7 @@
 - **Update 7:** questions side by side (full, half or third width), admin in the brain's look, "Hand-drawn sketch" as an optional form style, website branding read from the brain. Then: new forms blank or copied, Duplicate, separate layouts for desktop, tablet and phone, and a fuller preview.
 - **Update 6:** one form on several websites, each in its own look, embedded or on its own page; entries remember the website used and filter by it.
 - **Update 8:** the live Fluent Forms and Gravity Forms copied in as draft forms (`forms:import-files`), with a gap list (see the handoff of 2026-12-18).
+- **Update 14:** all 17 Fluent Forms checked from the WordPress admin; the Grounded Happiness survey and the stress quiz copied in; the copies use placeholders, button wording, hidden values and long lists; `--refresh` for untouched drafts.
 
 ## Next
 
@@ -40,8 +41,8 @@
 
 - After Update 11 is live: make a key under Settings > "New key for the brain" and paste it into the brain's Connections > Forms and Pages.
 
-- Say yes to running `php artisan forms:import-files` on the server to load the nine copied forms as drafts, then check each in the builder.
-- For a full check of the old forms' emails, thank-you pages and connections: export the forms from Fluent Forms (Tools > Export) and Gravity Forms (Import/Export > Export Forms).
+- Say yes to running `php artisan forms:import-files --refresh` on the server, which adds the survey and stress quiz and updates the untouched copies. Then check each in the builder.
+- Decide what replaces the old forms' links to Mautic, the Google Sheet, Pabbly and n8n (gap list items 15 to 17 in the WordPress import handoff).
 
 - Under Sites, link each website to its brand item in the brain (martinpavion.com: #99). spiritualjourneywork.com has no brand kit in the brain yet.
 - Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details), and give each website its logo, colour and font under Sites > Look.

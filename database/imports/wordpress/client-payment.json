@@ -9,7 +9,6 @@
     "id": 36,
     "page": "https://martinpavion.com/payment/"
   },
-  "submit_text": "Pay Now",
   "steps": [
     {
       "title": "Client payment",
@@ -20,7 +19,8 @@
           "label": "First Name",
           "required": true,
           "prefill": "first_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Enter Your First Name"
         },
         {
           "key": "last_name",
@@ -28,18 +28,21 @@
           "label": "Last Name",
           "required": true,
           "prefill": "last_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Enter Your Last Name"
         },
         {
           "key": "email",
           "type": "email",
           "label": "Email",
-          "required": true
+          "required": true,
+          "placeholder": "Email Address"
         },
         {
           "key": "description",
           "type": "textarea",
-          "label": "Invoice Number / Note"
+          "label": "Invoice Number / Note",
+          "placeholder": "e.g. 313"
         },
         {
           "key": "custom_payment_amount",
@@ -50,5 +53,8 @@
       ]
     }
   ],
-  "note": "Payment forms stay on WordPress (WP Simple Pay), decision of 2026-12-11. Imported only to test the layout; the payment part cannot be copied."
+  "note": "Payment forms stay on WordPress (WP Simple Pay), decision of 2026-12-11. Imported only to test the layout; the payment part cannot be copied.",
+  "button_texts": {
+    "submit": "Pay Now"
+  }
 }

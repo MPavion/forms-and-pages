@@ -1,0 +1,442 @@
+{
+  "name": "Stress-related illness self-assessment",
+  "slug": "stress-illness-assessment",
+  "website": "martinpavion.com",
+  "category": "self_assessment",
+  "headline": "Are You Likely to Experience a Stress-Related Illness?",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 32,
+    "page": "not on a public page"
+  },
+  "thank_you": "Thank you for completing the assessment. Please check your email for your results and personalised guidance.",
+  "button_texts": {
+    "next": "Next →",
+    "back": "← Previous"
+  },
+  "scoring": {
+    "show_score": false,
+    "email": true,
+    "results": [
+      {
+        "section": "risk",
+        "min": 300,
+        "title": "Your Result: High Stress Risk",
+        "text": "Score range: 300+ points\n\nYour results suggest you are at a high risk of experiencing a stress-related illness. This score places you in a range where the research shows a significantly elevated likelihood of physical or emotional health impact in the near term.\n\nI want you to know — this isn’t a verdict. It’s important information. People at this level often don’t recognise just how much they’ve been carrying, and taking stock is an important first step.\n\nPlease check your email — I’ve sent a detailed explanation of your results along with a warm invitation to connect if you feel it would help to talk things through.",
+        "total": "total"
+      },
+      {
+        "section": "risk",
+        "min": 150,
+        "max": 299,
+        "title": "Your Result: Moderate Stress Risk",
+        "text": "Score range: 150–299 points\n\nYour results suggest you are at a moderate risk of experiencing a stress-related illness. This score reflects a significant accumulation of life change over the past year — the kind that can quietly wear on a person’s physical and emotional reserves, even when you’re coping on the outside.\n\nThis isn’t cause for alarm, but it is worth taking seriously. The body and mind respond to accumulated stress in ways we don’t always recognise until later.\n\nPlease check your email — I’ve sent you your full results with some practical thoughts about what this score means for you.",
+        "total": "total"
+      },
+      {
+        "section": "risk",
+        "max": 149,
+        "title": "Your Result: Minor Stress Risk",
+        "text": "Score range: 0–149 points\n\nYour results suggest you are currently at a low risk of suffering a stress-related illness. That’s genuinely good news — it means the balance of life events you’ve experienced in the past year has remained within a manageable range.\n\nThat said, no score tells the full story of how you’re feeling. Life can be quietly demanding in ways that don’t always show up in a checklist.\n\nPlease check your email — I’ve sent you a fuller explanation of your results along with some thoughts that may be useful to you.",
+        "total": "total"
+      }
+    ],
+    "totals": [
+      {
+        "key": "total",
+        "label": "Life-change points"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "title": "Before you start",
+      "fields": [
+        {
+          "key": "intro",
+          "type": "info",
+          "label": "**Are You Carrying More Stress Than You Realise?**\n\nThe Holmes-Rahe Stress Scale is a clinically validated research tool that measures how recent life events may be increasing your risk of stress-related illness. This takes under 2 minutes.\n\nYou will be shown a series of common life events — tick any that you have personally experienced in the **past 12 months**. There are no right or wrong answers.\n\nYour personalised results will be sent to your inbox."
+        }
+      ]
+    },
+    {
+      "title": "Section 1 of 7 — Personal Loss & Grief",
+      "fields": [
+        {
+          "key": "srss_personal_loss",
+          "type": "checkbox",
+          "label": "Personal Loss & Grief",
+          "help": "Tick any events involving the loss of someone close to you. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "death_of_spouse",
+              "label": "Death of a spouse or partner",
+              "score": 100
+            },
+            {
+              "value": "death_of_family_member",
+              "label": "Death of a close family member",
+              "score": 63
+            },
+            {
+              "value": "death_of_friend",
+              "label": "Death of a close friend",
+              "score": 37
+            },
+            {
+              "value": "divorce",
+              "label": "Divorce",
+              "score": 73
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Section 2 of 7 — Relationship Changes",
+      "fields": [
+        {
+          "key": "srss_relationship",
+          "type": "checkbox",
+          "label": "Relationship Changes",
+          "help": "Tick any significant changes in your personal relationships. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "marital_separation",
+              "label": "Marital separation",
+              "score": 65
+            },
+            {
+              "value": "marital_reconciliation",
+              "label": "Marital reconciliation",
+              "score": 45
+            },
+            {
+              "value": "marriage",
+              "label": "Marriage",
+              "score": 50
+            },
+            {
+              "value": "new_family_member",
+              "label": "Gain a new family member",
+              "score": 39
+            },
+            {
+              "value": "trouble_with_in_laws",
+              "label": "Trouble with in-laws",
+              "score": 29
+            },
+            {
+              "value": "sexual_difficulties",
+              "label": "Sexual difficulties",
+              "score": 39
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Section 3 of 7 — Health & Well-Being",
+      "fields": [
+        {
+          "key": "srss_health",
+          "type": "checkbox",
+          "label": "Health & Well-Being",
+          "help": "Tick any health-related events affecting you or your family. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "personal_injury_illness",
+              "label": "Personal injury or illness",
+              "score": 53
+            },
+            {
+              "value": "family_health_change",
+              "label": "Change in health of a family member",
+              "score": 44
+            },
+            {
+              "value": "pregnancy",
+              "label": "Pregnancy",
+              "score": 40
+            },
+            {
+              "value": "sleeping_habits_change",
+              "label": "Change in sleeping habits",
+              "score": 16
+            },
+            {
+              "value": "eating_habits_change",
+              "label": "Change in eating habits",
+              "score": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Section 4 of 7 — Work & Career",
+      "fields": [
+        {
+          "key": "srss_work",
+          "type": "checkbox",
+          "label": "Work & Career",
+          "help": "Tick any significant changes in your work or career. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "dismissed_from_work",
+              "label": "Dismissal from work",
+              "score": 47
+            },
+            {
+              "value": "work_responsibilities_change",
+              "label": "Change in responsibilities at work",
+              "score": 29
+            },
+            {
+              "value": "working_hours_change",
+              "label": "Change in working hours or conditions",
+              "score": 20
+            },
+            {
+              "value": "line_of_work_change",
+              "label": "Change to a different line of work",
+              "score": 36
+            },
+            {
+              "value": "business_readjustment",
+              "label": "Business readjustment",
+              "score": 39
+            },
+            {
+              "value": "retirement_work",
+              "label": "Retirement",
+              "score": 45
+            },
+            {
+              "value": "trouble_with_boss",
+              "label": "Trouble with boss",
+              "score": 23
+            },
+            {
+              "value": "spouse_work_change_work",
+              "label": "Spouse stops or starts work",
+              "score": 26
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Section 5 of 7 — Financial Changes",
+      "fields": [
+        {
+          "key": "srss_financial",
+          "type": "checkbox",
+          "label": "Financial Changes",
+          "help": "Tick any significant changes in your financial situation. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "financial_state_change",
+              "label": "Change in financial state",
+              "score": 38
+            },
+            {
+              "value": "major_mortgage",
+              "label": "Taking on a major mortgage",
+              "score": 32
+            },
+            {
+              "value": "mortgage_foreclosure",
+              "label": "Foreclosure of mortgage or loan",
+              "score": 30
+            },
+            {
+              "value": "minor_mortgage",
+              "label": "Taking on a minor mortgage or loan",
+              "score": 17
+            },
+            {
+              "value": "outstanding_achievement",
+              "label": "Outstanding personal achievement",
+              "score": 28
+            },
+            {
+              "value": "retirement_financial",
+              "label": "Retirement (financial impact)",
+              "score": 45
+            },
+            {
+              "value": "spouse_work_change_financial",
+              "label": "Spouse stops or starts work (financial impact)",
+              "score": 26
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Section 6 of 7 — Family Dynamics",
+      "fields": [
+        {
+          "key": "srss_family",
+          "type": "checkbox",
+          "label": "Family Dynamics",
+          "help": "Tick any changes in your family or social life. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "child_leaving_home",
+              "label": "Child leaving home",
+              "score": 29
+            },
+            {
+              "value": "family_reunions_change",
+              "label": "Change in number of family reunions",
+              "score": 15
+            },
+            {
+              "value": "living_conditions_change",
+              "label": "Change in living conditions",
+              "score": 25
+            },
+            {
+              "value": "social_activities_change",
+              "label": "Change in social activities",
+              "score": 18
+            },
+            {
+              "value": "recreation_change",
+              "label": "Change in recreation",
+              "score": 19
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Section 7 of 7 — Life Transitions",
+      "fields": [
+        {
+          "key": "srss_transitions",
+          "type": "checkbox",
+          "label": "Life Transitions",
+          "help": "Tick any major life transitions or milestone events. Tick all that apply.",
+          "scored": true,
+          "options": [
+            {
+              "value": "education_begin_or_end",
+              "label": "Beginning or end of formal education",
+              "score": 26
+            },
+            {
+              "value": "education_change",
+              "label": "Change in educational institution",
+              "score": 20
+            },
+            {
+              "value": "vacation",
+              "label": "Vacation",
+              "score": 13
+            },
+            {
+              "value": "major_holiday",
+              "label": "Major holiday",
+              "score": 12
+            },
+            {
+              "value": "imprisonment",
+              "label": "Imprisonment",
+              "score": 63
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Almost There — About You",
+      "fields": [
+        {
+          "key": "about_help",
+          "type": "info",
+          "label": "These optional questions help us provide better context for your results."
+        },
+        {
+          "key": "srss_gender",
+          "type": "radio",
+          "label": "What is your gender?",
+          "options": [
+            {
+              "value": "Male",
+              "label": "Male"
+            },
+            {
+              "value": "Female",
+              "label": "Female"
+            },
+            {
+              "value": "Other",
+              "label": "Other / Prefer Not To Say"
+            }
+          ]
+        },
+        {
+          "key": "srss_age_group",
+          "type": "radio",
+          "label": "How old are you?",
+          "options": [
+            {
+              "value": "Under 18",
+              "label": "Under 18"
+            },
+            {
+              "value": "18-25",
+              "label": "18–25"
+            },
+            {
+              "value": "26-39",
+              "label": "26–39"
+            },
+            {
+              "value": "40-59",
+              "label": "40–59"
+            },
+            {
+              "value": "60+",
+              "label": "60+"
+            },
+            {
+              "value": "Prefer not to say",
+              "label": "Prefer not to say"
+            }
+          ]
+        },
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First name",
+          "prefill": "first_name",
+          "width": "half"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last name",
+          "prefill": "last_name",
+          "width": "half"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email Address",
+          "placeholder": "your@email.com",
+          "prefill": "email"
+        }
+      ]
+    }
+  ]
+}

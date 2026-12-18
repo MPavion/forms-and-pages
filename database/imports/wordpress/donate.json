@@ -9,7 +9,6 @@
     "id": 34,
     "page": "https://martinpavion.com/donate/"
   },
-  "submit_text": "Donate",
   "steps": [
     {
       "title": "Donation",
@@ -19,19 +18,22 @@
           "type": "text",
           "label": "First Name",
           "prefill": "first_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Enter Your First Name"
         },
         {
           "key": "last_name",
           "type": "text",
           "label": "Last Name",
           "prefill": "last_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Enter Your Last Name"
         },
         {
           "key": "email",
           "type": "email",
-          "label": "Email"
+          "label": "Email",
+          "placeholder": "Email Address"
         },
         {
           "key": "description",
@@ -47,5 +49,8 @@
       ]
     }
   ],
-  "note": "Payment forms stay on WordPress (WP Simple Pay), decision of 2026-12-11. Imported only to test the layout; the payment part cannot be copied."
+  "note": "Payment forms stay on WordPress (WP Simple Pay), decision of 2026-12-11. Imported only to test the layout; the payment part cannot be copied.",
+  "button_texts": {
+    "submit": "Donate"
+  }
 }

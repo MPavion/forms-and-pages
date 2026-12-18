@@ -9,7 +9,6 @@
     "id": 6,
     "page": "https://martinpavion.com/contact/"
   },
-  "submit_text": "Submit",
   "steps": [
     {
       "title": "Contact me",
@@ -20,7 +19,8 @@
           "label": "First",
           "required": true,
           "prefill": "first_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "First Name"
         },
         {
           "key": "last_name",
@@ -28,7 +28,8 @@
           "label": "Last",
           "required": true,
           "prefill": "last_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Last Name"
         },
         {
           "key": "select_6",
@@ -60,7 +61,8 @@
               "value": "General Enquiry",
               "label": "General Enquiry"
             }
-          ]
+          ],
+          "placeholder": "--- Select Choice ---"
         },
         {
           "key": "email_2",
@@ -96,5 +98,9 @@
         }
       ]
     }
-  ]
+  ],
+  "button_texts": {
+    "submit": "Submit"
+  },
+  "redirect_url": "https://martinpavion.com/contacted"
 }

@@ -9,7 +9,6 @@
     "id": 8,
     "page": "https://martinpavion.com/group-coaching/"
   },
-  "submit_text": "Keep Me Updated",
   "steps": [
     {
       "title": "Keep me updated",
@@ -20,7 +19,8 @@
           "label": "First Name",
           "required": true,
           "prefill": "first_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "First Name"
         },
         {
           "key": "last_name",
@@ -28,13 +28,15 @@
           "label": "Last Name",
           "required": true,
           "prefill": "last_name",
-          "width": "half"
+          "width": "half",
+          "placeholder": "Last Name"
         },
         {
           "key": "email",
           "type": "email",
           "label": "email",
-          "required": true
+          "required": true,
+          "placeholder": "Your Email Address"
         },
         {
           "key": "consent",
@@ -50,5 +52,8 @@
         }
       ]
     }
-  ]
+  ],
+  "button_texts": {
+    "submit": "Subscribe"
+  }
 }
