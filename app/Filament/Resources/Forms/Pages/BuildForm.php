@@ -71,6 +71,7 @@ class BuildForm extends Page
             'groups' => collect(FormBuilder::GROUPS)->map(fn ($keys) => array_values(array_filter($keys, fn ($k) => $types->has($k))))->all(),
             'choiceTypes' => FormSchema::CHOICE_TYPES,
             'prefill' => FormSchema::PREFILL,
+            'hiddenSources' => FormSchema::HIDDEN_SOURCES,
             'icons' => FormSchema::ICONS,
             'limits' => ['steps' => FormSchema::MAX_STEPS, 'fields' => FormSchema::MAX_FIELDS_PER_STEP, 'options' => FormSchema::MAX_OPTIONS],
             'scored' => (bool) $form->scoring,

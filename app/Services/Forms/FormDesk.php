@@ -10,6 +10,7 @@ use App\Models\FormEvent;
 use App\Models\Site;
 use App\Models\User;
 use App\Services\Reports\ReportDesk;
+use App\Support\Countries;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
@@ -361,7 +362,7 @@ class FormDesk
         $errors = [];
         $haveFiles = $entry->files()->whereNull('deleted_at')->pluck('field');
         foreach ($entry->fields() as $f) {
-            if (! FormSchema::visible($f, $answers) || FormSchema::isDisplay($f)) {
+            if (! FormSchema::visible($f, $answers) || FormSchema::isDisplay($f) || $f['type'] === 'hidden') {
                 continue;
             }
             $v = $answers[$f['key']] ?? null;
@@ -386,6 +387,7 @@ class FormDesk
                 'uk_postcode' => ($pc = FormSchema::normalisePostcode((string) $v)) && self::postcodeIsReal($pc) ? null : 'Please enter a valid UK postcode (e.g. M1 1AA).',
                 'phone' => FormSchema::normalisePhone((string) $v) ? null : 'Please enter a phone number, with the country code if outside the UK.',
                 'dropdown', 'radio' => in_array((string) $v, array_column($f['options'], 'value'), true) ? null : 'Please choose one of the options.',
+                'country' => Countries::valid((string) $v) ? null : 'Please choose a country from the list.',
                 'slider', 'rating' => is_numeric($v) && $v >= $f['min'] && $v <= $f['max'] ? null : "Please choose a number from {$f['min']} to {$f['max']}.",
                 'grid' => ! empty($f['required']) && count((array) $v) < count($f['rows']) ? 'Please answer every row.' : null,
                 'signature' => FormSchema::validSignature($v) ? null : 'Please sign again.',
@@ -405,7 +407,7 @@ class FormDesk
         $clean = [];
         foreach ($answers as $k => $v) {
             $f = $fields[$k] ?? null;
-            if (! $f && $k !== 'company_number') {
+            if ((! $f && $k !== 'company_number') || ($f['type'] ?? null) === 'hidden') { // hidden values come from the entry, never the browser
                 continue;
             }
             $clean[$k] = match ($f['type'] ?? null) {
@@ -416,6 +418,11 @@ class FormDesk
                 default => is_array($v) ? array_slice(array_map(fn ($x) => mb_substr((string) $x, 0, 200), array_filter($v, 'is_scalar')), 0, FormSchema::MAX_OPTIONS)
                     : (is_scalar($v) ? mb_substr((string) $v, 0, 5000) : null),
             };
+        }
+        foreach ($fields->where('type', 'hidden') as $key => $f) {
+            if (filled($entry->prefill[$key] ?? null)) {
+                $clean[$key] = (string) $entry->prefill[$key];
+            }
         }
 
         return $clean;

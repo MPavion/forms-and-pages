@@ -8,4 +8,9 @@ Martin's notes on the builder screenshot: the left menu was too wide; tick boxes
 - `FormSchema`: types `heading`, `divider`, `image`; `DISPLAY_TYPES`, `isDisplay()`; image `src` kept only when https. FormDesk, EntryExport, FormWebhook, EntryResource and ReportDesk skip display items.
 - Tests: `LayoutItemsTest` (4). 97 pass.
 
-Next: hidden and live-data fields (date, page address, source, link parameters such as service_id), then the rest of the gap list.
+## Then: hidden values, Country, Address
+- `hidden` fields (see ARCHITECTURE). For the WordPress intake copy: `{"key":"service_id","type":"hidden","label":"Service","value_from":"url","param":"service_id"}`. Put hidden fields before the questions whose rules use them.
+- `country`, `address`; `AddressLookup`; route `forms.address` (throttle 60/min); `App\Support\Countries`.
+- Tests: `HiddenCountryAddressTest` (6). 103 pass.
+
+Next: the rest of the gap list (placeholder text, button wording, compact look, rich text, long drop-downs) and the point-and-click rule editor.

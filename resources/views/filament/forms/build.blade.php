@@ -117,7 +117,7 @@
                     </div>
 
                     <div x-show="ptab === 'basics' || (ptab === 'options' && !hasOptions(f()) && !isScale(f()))" class="fb-pane">
-                        <label class="fb-l" x-text="{ info: 'Text to show', heading: 'Headline', divider: 'Name (only you see this)', image: 'Describe the picture (read out to people who cannot see it)' }[f().type] || 'Question'"></label>
+                        <label class="fb-l" x-text="{ info: 'Text to show', heading: 'Headline', divider: 'Name (only you see this)', image: 'Describe the picture (read out to people who cannot see it)', hidden: 'Name (only you see this, in entries and exports)' }[f().type] || 'Question'"></label>
                         <textarea rows="3" x-ref="label" x-model="f().label" @input="labelChanged(f())" maxlength="300"></textarea>
                         <template x-if="f().type === 'image'">
                             <div>
@@ -125,15 +125,35 @@
                                 <input type="url" x-model.lazy="f().src" placeholder="https://…" maxlength="1000">
                             </div>
                         </template>
-                        <template x-if="f().type !== 'divider'">
+                        <template x-if="f().type === 'hidden'">
+                            <div>
+                                <label class="fb-l">Value comes from</label>
+                                <select :value="f().value_from || 'url'" @change="f().value_from = $event.target.value">
+                                    <template x-for="(label, k) in cfg.hiddenSources" :key="k"><option :value="k" x-text="label" :selected="k === (f().value_from || 'url')"></option></template>
+                                </select>
+                                <template x-if="(f().value_from || 'url') === 'url'">
+                                    <div>
+                                        <label class="fb-l">Name in the link</label>
+                                        <input type="text" x-model="f().param" :placeholder="f().key" maxlength="40">
+                                        <p class="fb-muted fb-small-note">For a link ending <code x-text="'?' + (f().param || f().key) + '=11'"></code> this field holds 11. Works on embedded forms too.</p>
+                                    </div>
+                                </template>
+                                <template x-if="f().value_from === 'fixed'">
+                                    <div><label class="fb-l">Value</label><input type="text" x-model="f().value" maxlength="250"></div>
+                                </template>
+                                <p class="fb-muted fb-small-note">Never shown to the person. It is saved with the entry, and show-only-if rules on later questions can use it.</p>
+                            </div>
+                        </template>
+                        <template x-if="f().type !== 'divider' && f().type !== 'hidden'">
                             <div>
                                 <label class="fb-l" x-text="{ heading: 'Line under the headline', image: 'Caption' }[f().type] ? ({ heading: 'Line under the headline', image: 'Caption' }[f().type]) : 'Help text'"></label>
                                 <textarea rows="2" x-model="f().help" maxlength="500"></textarea>
                             </div>
                         </template>
-                        <template x-if="!isDisplay(f())">
+                        <template x-if="!isDisplay(f()) && f().type !== 'hidden'">
                             <label class="fb-check"><input type="checkbox" :checked="!!f().required" @change="f().required = $event.target.checked || undefined"> Required</label>
                         </template>
+                        <div x-show="f().type !== 'hidden'">
                         <label class="fb-l">Width on <span x-text="layout"></span> <span class="fb-muted">(switch Desktop, Tablet or Phone at the top)</span></label>
                         <template x-if="layout === 'desktop' || f().width">
                             <div>
@@ -148,6 +168,7 @@
                             </div>
                         </template>
                         <p class="fb-muted fb-small-note" x-show="layout !== 'desktop' && !f().width">Full width, because it is full width on desktop. Make it half or a third on desktop to place it beside other questions.</p>
+                        </div>
                         <template x-if="family(f().type).length > 1">
                             <div>
                                 <label class="fb-l">Question type</label>

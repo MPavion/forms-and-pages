@@ -233,3 +233,5 @@
 .fb-link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
 .fb-sheet.is-tablet { max-width: 820px; margin-left: auto; margin-right: auto; }
 .fb-sheet.is-phone { max-width: 390px; margin-left: auto; margin-right: auto; }
+.fb-hidden { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; border: 1px dashed var(--line-2); border-radius: 8px; padding: 8px 10px; }
+.fb-hidden svg { width: 16px; height: 16px; }

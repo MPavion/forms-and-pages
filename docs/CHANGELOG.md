@@ -53,4 +53,7 @@ Each question has a width: full, half or a third (builder: Basics > Width). Ques
 - Fields are now an icon bar across the top of the builder (grouped, a label on hover, drag or click), which stays in view while scrolling. The builder has two columns: the form and its settings.
 - New layout items: Headline (`heading`), Separator (`divider`), Image (`image`, https `src` only, label is the alt text, help is the caption) and Page break (splits the step at that point). `FormSchema::DISPLAY_TYPES` / `isDisplay()` mark items that are never answered.
 - "Tick boxes with pictures" is no longer a separate field: Tick boxes has a "Show pictures with the choices" switch.
+- **Hidden or live values** (`hidden`): filled when the form opens, never shown, saved with the entry, and usable in show-only-if rules on later questions. `value_from`: `url` (with `param`), `page_url`, `referrer`, `date`, `datetime`, `utm_*`, `website`, `fixed` (with `value`). Embedded forms read the host page's link (`hq` from embed.js). The browser can't change them.
+- **Country** (`country`): every country, United Kingdom, Ireland and United States first, with type-to-search; checked against `App\Support\Countries`.
+- **Address (with lookup)** (`address`): a multi-line box with suggestions as people type, from postcodes.io for a UK postcode and Photon (OpenStreetMap, free) otherwise (`AddressLookup`, `GET /f/{slug}/address`). People can always type it themselves.
 

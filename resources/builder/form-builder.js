@@ -31,10 +31,14 @@ window.fapFormBuilder = function () {
         email: 'Email address', phone: 'Phone number', uk_mobile: 'Mobile number', uk_postcode: 'Postcode', company_search: 'Company name',
         file: 'Upload your documents', signature: 'Signature',
         heading: 'Section headline', divider: 'Separator', image: 'Picture',
+        country: 'Country', address: 'Address', hidden: 'Hidden value',
     };
     const DISPLAY = ['info', 'heading', 'divider', 'image'];
     const S = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
     const ICONS = {
+        country: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+        address: S('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'),
+        hidden: S('<path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6C3.8 8.4 2 12 2 12s4 6 10 6a9.8 9.8 0 0 0 4.4-1"/>'),
         heading: S('<path d="M6 4v16M18 4v16M6 12h12"/>'), divider: S('<path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity=".35"/>'),
         image: S('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-6-6-9 9"/>'),
         pagebreak: S('<path d="M5 3v5h14V3M5 21v-5h14v5"/><path d="M3 12h3M9 12h2M13 12h2M18 12h3"/>'),
@@ -153,6 +157,9 @@ window.fapFormBuilder = function () {
                 case 'info': return '<div class="fb-info">' + esc(f.label) + (f.help ? '<br>' + esc(f.help) : '') + '</div>';
                 case 'heading': return '<div class="fb-heading">' + esc(f.label) + '</div>' + (f.help ? '<div class="fb-help">' + esc(f.help) + '</div>' : '');
                 case 'divider': return '<hr class="fb-divider">';
+                case 'country': return box('Choose a country…', 'is-select');
+                case 'address': return box('Start typing your address or postcode', 'is-tall');
+                case 'hidden': return '<div class="fb-hidden">' + ICONS.hidden + ' Hidden: ' + esc((cfg.hiddenSources[f.value_from || 'url'] || '') + ((f.value_from || 'url') === 'url' ? ' ?' + (f.param || f.key) + '=' : '')) + '</div>';
                 case 'image': return f.src ? '<img class="fb-image" src="' + esc(f.src) + '" alt="' + esc(f.label) + '" referrerpolicy="no-referrer">'
                     : '<div class="fb-image-empty">' + ICONS.image + ' Add the picture\'s web address on the right</div>';
                 case 'textarea': return box('', 'is-tall');
@@ -309,6 +316,7 @@ window.fapFormBuilder = function () {
                 f.rows = []; ['First statement', 'Second statement'].forEach(l => f.rows.push(this.opt(l, f.rows)));
             }
             if (type === 'slider') Object.assign(f, { min: 0, max: 10, step: 1 });
+            if (type === 'hidden') f.value_from = 'url';
             if (type === 'rating') Object.assign(f, { min: 1, max: 5, step: 1 });
             f.key = this.uniqueKey(f.label);
             return f;
