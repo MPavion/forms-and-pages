@@ -53,7 +53,7 @@ class FormController extends Controller
         if (! $form instanceof Form) {
             return $form;
         }
-        $js = view('forms.embed-js', ['start' => FormLinks::route('forms.start', $form->slug), 'title' => $form->headline])->render();
+        $js = view('forms.embed-js', ['start' => FormLinks::route('forms.start', $form->slug), 'title' => $form->headline, 'slug' => $form->slug])->render();
 
         return response($js, 200, ['Content-Type' => 'application/javascript; charset=utf-8', 'Cache-Control' => 'public, max-age=300',
             'X-Robots-Tag' => 'noindex']);

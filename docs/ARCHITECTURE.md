@@ -80,7 +80,7 @@ The admin look: `resources/builder/admin-theme.css`, added to every admin page b
 Public (`routes/web.php`), all throttled, no login (the token is the key):
 
 - `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link. The website used is `?site={short-name}` if it is one of the form's websites, else (embedded) the website whose domain matches the page address `src`, else the main website.
-- `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`.
+- `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`. With `data-popup` it shows the form in a pop-up instead (triggers `click`, `delay:N`, `exit`, `scroll:N`; `data-button`; `data-popup-days`; any `[data-fap-open=slug]` opens it; `window.FormsAndPages.open/close(slug)`). The frame is only made on first opening; `localStorage['fap-popup:'+slug]` keeps `closed` (time) and `done`. The form page posts `{fap:1,type:'escape'}` to its parent when Esc is pressed outside a field.
 - `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
 - `GET /f/{slug}/{token}/report.pdf` their report as a PDF (only when PDF reports are on and the report is shown; otherwise back to their page).
 - `GET /f/{slug}/style/{sketch.css|patrick-hand.woff2}` the sketch style's files (next to the form so they load wherever it does).
