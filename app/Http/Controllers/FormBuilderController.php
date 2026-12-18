@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Form;
+use App\Services\Forms\FormSchema;
+use Illuminate\Http\Request;
+
+/**
+ * The builder's preview, and the script, style and font files of the builder and the admin's look. Both live under /admin so they work wherever the admin does
+ * (on formsandpages.com only /admin and a few Filament paths reach this app).
+ */
+class FormBuilderController extends Controller
+{
+    /** Files the builder and its preview load, by name. */
+    private const ASSETS = [
+        'form-builder.js' => ['resources/builder/form-builder.js', 'application/javascript'],
+        'form-builder.css' => ['resources/builder/form-builder.css', 'text/css'],
+        'sortable.js' => ['public/vendor/sortablejs/Sortable.min.js', 'application/javascript'],
+        'survey.js' => ['public/vendor/surveyjs/survey.core.min.js', 'application/javascript'],
+        'survey-ui.js' => ['public/vendor/surveyjs/survey-js-ui.min.js', 'application/javascript'],
+        'survey.css' => ['public/vendor/surveyjs/survey-core.min.css', 'text/css'],
+        'admin-theme.css' => ['resources/builder/admin-theme.css', 'text/css'],
+        'patrick-hand.woff2' => ['resources/builder/fonts/patrick-hand-latin.woff2', 'font/woff2'],
+    ];
+
+    /** The saved draft as people will see it, for the builder's Preview. Nothing typed here is saved. */
+    public function preview(Request $request, Form $form)
+    {
+        $user = $request->user();
+        abort_unless($user?->is_admin && $user->workspace_id === $form->workspace_id, 403);
+        $steps = $form->steps ?? [];
+
+        return response()->view('forms.preview', [
+            'form' => $form,
+            'cfg' => ['survey' => FormSchema::toSurvey($steps), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
+        ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
+    }
+
+    public function asset(string $name)
+    {
+        abort_unless(isset(self::ASSETS[$name]), 404);
+        [$path, $type] = self::ASSETS[$name];
+
+        return response()->file(base_path($path), ['Content-Type' => $type.(str_starts_with($type, 'font/') ? '' : '; charset=utf-8'), 'Cache-Control' => 'public, max-age=604800']);
+    }
+
+    /** The address of a builder file, with its change time so browsers fetch a new copy after an update. */
+    public static function assetUrl(string $name): string
+    {
+        return route('admin.builder.asset', $name).'?v='.@filemtime(base_path(self::ASSETS[$name][0]));
+    }
+}

@@ -16,6 +16,8 @@ class EditForm extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('build')->label('Open the builder')->icon(Heroicon::OutlinedPencilSquare)
+                ->url(fn (Form $record) => FormResource::getUrl('build', ['record' => $record])),
             Action::make('publish')->label('Publish')->icon(Heroicon::OutlinedRocketLaunch)
                 ->visible(fn (Form $record) => $record->hasUnpublishedChanges())
                 ->requiresConfirmation()->modalDescription('Saves your changes and makes these questions live. People part way through keep the questions they started with.')

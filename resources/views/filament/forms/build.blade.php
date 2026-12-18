@@ -1,0 +1,355 @@
+@php
+    use App\Http\Controllers\FormBuilderController as Assets;
+    $cfg = $this->builderConfig();
+@endphp
+<x-filament-panels::page>
+<link rel="stylesheet" href="{{ Assets::assetUrl('form-builder.css') }}">
+<script type="application/json" id="fap-builder-config">{!! json_encode($cfg, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}</script>
+<script src="{{ Assets::assetUrl('sortable.js') }}"></script>
+<script src="{{ Assets::assetUrl('form-builder.js') }}"></script>
+
+<div wire:ignore>
+<div class="fb" x-data="fapFormBuilder()" x-init="boot()" style="--brand: {{ $cfg['colour'] }}"
+     @keydown.window="key($event)" @click.window="closeMenu()" @resize.window="closeMenu()" @beforeunload.window="leaving($event)">
+
+    {{-- Top bar --}}
+    <div class="fb-top">
+        <div class="fb-top-group">
+            <button type="button" class="fb-btn" @click="undo()" :disabled="!canUndo()" title="Undo (Ctrl+Z)">
+                <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
+            <button type="button" class="fb-btn" @click="redo()" :disabled="!canRedo()" title="Redo (Ctrl+Y)">
+                <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>Redo</span></button>
+            <label class="fb-switch" title="Show each question on one line, handy for long assessments">
+                <input type="checkbox" x-model="compact" @change="setCompact()"> <span>Compact view</span></label>
+        </div>
+        <div class="fb-top-group">
+            @if ($cfg['site'])<span class="fb-chip" title="The website this form belongs to">{{ $cfg['site'] }}</span>@endif
+            <span class="fb-status" :class="'is-' + status" x-text="statusText()" aria-live="polite"></span>
+            <button type="button" class="fb-btn" @click="openPreview()" title="See the form as people will">
+                <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span></button>
+            <button type="button" class="fb-btn fb-primary" @click="askPublish()" :disabled="problems.length > 0">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span x-text="unpublished ? 'Publish' : 'Published'"></span></button>
+        </div>
+    </div>
+
+    <div class="fb-body">
+        {{-- Left: the field list --}}
+        <aside class="fb-palette" aria-label="Add a field">
+            <input type="search" class="fb-search" placeholder="Search fields" x-model="search" aria-label="Search fields">
+            <p class="fb-hint">Drag into the form, or click to add.</p>
+            @foreach ($cfg['groups'] as $group => $types)
+                <div class="fb-pal-group" x-show="groupShown(@js($types))">
+                    <h3>{{ $group }}</h3>
+                    <div class="fb-pal-items" data-palette>
+                        @foreach ($types as $type)
+                            <button type="button" class="fb-pal-item" data-type="{{ $type }}" x-show="typeShown('{{ $type }}')"
+                                    @click="addField('{{ $type }}')" title="{{ $cfg['types'][$type] }}">
+                                <span class="fb-ico" x-html="icon('{{ $type }}')"></span><span>{{ $cfg['types'][$type] }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+            <div class="fb-pal-group" x-show="!search">
+                <h3>From your clipboard</h3>
+                <button type="button" class="fb-pal-item" @click="paste()" :disabled="!hasClip()" title="Paste questions you copied (Ctrl+V), from this form or another">
+                    <span class="fb-ico"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></span>
+                    <span>Paste copied questions</span></button>
+            </div>
+        </aside>
+
+        {{-- Middle: the form --}}
+        <section class="fb-canvas" aria-label="The form">
+            <div class="fb-tabs" role="tablist">
+                <template x-for="(step, i) in steps" :key="i">
+                    <button type="button" class="fb-tab" role="tab" :aria-selected="i === stepIx" :class="{ 'is-on': i === stepIx, 'is-drop': dropTab === i }"
+                            @click="goStep(i)" @contextmenu.prevent.stop="openStepMenu($event, i)"
+                            @dragenter.prevent="dropTab = i" @dragover.prevent="dropTab = i" @dragleave="dropTab = null"
+                            :title="'Step ' + (i + 1) + '. Drop a question here to move it to this step. Right-click for step options.'">
+                        <span class="fb-tab-n" x-text="i + 1"></span><span class="fb-tab-t" x-text="step.title || 'Untitled step'"></span>
+                        <span class="fb-tab-c" x-text="step.fields.length"></span>
+                    </button>
+                </template>
+                <button type="button" class="fb-tab fb-tab-add" @click="addStep()" :disabled="steps.length >= cfg.limits.steps" title="Add a step (a new page of the form)">+ Add step</button>
+            </div>
+
+            <div class="fb-problems" x-show="problems.length" x-cloak>
+                <strong x-text="problems.length === 1 ? 'Fix this before it can be saved:' : 'Fix these ' + problems.length + ' things before it can be saved:'"></strong>
+                <ul><template x-for="(p, n) in problems.slice(0, 8)" :key="n"><li><button type="button" @click="goProblem(p)" x-text="p.text"></button></li></template></ul>
+            </div>
+
+            <div class="fb-sheet" :class="{ 'is-compact': compact }">
+                <input type="text" class="fb-step-title" x-model="current().title" maxlength="120" placeholder="Step title" aria-label="Step title" x-show="current()">
+                <div class="fb-list" x-ref="list" @click="listClick($event)" @contextmenu="listMenu($event)" @dblclick="listDouble($event)"></div>
+                <div class="fb-empty" x-show="current() && !current().fields.length">
+                    <p><strong>This step is empty.</strong></p><p>Drag a field here from the left, or click one to add it. An empty step is not kept until it has a question.</p>
+                </div>
+            </div>
+        </section>
+
+        {{-- Right: settings --}}
+        <aside class="fb-settings" aria-label="Settings">
+            {{-- One question --}}
+            <template x-if="f()">
+                <div>
+                    <div class="fb-set-head">
+                        <span class="fb-ico" x-html="icon(f().type)"></span>
+                        <strong x-text="cfg.types[f().type]"></strong>
+                        <button type="button" class="fb-x" @click="clearSel()" title="Close (Esc)">&times;</button>
+                    </div>
+                    <div class="fb-ptabs" role="tablist">
+                        <button type="button" :class="{ 'is-on': ptab === 'basics' }" @click="ptab = 'basics'">Basics</button>
+                        <button type="button" x-show="hasOptions(f()) || isScale(f())" :class="{ 'is-on': ptab === 'options' }" @click="ptab = 'options'"
+                                x-text="isScale(f()) ? 'Scale' : 'Options'"></button>
+                        <button type="button" :class="{ 'is-on': ptab === 'logic' }" @click="ptab = 'logic'">Logic</button>
+                        <button type="button" :class="{ 'is-on': ptab === 'advanced' }" @click="ptab = 'advanced'">Advanced</button>
+                    </div>
+
+                    <div x-show="ptab === 'basics' || (ptab === 'options' && !hasOptions(f()) && !isScale(f()))" class="fb-pane">
+                        <label class="fb-l" x-text="f().type === 'info' ? 'Text to show' : 'Question'"></label>
+                        <textarea rows="3" x-ref="label" x-model="f().label" @input="labelChanged(f())" maxlength="300"></textarea>
+                        <label class="fb-l">Help text <span class="fb-muted">(optional, shown under the question)</span></label>
+                        <textarea rows="2" x-model="f().help" maxlength="500"></textarea>
+                        <template x-if="f().type !== 'info'">
+                            <label class="fb-check"><input type="checkbox" :checked="!!f().required" @change="f().required = $event.target.checked || undefined"> Required</label>
+                        </template>
+                        <template x-if="family(f().type).length > 1">
+                            <div>
+                                <label class="fb-l">Question type</label>
+                                <select :value="f().type" @change="changeType(f(), $event.target.value)">
+                                    <template x-for="t in family(f().type)" :key="t"><option :value="t" x-text="cfg.types[t]" :selected="t === f().type"></option></template>
+                                </select>
+                            </div>
+                        </template>
+                    </div>
+
+                    <template x-if="hasOptions(f())"><div x-show="ptab === 'options'" class="fb-pane">
+                        <label class="fb-l" x-text="f().type === 'grid' ? 'Columns (the choices on every row)' : 'Options'"></label>
+                        <div class="fb-opts">
+                            <div class="fb-opt fb-opt-head"><span></span><span>Text</span><span title="Points for quizzes and self-assessments">Points</span><span></span></div>
+                            <template x-for="(o, n) in f().options" :key="n">
+                                <div class="fb-opt">
+                                    <span class="fb-opt-move">
+                                        <button type="button" @click="moveOpt(f().options, n, -1)" :disabled="n === 0" title="Move up">&#8593;</button>
+                                        <button type="button" @click="moveOpt(f().options, n, 1)" :disabled="n === f().options.length - 1" title="Move down">&#8595;</button>
+                                    </span>
+                                    <input type="text" x-model="o.label" @input="optLabelChanged(f().options, o)" maxlength="200" aria-label="Option text">
+                                    <input type="number" step="any" :value="o.score ?? ''" @input="setScore(o, $event.target.value)" placeholder="–" aria-label="Points">
+                                    <button type="button" class="fb-x" @click="removeOpt(f().options, n)" :disabled="f().options.length < 2" title="Remove">&times;</button>
+                                    <template x-if="f().type === 'choice_images'">
+                                        <select class="fb-opt-icon" :value="o.icon || 'other'" @change="o.icon = $event.target.value" aria-label="Picture">
+                                            <template x-for="ic in cfg.icons" :key="ic"><option :value="ic" x-text="'Picture: ' + ic" :selected="ic === (o.icon || 'other')"></option></template>
+                                        </select>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="fb-row">
+                            <button type="button" class="fb-btn fb-small" @click="addOpt(f(), 'options')" :disabled="f().options.length >= cfg.limits.options">+ Add</button>
+                            <button type="button" class="fb-btn fb-small" @click="bulk = bulk === 'options' ? null : 'options'; bulkText = optsToText(f().options)">Edit as a list</button>
+                        </div>
+                        <div x-show="bulk === 'options'" class="fb-bulk">
+                            <p class="fb-muted">One per line. Add points after a bar, for example <code>Often | 2</code>.</p>
+                            <textarea rows="8" x-model="bulkText"></textarea>
+                            <div class="fb-row"><button type="button" class="fb-btn fb-small fb-primary" @click="applyBulk(f(), 'options')">Use this list</button>
+                                <button type="button" class="fb-btn fb-small" @click="bulk = null">Cancel</button></div>
+                        </div>
+                        <template x-if="f().type === 'grid'">
+                            <div>
+                                <label class="fb-l">Rows (one question each)</label>
+                                <div class="fb-opts">
+                                    <template x-for="(o, n) in f().rows" :key="n">
+                                        <div class="fb-opt fb-opt-row">
+                                            <span class="fb-opt-move">
+                                                <button type="button" @click="moveOpt(f().rows, n, -1)" :disabled="n === 0" title="Move up">&#8593;</button>
+                                                <button type="button" @click="moveOpt(f().rows, n, 1)" :disabled="n === f().rows.length - 1" title="Move down">&#8595;</button>
+                                            </span>
+                                            <input type="text" x-model="o.label" @input="optLabelChanged(f().rows, o)" maxlength="200" aria-label="Row text">
+                                            <button type="button" class="fb-x" @click="removeOpt(f().rows, n)" :disabled="f().rows.length < 2" title="Remove">&times;</button>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="fb-row">
+                                    <button type="button" class="fb-btn fb-small" @click="addOpt(f(), 'rows')" :disabled="f().rows.length >= cfg.limits.options">+ Add row</button>
+                                    <button type="button" class="fb-btn fb-small" @click="bulk = bulk === 'rows' ? null : 'rows'; bulkText = optsToText(f().rows)">Edit as a list</button>
+                                </div>
+                                <div x-show="bulk === 'rows'" class="fb-bulk">
+                                    <p class="fb-muted">One row per line.</p>
+                                    <textarea rows="8" x-model="bulkText"></textarea>
+                                    <div class="fb-row"><button type="button" class="fb-btn fb-small fb-primary" @click="applyBulk(f(), 'rows')">Use this list</button>
+                                        <button type="button" class="fb-btn fb-small" @click="bulk = null">Cancel</button></div>
+                                </div>
+                            </div>
+                        </template>
+                        <p class="fb-muted" x-show="isLocked(f())">People have answered this question already. Changing an option's text is fine; its stored value stays the same.</p>
+                    </div></template>
+
+                    <template x-if="isScale(f())"><div x-show="ptab === 'options'" class="fb-pane">
+                        <div class="fb-grid3">
+                            <div><label class="fb-l">From</label><input type="number" :value="f().min" @change="setNum(f(), 'min', $event.target.value)"></div>
+                            <div><label class="fb-l">To</label><input type="number" :value="f().max" @change="setNum(f(), 'max', $event.target.value)"></div>
+                            <div><label class="fb-l">Step</label><input type="number" min="1" :value="f().step" @change="setNum(f(), 'step', $event.target.value)"></div>
+                        </div>
+                        <label class="fb-l">Words at the low end <span class="fb-muted">(optional)</span></label>
+                        <input type="text" x-model="f().min_label" maxlength="60" placeholder="e.g. Not at all">
+                        <label class="fb-l">Words at the high end <span class="fb-muted">(optional)</span></label>
+                        <input type="text" x-model="f().max_label" maxlength="60" placeholder="e.g. Very much">
+                        <label class="fb-check"><input type="checkbox" :checked="!!f().scored" @change="f().scored = $event.target.checked || undefined"> The number chosen counts as points</label>
+                        <p class="fb-muted" x-show="f().type === 'rating'">Rating scales go from 0 to 10 at most.</p>
+                    </div></template>
+
+                    <div x-show="ptab === 'logic'" class="fb-pane">
+                        <template x-if="f().visible_if">
+                            <div>
+                                <p><strong>Shown only if</strong> <span x-text="ruleText(f().visible_if)"></span>.</p>
+                                <button type="button" class="fb-btn fb-small" @click="delete f().visible_if">Always show this question</button>
+                            </div>
+                        </template>
+                        <p x-show="!f().visible_if">Always shown.</p>
+                        <p class="fb-muted">A point-and-click rule editor (show this question only if…) comes in the next update. Until then Claude can add or change rules for you.</p>
+                    </div>
+
+                    <div x-show="ptab === 'advanced'" class="fb-pane">
+                        <label class="fb-l">Key <span class="fb-muted">(the name in exports, webhooks and Leads)</span></label>
+                        <div class="fb-row">
+                            <input type="text" :value="f().key" @change="setKey(f(), $event.target.value)" :readonly="isLocked(f()) && !unlocked[f()._uid]" maxlength="50" class="fb-mono">
+                            <button type="button" class="fb-btn fb-small" x-show="isLocked(f()) && !unlocked[f()._uid]" @click="unlocked[f()._uid] = true">Change</button>
+                        </div>
+                        <p class="fb-warn" x-show="isLocked(f())">People have already answered under this key. Changing it separates old answers from new ones in exports, webhooks and Leads.</p>
+                        <template x-if="f().type !== 'info' && f().type !== 'file' && f().type !== 'signature'">
+                            <div>
+                                <label class="fb-l">Fill in when known</label>
+                                <select :value="f().prefill || ''" @change="f().prefill = $event.target.value || undefined">
+                                    <option value="">No</option>
+                                    <template x-for="p in cfg.prefill" :key="p"><option :value="p" x-text="p.replace(/_/g, ' ')" :selected="p === f().prefill"></option></template>
+                                </select>
+                                <p class="fb-muted">When another system (such as Leads) already knows this, it is filled in for them.</p>
+                            </div>
+                        </template>
+                        <template x-if="cfg.scored || f().score_group">
+                            <div>
+                                <label class="fb-l">Points go to total <span class="fb-muted">(blank for the main total)</span></label>
+                                <input type="text" class="fb-mono" :value="f().score_group || ''" @change="f().score_group = snake($event.target.value) || undefined" maxlength="40">
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            {{-- Several questions --}}
+            <template x-if="sel.length > 1">
+                <div>
+                    <div class="fb-set-head"><strong x-text="sel.length + ' questions selected'"></strong>
+                        <button type="button" class="fb-x" @click="clearSel()" title="Close (Esc)">&times;</button></div>
+                    <div class="fb-pane">
+                        <div class="fb-stack">
+                            <button type="button" class="fb-btn" @click="setRequired(sel, true)">Make all required</button>
+                            <button type="button" class="fb-btn" @click="setRequired(sel, false)">Make all optional</button>
+                            <button type="button" class="fb-btn" @click="duplicate(sel)">Duplicate</button>
+                            <button type="button" class="fb-btn" @click="copy(sel)">Copy</button>
+                            <label class="fb-l">Move to step</label>
+                            <select @change="if ($event.target.value !== '') moveToStep(sel, +$event.target.value); $event.target.value = ''">
+                                <option value="">Choose a step…</option>
+                                <template x-for="(s, i) in steps" :key="i"><option :value="i" x-text="(i + 1) + '. ' + (s.title || 'Untitled step')"></option></template>
+                            </select>
+                            <button type="button" class="fb-btn fb-danger" @click="remove(sel)">Delete</button>
+                        </div>
+                        <p class="fb-muted">Ctrl-click to add or remove a question. Shift-click to select a range.</p>
+                    </div>
+                </div>
+            </template>
+
+            {{-- Nothing selected: the step --}}
+            <template x-if="!sel.length && current()">
+                <div>
+                    <div class="fb-set-head"><strong x-text="'Step ' + (stepIx + 1)"></strong></div>
+                    <div class="fb-pane">
+                        <label class="fb-l">Step title</label>
+                        <input type="text" x-model="current().title" maxlength="120">
+                        <p class="fb-muted" x-text="current().fields.length + ' of ' + cfg.limits.fields + ' questions on this step. ' + steps.length + ' steps and ' + total() + ' questions in the form.'"></p>
+                        <div class="fb-row">
+                            <button type="button" class="fb-btn fb-small" @click="moveStep(stepIx, -1)" :disabled="stepIx === 0">Move left</button>
+                            <button type="button" class="fb-btn fb-small" @click="moveStep(stepIx, 1)" :disabled="stepIx === steps.length - 1">Move right</button>
+                            <button type="button" class="fb-btn fb-small fb-danger" @click="removeStep(stepIx)" :disabled="steps.length < 2">Delete step</button>
+                        </div>
+                        <h4>Tips</h4>
+                        <ul class="fb-tips">
+                            <li>Click a question to change it. Hover for quick buttons, or right-click for everything.</li>
+                            <li>Drag a question onto a step tab to move it there.</li>
+                            <li>Ctrl+Z undo, Ctrl+Y redo, Ctrl+D duplicate, Delete removes, Alt+&#8593;/&#8595; moves, Ctrl+C and Ctrl+V copy and paste (also into another form).</li>
+                            <li>Changes save by themselves as a draft. People only see them after Publish.</li>
+                        </ul>
+                    </div>
+                </div>
+            </template>
+        </aside>
+    </div>
+
+    {{-- Right-click menu --}}
+    <div class="fb-menu" x-show="menu.open" x-cloak :style="'left:' + menu.x + 'px;top:' + menu.y + 'px'" @click.stop role="menu">
+        <template x-if="menu.kind === 'field'">
+            <div>
+                <button type="button" role="menuitem" @click="ptab = 'basics'; closeMenu(); focusLabel()" x-show="sel.length === 1">Edit</button>
+                <button type="button" role="menuitem" @click="duplicate(sel); closeMenu()">Duplicate <kbd>Ctrl+D</kbd></button>
+                <button type="button" role="menuitem" @click="copy(sel); closeMenu()">Copy <kbd>Ctrl+C</kbd></button>
+                <button type="button" role="menuitem" @click="paste(); closeMenu()" :disabled="!hasClip()">Paste below <kbd>Ctrl+V</kbd></button>
+                <hr>
+                <button type="button" role="menuitem" @click="move(sel, -1); closeMenu()">Move up <kbd>Alt+&#8593;</kbd></button>
+                <button type="button" role="menuitem" @click="move(sel, 1); closeMenu()">Move down <kbd>Alt+&#8595;</kbd></button>
+                <label class="fb-menu-select">Move to step
+                    <select @change="if ($event.target.value !== '') { moveToStep(sel, +$event.target.value); closeMenu(); } $event.target.value = ''">
+                        <option value="">Choose…</option>
+                        <template x-for="(s, i) in steps" :key="i"><option :value="i" x-show="i !== stepIx" :disabled="i === stepIx" x-text="(i + 1) + '. ' + (s.title || 'Untitled step')"></option></template>
+                    </select>
+                </label>
+                <button type="button" role="menuitem" @click="moveToNewStep(sel); closeMenu()" :disabled="steps.length >= cfg.limits.steps">Move to a new step</button>
+                <hr>
+                <button type="button" role="menuitem" @click="setRequired(sel, !allRequired(sel)); closeMenu()" x-text="allRequired(sel) ? 'Make optional' : 'Make required'"></button>
+                <button type="button" role="menuitem" class="fb-danger" @click="remove(sel); closeMenu()">Delete <kbd>Del</kbd></button>
+            </div>
+        </template>
+        <template x-if="menu.kind === 'step'">
+            <div>
+                <button type="button" role="menuitem" @click="goStep(menu.step); clearSel(); closeMenu()">Rename</button>
+                <button type="button" role="menuitem" @click="moveStep(menu.step, -1); closeMenu()" :disabled="menu.step === 0">Move left</button>
+                <button type="button" role="menuitem" @click="moveStep(menu.step, 1); closeMenu()" :disabled="menu.step === steps.length - 1">Move right</button>
+                <button type="button" role="menuitem" @click="addStep(menu.step + 1); closeMenu()" :disabled="steps.length >= cfg.limits.steps">Add a step after</button>
+                <hr>
+                <button type="button" role="menuitem" class="fb-danger" @click="removeStep(menu.step); closeMenu()" :disabled="steps.length < 2">Delete step</button>
+            </div>
+        </template>
+    </div>
+
+    {{-- Preview --}}
+    <div class="fb-modal" x-show="preview.open" x-cloak @keydown.escape.window="preview.open = false">
+        <div class="fb-modal-box fb-preview">
+            <div class="fb-modal-head">
+                <strong>Preview</strong>
+                <div class="fb-row">
+                    <button type="button" class="fb-btn fb-small" :class="{ 'is-on': preview.device === 'phone' }" @click="preview.device = 'phone'">Phone</button>
+                    <button type="button" class="fb-btn fb-small" :class="{ 'is-on': preview.device === 'tablet' }" @click="preview.device = 'tablet'">Tablet</button>
+                    <button type="button" class="fb-btn fb-small" :class="{ 'is-on': preview.device === 'desktop' }" @click="preview.device = 'desktop'">Desktop</button>
+                </div>
+                <button type="button" class="fb-x" @click="preview.open = false" title="Close (Esc)">&times;</button>
+            </div>
+            <p class="fb-warn" x-show="preview.stale">This shows the last saved version. Fix the problems listed to save your latest changes.</p>
+            <div class="fb-preview-stage"><iframe x-ref="frame" title="Form preview" :class="'is-' + preview.device"></iframe></div>
+        </div>
+    </div>
+
+    {{-- Confirm --}}
+    <div class="fb-modal" x-show="confirm.open" x-cloak @keydown.escape.window="confirm.open = false">
+        <div class="fb-modal-box fb-confirm" role="alertdialog" aria-modal="true">
+            <h3 x-text="confirm.title"></h3>
+            <p x-text="confirm.text"></p>
+            <div class="fb-row fb-end">
+                <button type="button" class="fb-btn" @click="confirm.open = false">Cancel</button>
+                <button type="button" class="fb-btn" :class="confirm.danger ? 'fb-danger-solid' : 'fb-primary'" @click="confirm.open = false; confirm.yes()" x-text="confirm.button"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="fb-toast" x-show="toast.text" x-cloak x-transition x-text="toast.text" role="status"></div>
+</div>
+</div>
+</x-filament-panels::page>
