@@ -183,7 +183,8 @@ class FormResource extends Resource
             .'<code style="user-select:all;word-break:break-all">'.e($form->embedSnippet()).'</code>'
             .'<br><span style="color:#888">It works out which website it is on and uses that website\'s look. In Astro, add is:inline: '
             .'<code style="user-select:all;word-break:break-all">'.e(str_replace(' async>', ' async is:inline>', $form->embedSnippet())).'</code>. '
-            .'Add data-redirect="https://…" to go to a thank-you page when it is finished.</span>'
+            .'Add data-redirect="https://…" to go to a thank-you page when it is finished. '
+            .'To match the page, set any of these in the site\'s CSS: <code>.fap-form { --fap-colour: #4f46e5; --fap-font: Inter, sans-serif; --fap-radius: 8px; --fap-background: transparent; --fap-text: #1f2933; }</code></span>'
             .'<br><br><strong>Or link to its own page on Forms and Pages</strong>, one per website, each in that website\'s look:<ul style="margin:4px 0 0 18px;list-style:disc">'.$links.'</ul>';
     }
 

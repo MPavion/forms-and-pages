@@ -17,7 +17,7 @@
         .bar img { max-height: 48px; max-width: 200px; object-fit: contain; }
         .bar .name { font-weight: 700; font-size: 1.1rem; }
         main { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
-        h1, h2 { font-family: {!! $form->headingFontStack() !!}; }
+        h1, h2 { font-family: var(--fap-host-font, {!! $form->headingFontStack() !!}); }
         h1 { font-size: 1.6rem; margin: 0 0 6px; }
         .intro { margin: 0 0 18px; color: #52606d; }
         .done { background: #fff; border-radius: 12px; padding: 28px; border-left: 5px solid var(--brand); }
@@ -43,7 +43,7 @@
     </style>
     @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ route('forms.style', [$form->slug, 'sketch.css']) }}">@endif
 </head>
-<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain'])>
+<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain', 'motion-'.$form->motion() => true])>
 @unless ($embed)
 <header><div class="bar">
     @if ($form->logo())<img src="{{ $form->logo() }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
@@ -106,7 +106,26 @@
     const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }, body: JSON.stringify(body) });
 
     const survey = new Survey.Model(cfg.survey);
-    survey.applyTheme({ cssVariables: { '--sjs-primary-backcolor': cfg.colour, '--sjs-primary-backcolor-dark': cfg.colour, '--sjs-primary-backcolor-light': cfg.colour + '22', '--sjs-general-backcolor-dim': '#f5f6f8' } });
+    const theme = { '--sjs-primary-backcolor': cfg.colour, '--sjs-primary-backcolor-dark': cfg.colour, '--sjs-primary-backcolor-light': cfg.colour + '22', '--sjs-general-backcolor-dim': '#f5f6f8' };
+    survey.applyTheme({ cssVariables: theme });
+    // The host page's own style (embed.js reads --fap-colour, --fap-font, --fap-radius, --fap-background and --fap-text
+    // from the page). Each value is checked, so the page can only change these five things.
+    window.addEventListener('message', e => {
+        const d = e.data;
+        if (window.parent === window || e.source !== window.parent || !d || d.fap !== 1 || d.type !== 'style' || typeof d.vars !== 'object') return;
+        const ok = (k, re) => typeof d.vars[k] === 'string' && re.test(d.vars[k].trim()) ? d.vars[k].trim() : null;
+        const colourRe = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%\/]+\)|hsla?\([\d\s.,%\/deg]+\))$/i;
+        const c = ok('colour', colourRe), f = ok('font', /^[\w\s,'"-]{1,200}$/), r = ok('radius', /^\d{1,2}(\.\d+)?(px|rem|em)$/),
+            bg = ok('background', /^(transparent|#[0-9a-f]{3,8}|rgba?\([\d\s.,%\/]+\)|hsla?\([\d\s.,%\/deg]+\))$/i), t = ok('text', colourRe);
+        const root = document.documentElement.style;
+        if (c) { Object.assign(theme, { '--sjs-primary-backcolor': c, '--sjs-primary-backcolor-dark': c, '--sjs-primary-backcolor-light': 'color-mix(in srgb, ' + c + ' 13%, transparent)' }); root.setProperty('--brand', c); }
+        if (f) { theme['--sjs-font-family'] = f; document.body.style.fontFamily = f; root.setProperty('--fap-host-font', f); }
+        if (r) { theme['--sjs-corner-radius'] = r; }
+        if (bg) { theme['--sjs-general-backcolor-dim'] = bg; }
+        if (t) { theme['--sjs-general-forecolor'] = t; document.body.style.color = t; }
+        survey.applyTheme({ cssVariables: theme });
+        tellHost({ type: 'height', height: document.documentElement.scrollHeight });
+    });
     survey.data = cfg.answers;
     if (cfg.startPage > 0 && survey.visiblePages[cfg.startPage]) survey.currentPage = survey.visiblePages[cfg.startPage];
 
@@ -115,7 +134,7 @@
     let timer = null;
     const save = () => { if (cfg.uploadOnly) return; clearTimeout(timer); timer = setTimeout(() => post(cfg.urls.save, { answers: plain(), page: pageNo(), website_hp: hp() }), 1200); };
     survey.onValueChanged.add(save);
-    survey.onCurrentPageChanged.add(() => { clearTimeout(timer); post(cfg.urls.save, { answers: plain(), page: pageNo(), website_hp: hp() }); tellHost({ type: 'page' }); });
+    survey.onCurrentPageChanged.add(() => { clearTimeout(timer); post(cfg.urls.save, { answers: plain(), page: pageNo(), website_hp: hp() }); tellHost({ type: 'page' }); window.fapMotion && window.fapMotion(); });
 
     // Real postcodes only (checked with postcodes.io) before moving on.
     survey.onServerValidateQuestions.add(async (s, opt) => {

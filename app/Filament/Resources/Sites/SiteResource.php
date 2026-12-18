@@ -79,6 +79,8 @@ class SiteResource extends Resource
                 Select::make('font')->label('Font')->options(Site::fontOptions())->placeholder('Device default'),
                 Select::make('look')->label('Style')->options(Site::LOOKS)->placeholder('Standard')
                     ->helperText('Hand-drawn sketch: cream paper, ink outlines and handwritten headings and buttons.'),
+                Select::make('motion')->label('Animation')->options(Site::MOTIONS)->placeholder('Subtle')
+                    ->helperText('Movement between steps and on hover and click. Never shown to people whose device asks for less motion.'),
             ]),
             Section::make('Emails to people who fill in its forms')->description('Thank-you, upload-link and reminder emails, sent through Resend.')->columns(3)->schema([
                 TextInput::make('from_name')->label('From name')->maxLength(120),

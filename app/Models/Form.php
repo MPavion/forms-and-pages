@@ -21,6 +21,8 @@ use Illuminate\Support\Str;
 class Form extends Model
 {
     /** A form's style: its website's, or one chosen for this form. */
+    public const MOTIONS = ['site' => 'Same as the website', 'none' => 'None', 'subtle' => 'Subtle', 'lively' => 'Lively'];
+
     public const LOOKS = ['site' => 'Same as the website', 'standard' => 'Standard', 'plain' => 'Plain (no boxes around questions)', 'sketch' => 'Hand-drawn sketch'];
 
     public const FONTS = ['system' => 'Device default', 'inter' => 'Inter', 'grotesque' => 'Bricolage Grotesque headings, Inter text'];
@@ -35,13 +37,13 @@ class Form extends Model
     protected ?Site $shownOn = null;
 
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
-        'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
+        'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
         'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai'];
 
     // brain_item_id, brain_synced_at, brain_error: set by FormBrainItem only.
 
-    protected $attributes = ['steps' => '[]', 'look' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
+    protected $attributes = ['steps' => '[]', 'look' => 'site', 'motion' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
         'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false];
 
     protected function casts(): array
@@ -234,6 +236,14 @@ class Form extends Model
         $look = in_array($this->look, ['standard', 'plain', 'sketch'], true) ? $this->look : $this->brandSite()?->look();
 
         return in_array($look, ['plain', 'sketch'], true) ? $look : 'standard';
+    }
+
+    /** Animation between steps and on hover and click: the form's own choice, else its website's, else subtle. */
+    public function motion(): string
+    {
+        $m = in_array($this->motion, ['none', 'subtle', 'lively'], true) ? $this->motion : $this->brandSite()?->motion;
+
+        return in_array($m, ['none', 'lively'], true) ? $m : 'subtle';
     }
 
     public function fontStack(): string

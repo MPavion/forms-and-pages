@@ -28,7 +28,7 @@
     </style>
     @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ \App\Http\Controllers\FormBuilderController::assetUrl('sketch.css') }}">@endif
 </head>
-<body @class(['look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain'])>
+<body @class(['look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain', 'motion-'.$form->motion() => true])>
 <div class="pv" role="note">
     <span><strong>Preview</strong> of your saved draft. Nothing you type here is kept.</span>
     <span><label>Go to <select id="goto" aria-label="Go to a step"></select></label>
@@ -58,7 +58,7 @@
         survey.data = cfg.answers;
         survey.onUploadFiles.add((s, opt) => opt.callback(opt.files.map(f => ({ file: f, content: f.name }))));
         survey.onComplete.add(() => { document.getElementById('thanks').hidden = false; el.hidden = true; go.value = 'thanks'; });
-        survey.onCurrentPageChanged.add(() => { go.value = String(survey.visiblePages.indexOf(survey.currentPage)); });
+        survey.onCurrentPageChanged.add(() => { go.value = String(survey.visiblePages.indexOf(survey.currentPage)); window.fapMotion && window.fapMotion(); });
         el.hidden = false; document.getElementById('thanks').hidden = true; el.innerHTML = '';
         if (window.SurveyUI && SurveyUI.renderSurvey) SurveyUI.renderSurvey(survey, el); else survey.render(el);
         go.innerHTML = '';
