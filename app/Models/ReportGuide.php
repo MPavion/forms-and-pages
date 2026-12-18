@@ -18,7 +18,7 @@ class ReportGuide extends Model
         'hold_for_review', 'min_answers', 'disclaimer', 'email_count', 'email_gap_days', 'email_guide', 'email_consent_field', 'newsletter_field',
         'notifuse_list', 'notifuse_key', 'notifuse_answers', 'pdf'];
 
-    protected $attributes = ['active' => false, 'hold_for_review' => true, 'min_answers' => 3, 'email_count' => 0, 'email_gap_days' => 3, 'pdf' => false, 'notifuse_answers' => false];
+    protected $attributes = ['active' => false, 'hold_for_review' => true, 'min_answers' => 3, 'email_count' => 0, 'email_gap_days' => 3, 'pdf' => false, 'notifuse_answers' => true];
 
     /** Question types that can be a "tick to agree" box. */
     public const TICK_TYPES = ['checkbox', 'yes_no'];

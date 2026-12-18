@@ -394,7 +394,7 @@ class AiReportsTest extends TestCase
 
     public function test_surveys_go_to_notifuse_in_one_field_merged_with_their_other_surveys_and_onto_the_surveys_list(): void
     {
-        $form = $this->form(['newsletter_field' => 'newsletter', 'notifuse_list' => 'list_personality', 'notifuse_key' => 'personality']);
+        $form = $this->form(['newsletter_field' => 'newsletter', 'notifuse_list' => 'list_personality', 'notifuse_key' => 'personality', 'notifuse_answers' => false]);
         $calls = [];
         NotifuseClient::$fake = function (string $method, string $path, array $data) use (&$calls) {
             $calls[] = compact('method', 'path', 'data');

@@ -10,7 +10,7 @@ Martin asked (16:01): "proceed with update 2 & 3 if possible without interruptio
 
 ## Notifuse
 - Settings > Newsletter (Notifuse): address (https://mail.pavion.net), workspace id, API key, the contact field (default custom_json_1), "Check Notifuse" (lists the workspace's lists).
-- Guide: newsletter tick box, Notifuse list id, the survey's name in the field (defaults to the form's web name), "Also send their answers" (off by default).
+- Guide: newsletter tick box, Notifuse list id, the survey's name in the field (defaults to the form's web name), "Also send their answers" (on by default: Martin wants every answer).
 - On finishing, if ticked: get contact, merge `{survey: {form, finished, result, results, scores, max, link, agreed[, answers]}}` into the field, upsert (with first name), subscribe to the list. Runs even when AI reports are off for that form.
 - In Notifuse emails: `{{ contact.custom_json_1.personality.result }}`, segments can filter on keys inside the JSON field.
 

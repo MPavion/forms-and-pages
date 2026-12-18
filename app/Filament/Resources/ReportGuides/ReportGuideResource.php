@@ -100,7 +100,7 @@ class ReportGuideResource extends Resource
                         ->placeholder(fn (?ReportGuide $record) => $record?->notifuseKey() ?? 'the form\'s web name')
                         ->helperText('Its section in the contact\'s surveys field, e.g. personality.'),
                     Toggle::make('notifuse_answers')->label('Also send their answers')->inline(false)->columnSpanFull()
-                        ->helperText('Off: only results, scores, date and the link to their report. Their answers always stay here.'),
+                        ->helperText('On: every answer (never contact details). Off: only results, scores, date and the link to their report.'),
                 ]),
             Section::make('Checks')->columns(2)->schema([
                 Toggle::make('hold_for_review')->label('Hold each report for my approval')->inline(false)

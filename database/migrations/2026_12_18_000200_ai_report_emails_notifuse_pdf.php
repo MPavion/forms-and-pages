@@ -20,7 +20,7 @@ return new class extends Migration
             $t->string('newsletter_field', 60)->nullable();        // question key: ticked = yes to the newsletter (Notifuse)
             $t->string('notifuse_list', 120)->nullable();          // Notifuse list id for this survey
             $t->string('notifuse_key', 60)->nullable();            // this survey's name inside the contact's "assessments" field
-            $t->boolean('notifuse_answers')->default(false);       // also send their answers (not only results)
+            $t->boolean('notifuse_answers')->default(true);        // also send their answers (Martin: every answer)
             $t->boolean('pdf')->default(false);                    // attach a PDF to the "report ready" email
         });
 
