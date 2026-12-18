@@ -1,6 +1,13 @@
 {{-- Phone, tablet or desktop layout. The screen is this window's, or the host page's when the form is embedded
      (embed.js sends it), or the device picked in the builder's preview. --}}
-<style>{!! \App\Services\Forms\FormSchema::layoutCss($layoutSteps ?? []) !!}</style>
+<style>
+.fap-heading { margin: 8px 0 0; font-size: 1.35rem; line-height: 1.25; }
+.fap-sub { margin: 6px 0 0; opacity: .8; }
+.fap-divider { border: 0; border-top: 1px solid rgba(0,0,0,.15); margin: 4px 0; }
+.fap-image { margin: 0; } .fap-image img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+.fap-image figcaption { font-size: .9em; opacity: .75; margin-top: 6px; }
+{!! \App\Services\Forms\FormSchema::layoutCss($layoutSteps ?? []) !!}
+</style>
 <script>
 (function () {
     var d = document.documentElement, host = 0;

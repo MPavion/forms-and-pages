@@ -23,6 +23,7 @@
     var site = me.getAttribute('data-site') || (me.src ? new URL(me.src).searchParams.get('site') : '');
     if (site) q.set('site', site.slice(0, 60));
     if (document.referrer) q.set('ref', document.referrer.slice(0, 250));
+    if (location.search) q.set('hq', location.search.slice(0, 1000)); // the page's own link values, for hidden fields
     q.set('vw', String(window.innerWidth)); // the visitor's screen, so the form uses its phone, tablet or desktop layout
 
     var frame = document.createElement('iframe');

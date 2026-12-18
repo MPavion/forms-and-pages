@@ -30,7 +30,7 @@ use Throwable;
 class ReportDesk
 {
     /** Answers never sent to an AI: contact details, files, signatures and the agreement. */
-    public const PRIVATE_TYPES = ['email', 'uk_mobile', 'phone', 'uk_postcode', 'company_search', 'file', 'signature', 'info'];
+    public const PRIVATE_TYPES = ['email', 'uk_mobile', 'phone', 'uk_postcode', 'company_search', 'file', 'signature', 'info', 'heading', 'divider', 'image'];
 
     public const PRIVATE_PREFILL = ['last_name', 'email', 'mobile', 'company_number', 'site_postcode', 'building', 'website'];
 

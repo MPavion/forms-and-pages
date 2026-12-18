@@ -30,9 +30,18 @@ window.fapFormBuilder = function () {
         rating: 'How would you rate this?', slider: 'Choose a value', grid: 'How often do these happen?',
         email: 'Email address', phone: 'Phone number', uk_mobile: 'Mobile number', uk_postcode: 'Postcode', company_search: 'Company name',
         file: 'Upload your documents', signature: 'Signature',
+        heading: 'Section headline', divider: 'Separator', image: 'Picture',
+        country: 'Country', address: 'Address', hidden: 'Hidden value',
     };
+    const DISPLAY = ['info', 'heading', 'divider', 'image'];
     const S = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
     const ICONS = {
+        country: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+        address: S('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'),
+        hidden: S('<path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6C3.8 8.4 2 12 2 12s4 6 10 6a9.8 9.8 0 0 0 4.4-1"/>'),
+        heading: S('<path d="M6 4v16M18 4v16M6 12h12"/>'), divider: S('<path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity=".35"/>'),
+        image: S('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-6-6-9 9"/>'),
+        pagebreak: S('<path d="M5 3v5h14V3M5 21v-5h14v5"/><path d="M3 12h3M9 12h2M13 12h2M18 12h3"/>'),
         text: S('<path d="M4 7V5h16v2M9 19h6M12 5v14"/>'), textarea: S('<path d="M4 6h16M4 10h16M4 14h16M4 18h10"/>'),
         number: S('<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>'), date: S('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
         info: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'), radio: S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>'),
@@ -125,11 +134,11 @@ window.fapFormBuilder = function () {
             if (f.prefill) badges.push('<span class="fb-badge">Filled in when known</span>');
             if (f.scored || (f.options || []).some(o => o.score !== undefined)) badges.push('<span class="fb-badge">Points</span>');
             if (this.lockedKeys.has(f.key)) badges.push('<span class="fb-badge is-live" title="People have answered this question">Live</span>');
-            const label = f.type === 'info' ? '' : '<div class="fb-q">' + esc(f.label || 'Untitled question') + (f.required ? ' <span class="fb-star">*</span>' : '') + '</div>';
+            const label = DISPLAY.includes(f.type) ? '' : '<div class="fb-q">' + esc(f.label || 'Untitled question') + (f.required ? ' <span class="fb-star">*</span>' : '') + '</div>';
             const body = this.compact
                 ? '<div class="fb-c"><span class="fb-ico">' + this.icon(f.type) + '</span><span class="fb-c-label">' + esc(f.label || 'Untitled') + (f.required ? ' <span class="fb-star">*</span>' : '')
                     + '</span><code class="fb-c-key">' + esc(f.key) + '</code></div>'
-                : label + (f.help && f.type !== 'info' ? '<div class="fb-help">' + esc(f.help) + '</div>' : '') + this.mock(f);
+                : label + (f.help && !DISPLAY.includes(f.type) ? '<div class="fb-help">' + esc(f.help) + '</div>' : '') + this.mock(f);
             const w = this.widthOn(f, this.layout), width = !this.compact && w !== 'full' ? ' w-' + w : '';
             return '<div class="fb-field' + width + (on ? ' is-sel' : '') + (bad ? ' is-bad' : '') + '" data-uid="' + f._uid + '">'
                 + '<span class="fb-handle" title="Drag to move">' + ICONS.grip + '</span>'
@@ -146,6 +155,13 @@ window.fapFormBuilder = function () {
             const box = (ph, cls = '') => '<div class="fb-input ' + cls + '">' + esc(ph) + '</div>';
             switch (f.type) {
                 case 'info': return '<div class="fb-info">' + esc(f.label) + (f.help ? '<br>' + esc(f.help) : '') + '</div>';
+                case 'heading': return '<div class="fb-heading">' + esc(f.label) + '</div>' + (f.help ? '<div class="fb-help">' + esc(f.help) + '</div>' : '');
+                case 'divider': return '<hr class="fb-divider">';
+                case 'country': return box('Choose a country…', 'is-select');
+                case 'address': return box('Start typing your address or postcode', 'is-tall');
+                case 'hidden': return '<div class="fb-hidden">' + ICONS.hidden + ' Hidden: ' + esc((cfg.hiddenSources[f.value_from || 'url'] || '') + ((f.value_from || 'url') === 'url' ? ' ?' + (f.param || f.key) + '=' : '')) + '</div>';
+                case 'image': return f.src ? '<img class="fb-image" src="' + esc(f.src) + '" alt="' + esc(f.label) + '" referrerpolicy="no-referrer">'
+                    : '<div class="fb-image-empty">' + ICONS.image + ' Add the picture\'s web address on the right</div>';
                 case 'textarea': return box('', 'is-tall');
                 case 'email': return box('name@example.com');
                 case 'phone': return box('07123 456789 or +33 6 12 34 56 78');
@@ -215,14 +231,14 @@ window.fapFormBuilder = function () {
                     // A new field from the list on the left: put the list item back and add the field to the data.
                     const type = e.item.dataset.type;
                     if (e.clone && e.clone.parentNode) e.clone.parentNode.replaceChild(e.item, e.clone); else e.item.remove();
-                    self.insertField(type, self.stepIx, e.newIndex);
+                    if (type === 'pagebreak') self.pageBreak(self.stepIx, e.newIndex); else self.insertField(type, self.stepIx, e.newIndex);
                 },
             });
             this.$root.querySelectorAll('[data-palette]').forEach(el => Sortable.create(el, {
                 group: { name: 'fap-fields', pull: 'clone', put: false }, sort: false, animation: 150, ghostClass: 'fb-ghost',
                 onEnd(e) {
                     const tab = self.dropTab; self.dropTab = null;
-                    if (e.from === e.to && tab !== null) self.insertField(e.item.dataset.type, tab, self.steps[tab].fields.length);
+                    if (e.from === e.to && tab !== null && e.item.dataset.type !== 'pagebreak') self.insertField(e.item.dataset.type, tab, self.steps[tab].fields.length);
                 },
             }));
         },
@@ -300,11 +316,29 @@ window.fapFormBuilder = function () {
                 f.rows = []; ['First statement', 'Second statement'].forEach(l => f.rows.push(this.opt(l, f.rows)));
             }
             if (type === 'slider') Object.assign(f, { min: 0, max: 10, step: 1 });
+            if (type === 'hidden') f.value_from = 'url';
             if (type === 'rating') Object.assign(f, { min: 1, max: 5, step: 1 });
             f.key = this.uniqueKey(f.label);
             return f;
         },
+        isDisplay(f) { return !!f && DISPLAY.includes(f.type); },
+        // A page break starts a new step: the questions after the chosen place move onto it.
+        pageBreak(s, index) {
+            if (this.steps.length >= cfg.limits.steps) { this.say('A form can have ' + cfg.limits.steps + ' steps.'); return; }
+            const moved = this.steps[s].fields.splice(index);
+            this.steps.splice(s + 1, 0, { title: 'Step ' + (s + 2), fields: moved });
+            this.stepIx = s + 1;
+            this.clearSel();
+            this.render();
+            this.say(moved.length ? 'New step made. The questions below the break moved onto it.' : 'New step added.');
+        },
+        addPageBreak() {
+            const u = this.f() && this.f()._uid;
+            const [s, i] = u ? this.where(u) : [-1, -1];
+            this.pageBreak(this.stepIx, s === this.stepIx ? i + 1 : this.current().fields.length);
+        },
         addField(type) {
+            if (type === 'pagebreak') { this.addPageBreak(); return; }
             const u = this.f() && this.f()._uid;
             const [s, i] = u ? this.where(u) : [-1, -1];
             if (s === this.stepIx) this.insertField(type, s, i + 1);
@@ -435,7 +469,7 @@ window.fapFormBuilder = function () {
             this.moveToStep(uids, this.stepIx + 1);
         },
         setRequired(uids, on) {
-            uids.forEach(u => { const f = this.byUid(u); if (f && f.type !== 'info') { if (on) f.required = true; else delete f.required; } });
+            uids.forEach(u => { const f = this.byUid(u); if (f && !DISPLAY.includes(f.type)) { if (on) f.required = true; else delete f.required; } });
         },
         allRequired(uids) { return uids.every(u => (this.byUid(u) || {}).required); },
 

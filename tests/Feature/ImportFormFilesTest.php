@@ -67,12 +67,12 @@ class ImportFormFilesTest extends TestCase
     public function test_it_warns_about_what_our_format_cannot_hold(): void
     {
         $path = $this->file(['name' => 'Intake', 'slug' => 'intake', 'website' => 'martinpavion.com', 'steps' => [['title' => 'A', 'fields' => [
-            ['key' => 'service_id', 'type' => 'hidden', 'label' => 'Service id'],
+            ['key' => 'service_id', 'type' => 'payment', 'label' => 'Service id'], // a type we don't have (hidden fields exist since update 10)
             ['key' => 'goals', 'type' => 'textarea', 'label' => 'Goals', 'visible_if' => ['field' => 'service_id', 'equals' => '11']],
         ]]]]);
 
         $this->artisan('forms:import-files', ['paths' => [$path]])
-            ->expectsOutputToContain('question "Service id" (hidden) could not be kept')
+            ->expectsOutputToContain('question "Service id" (payment) could not be kept')
             ->expectsOutputToContain('show-only-if rule on "Goals" could not be kept')
             ->assertSuccessful();
     }

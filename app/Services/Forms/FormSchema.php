@@ -2,6 +2,7 @@
 
 namespace App\Services\Forms;
 
+use App\Support\Countries;
 use Illuminate\Support\Str;
 
 /**
@@ -23,7 +24,28 @@ class FormSchema
         'company_search' => 'Company search (Companies House)', 'number' => 'Number', 'date' => 'Date', 'file' => 'File upload', 'info' => 'Text only',
         'dropdown' => 'Drop-down list', 'slider' => 'Slider', 'rating' => 'Rating scale', 'grid' => 'Grid (several rows, same choices)',
         'signature' => 'Signature', 'phone' => 'Phone (any country)',
+        'heading' => 'Headline', 'divider' => 'Separator line', 'image' => 'Image',
+        'country' => 'Country', 'address' => 'Address (with lookup)', 'hidden' => 'Hidden or live value',
     ];
+
+    /**
+     * Where a hidden field's value comes from, filled in when the form is opened (Martin, 2026-12-18). The person never
+     * sees or changes it; show-only-if rules can use it.
+     */
+    public const HIDDEN_SOURCES = [
+        'url' => 'A value in the link (e.g. ?service_id=11)', 'page_url' => 'The page address the form is on', 'referrer' => 'The page they came from',
+        'date' => 'Today\'s date', 'datetime' => 'Date and time', 'utm_source' => 'Campaign source (utm_source)', 'utm_medium' => 'Campaign medium (utm_medium)',
+        'utm_campaign' => 'Campaign name (utm_campaign)', 'utm_term' => 'Campaign term (utm_term)', 'utm_content' => 'Campaign content (utm_content)',
+        'website' => 'The website it was filled in on', 'fixed' => 'A fixed value',
+    ];
+
+    /** Layout pieces: shown on the form, never answered (Martin, 2026-12-18). */
+    public const DISPLAY_TYPES = ['info', 'heading', 'divider', 'image'];
+
+    public static function isDisplay(array $field): bool
+    {
+        return in_array($field['type'] ?? null, self::DISPLAY_TYPES, true);
+    }
 
     /** Types whose answers come from a list of options. Grid options are its columns. */
     public const CHOICE_TYPES = ['choice_images', 'checkbox', 'radio', 'dropdown', 'grid'];
@@ -63,7 +85,23 @@ class FormSchema
                 if (! empty($f['help'])) {
                     $field['help'] = Str::limit(trim((string) $f['help']), 500, '');
                 }
-                if ($type !== 'info' && ! empty($f['required'])) {
+                if ($type === 'hidden') {
+                    $from = isset(self::HIDDEN_SOURCES[$f['value_from'] ?? '']) ? $f['value_from'] : 'url';
+                    $field['value_from'] = $from;
+                    if ($from === 'url') {
+                        $field['param'] = preg_match('/^[A-Za-z0-9_\-]{1,40}$/', (string) ($f['param'] ?? '')) ? $f['param'] : $key;
+                    }
+                    if ($from === 'fixed') {
+                        $field['value'] = Str::limit(trim((string) ($f['value'] ?? '')), 250, '');
+                    }
+                }
+                if ($type === 'image') { // a picture from the web, https only
+                    $src = trim((string) ($f['src'] ?? ''));
+                    if ($src !== '' && str_starts_with(strtolower($src), 'https://') && filter_var($src, FILTER_VALIDATE_URL)) {
+                        $field['src'] = Str::limit($src, 1000, '');
+                    }
+                }
+                if (! in_array($type, self::DISPLAY_TYPES, true) && $type !== 'hidden' && ! empty($f['required'])) {
                     $field['required'] = true;
                 }
                 if (in_array($type, self::CHOICE_TYPES, true)) {
@@ -218,12 +256,39 @@ class FormSchema
             }
             if (isset($f['prefill'], $known[$f['prefill']])) {
                 $answers[$f['key']] = $known[$f['prefill']];
-            } elseif (! in_array($f['type'], ['file', 'info', 'choice_images', 'checkbox', 'grid', 'signature'], true) && is_scalar($prefill[$f['key']] ?? null) && filled($prefill[$f['key']])) {
+            } elseif (! in_array($f['type'], ['file', 'info', 'heading', 'divider', 'image', 'choice_images', 'checkbox', 'grid', 'signature'], true) && is_scalar($prefill[$f['key']] ?? null) && filled($prefill[$f['key']])) {
                 $answers[$f['key']] = (string) $prefill[$f['key']];
             }
         }
 
         return array_merge($answers, $saved);
+    }
+
+    /**
+     * The values of hidden fields for a new entry. $query is the link's values (the host page's when embedded),
+     * $meta what FormController noted (utm, page address, referrer).
+     */
+    public static function hiddenValues(array $steps, array $query, array $meta, ?string $website = null): array
+    {
+        $now = now('Europe/London');
+        $out = [];
+        foreach (collect($steps)->flatMap(fn ($s) => $s['fields'] ?? [])->where('type', 'hidden') as $f) {
+            $v = match ($f['value_from'] ?? 'url') {
+                'url' => $query[$f['param'] ?? $f['key']] ?? null,
+                'page_url' => $meta['source_url'] ?? $meta['page_url'] ?? null,
+                'referrer' => $meta['referrer'] ?? null,
+                'date' => $now->format('Y-m-d'),
+                'datetime' => $now->format('Y-m-d H:i'),
+                'website' => $website,
+                'fixed' => $f['value'] ?? null,
+                default => $meta[$f['value_from']] ?? null,
+            };
+            if (is_scalar($v) && trim((string) $v) !== '') {
+                $out[$f['key']] = mb_substr(trim((string) $v), 0, 250);
+            }
+        }
+
+        return $out;
     }
 
     /** Steps where every field is already known are skipped, so people are not asked twice. */
@@ -233,7 +298,7 @@ class FormSchema
         $skip = [];
         foreach ($steps as $i => $step) {
             // Only required questions that always show need answering; optional and conditional ones do not hold a step back.
-            $asks = collect($step['fields'])->filter(fn ($f) => $f['type'] !== 'info' && ! empty($f['required']) && ! isset($f['visible_if']));
+            $asks = collect($step['fields'])->filter(fn ($f) => ! self::isDisplay($f) && ! empty($f['required']) && ! isset($f['visible_if']));
             if ($asks->isNotEmpty() && $asks->every(fn ($f) => isset($f['prefill'], $known[$f['prefill']]) || filled($prefill[$f['key']] ?? null))) {
                 $skip[] = $i;
             }
@@ -336,7 +401,8 @@ class FormSchema
     {
         $pages = [];
         foreach ($steps as $i => $step) {
-            $elements = self::rows(array_map(fn ($f) => self::element($f), $step['fields']), $step['fields']);
+            $fields = array_values(array_filter($step['fields'], fn ($f) => $f['type'] !== 'hidden')); // hidden values ride in the answers, not on the page
+            $elements = self::rows(array_map(fn ($f) => self::element($f), $fields), $fields);
             $page = ['name' => 'step'.($i + 1), 'title' => $step['title'], 'elements' => $elements];
             if (in_array($i, $skip, true)) {
                 $page['visible'] = false;
@@ -463,6 +529,14 @@ class FormSchema
             'phone' => ['type' => 'text', 'inputType' => 'tel', 'autocomplete' => 'tel', 'placeholder' => 'e.g. 07123 456789 or +33 6 12 34 56 78',
                 'validators' => [['type' => 'regex', 'regex' => '^\\s*\\+?[\\d\\s().\\-]{7,24}\\s*$', 'text' => 'Please enter a phone number, with the country code if outside the UK.']]],
             'info' => ['type' => 'html', 'html' => '<p>'.e($f['label']).'</p>'.(! empty($f['help']) ? '<p>'.e($f['help']).'</p>' : '')],
+            'country' => ['type' => 'dropdown', 'choices' => Countries::ordered(), 'placeholder' => 'Choose a country…', 'searchEnabled' => true, 'autocomplete' => 'country-name'],
+            'address' => ['type' => 'comment', 'rows' => 3, 'autoGrow' => true, 'autocomplete' => 'street-address',
+                'placeholder' => 'Start typing your address or postcode'],
+            'heading' => ['type' => 'html', 'html' => '<h2 class="fap-heading">'.e($f['label']).'</h2>'.(! empty($f['help']) ? '<p class="fap-sub">'.e($f['help']).'</p>' : '')],
+            'divider' => ['type' => 'html', 'html' => '<hr class="fap-divider">'],
+            'image' => ['type' => 'html', 'html' => ! empty($f['src'])
+                ? '<figure class="fap-image"><img src="'.e($f['src']).'" alt="'.e($f['label']).'" loading="lazy" referrerpolicy="no-referrer">'
+                    .(! empty($f['help']) ? '<figcaption>'.e($f['help']).'</figcaption>' : '').'</figure>' : ''],
             default => ['type' => 'text'],
         };
     }

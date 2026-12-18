@@ -53,11 +53,21 @@ Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Util
 
 Forms list: a button per website across the top (one click shows every form on that website, including forms shared with it), and a "Type of form" filter (Administrative, Self-assessments and quizzes, Other), set under Settings and when making a form. The copied forms come in with their type.
 
-## Update 9 — any AI reaches Forms and Pages through the brain (2026-12-18)
+## Update 10 — builder tidy-up and layout items (2026-12-18)
+
+- The admin menu is narrower (14rem) and folds away to icons.
+- Fields are now an icon bar across the top of the builder (grouped, a label on hover, drag or click), which stays in view while scrolling. The builder has two columns: the form and its settings.
+- New layout items: Headline (`heading`), Separator (`divider`), Image (`image`, https `src` only, label is the alt text, help is the caption) and Page break (splits the step at that point). `FormSchema::DISPLAY_TYPES` / `isDisplay()` mark items that are never answered.
+- "Tick boxes with pictures" is no longer a separate field: Tick boxes has a "Show pictures with the choices" switch.
+- **Hidden or live values** (`hidden`): filled when the form opens, never shown, saved with the entry, and usable in show-only-if rules on later questions. `value_from`: `url` (with `param`), `page_url`, `referrer`, `date`, `datetime`, `utm_*`, `website`, `fixed` (with `value`). Embedded forms read the host page's link (`hq` from embed.js). The browser can't change them.
+- **Country** (`country`): every country, United Kingdom, Ireland and United States first, with type-to-search; checked against `App\Support\Countries`.
+- **Address (with lookup)** (`address`): a multi-line box with suggestions as people type, from postcodes.io for a UK postcode and Photon (OpenStreetMap, free) otherwise (`AddressLookup`, `GET /f/{slug}/address`). People can always type it themselves.
+
+## Update 11 — any AI reaches Forms and Pages through the brain (2026-12-18)
 
 A separate **brain key** (Admin > Settings > "New key for the brain"), apart from the Leads key. With it, Martin's brain can read forms and every response, and make or change drafts, for any AI connected to the brain: `GET /api/v1/brain/format|forms|forms/{slug}|forms/{slug}/entries|entries/{id}`, `POST /api/v1/brain/forms`, `PATCH /api/v1/brain/forms/{slug}`, `PUT /api/v1/brain/forms/{slug}/criteria`. Drafts are checked like the builder's (nothing is dropped quietly) and are never published; changing a live form changes only its draft and warns when a live question would disappear. Forms made this way record which AI made them (`forms.made_by_ai`, "Made by" column in the forms list). Each read of a full response is logged with the AI that asked. 7 new tests.
 
-## Update 9 (continued) — each form described in the brain (2026-12-18)
+## Update 11 (continued) — each form described in the brain (2026-12-18)
 
 Publishing a form now writes (or updates) one item about it in Martin's brain: what it is for, its websites, live version, link and admin link, every question with its options and points, the results, and the marking criteria. Linking criteria through the brain refreshes it too. Answers never go to the brain. `BrainClient::save()` uses the brain's create-item and update-item tools with the brain token under Settings (it needs a token that can write). 4 new tests.
 
