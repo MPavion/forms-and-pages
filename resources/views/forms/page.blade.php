@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $form->headline }} | {{ $form->brandName() }}</title>
     <link rel="stylesheet" href="{{ asset('vendor/surveyjs/survey-core.min.css') }}">
+    @include('forms._device')
     <style>
         :root { --brand: {{ $form->colour() }}; }
         * { box-sizing: border-box; }
@@ -16,6 +17,7 @@
         .bar img { max-height: 48px; max-width: 200px; object-fit: contain; }
         .bar .name { font-weight: 700; font-size: 1.1rem; }
         main { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+        h1, h2 { font-family: {!! $form->headingFontStack() !!}; }
         h1 { font-size: 1.6rem; margin: 0 0 6px; }
         .intro { margin: 0 0 18px; color: #52606d; }
         .done { background: #fff; border-radius: 12px; padding: 28px; border-left: 5px solid var(--brand); }
@@ -39,8 +41,9 @@
         body.embed main { padding: 0 0 16px; max-width: none; }
         body.embed footer { padding-bottom: 8px; }
     </style>
+    @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ route('forms.style', [$form->slug, 'sketch.css']) }}">@endif
 </head>
-<body @class(['embed' => $embed])>
+<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch'])>
 @unless ($embed)
 <header><div class="bar">
     @if ($form->logo())<img src="{{ $form->logo() }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif

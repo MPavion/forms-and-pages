@@ -21,8 +21,51 @@ class Site extends Model
         'humanist' => ['Warm and friendly', '"Trebuchet MS", "Segoe UI", Candara, "Gill Sans", sans-serif'],
     ];
 
+    public const LOOKS = ['standard' => 'Standard', 'sketch' => 'Hand-drawn sketch'];
+
     protected $fillable = ['workspace_id', 'name', 'slug', 'domains', 'from_name', 'from_email', 'reply_to', 'controller_name', 'controller_details',
-        'privacy_email', 'logo_url', 'brand_colour', 'font'];
+        'privacy_email', 'logo_url', 'brand_colour', 'font', 'look', 'brain_item_id', 'brain_brand', 'brain_synced_at', 'brain_error'];
+
+    protected function casts(): array
+    {
+        return ['brain_brand' => 'array', 'brain_synced_at' => 'datetime'];
+    }
+
+    /** The colour to use: typed on the website, else from its brain brand item. */
+    public function colour(): ?string
+    {
+        return $this->brand_colour ?: ($this->brain_brand['colour'] ?? null);
+    }
+
+    public function logo(): ?string
+    {
+        return $this->logo_url ?: ($this->brain_brand['logo'] ?? null);
+    }
+
+    public function look(): ?string
+    {
+        return $this->look ?: ($this->brain_brand['style'] ?? null);
+    }
+
+    /** The CSS font for text: chosen on the website, else the brain's body font (with a fallback for devices without it). */
+    public function bodyFont(): string
+    {
+        if ($this->font || empty($this->brain_brand['body_font'])) {
+            return self::fontStack($this->font);
+        }
+
+        return "'".$this->brain_brand['body_font']."', ".self::fontStack('system');
+    }
+
+    /** The CSS font for headings: the brain's headline font, else the same as the text. */
+    public function headingFont(): string
+    {
+        if ($this->font || empty($this->brain_brand['heading_font'])) {
+            return $this->bodyFont();
+        }
+
+        return "'".$this->brain_brand['heading_font']."', ".self::fontStack('serif');
+    }
 
     protected static function booted(): void
     {

@@ -6,8 +6,8 @@
 |---|---|
 | `Workspace` | An account. Holds the API key hash other systems use (`newApiKey()`, `forApiKey()`), and the do-not-email list (`suppresses()`). `Workspace::main()` is Martin's. Room to sell accounts later. |
 | `User` | Admin login. `is_admin` + `workspace_id`. Two-step login with an authenticator app (Filament AppAuthentication, with recovery codes). |
-| `Site` | A website forms appear on: its domains (one per line, allowed to embed), `slug` (short name for links, made from the name, unique per workspace), look (`logo_url`, `brand_colour`, `font` from `Site::FONTS`), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
-| `Form` | One form. `steps` (and `scoring`) are the **draft**; `publish()` copies them to a new `FormVersion` and points `published_version_id` at it. `site_id` is its main website; `sites()` (table `form_site`) the other websites it is also on; `allSites()` both. `forSite($site)` sets the website it is shown for, and `colour()`, `logo()`, `fontStack()`, `brandName()`, `controller()`, `privacyContact()`, `privacyUrl()` follow it (website look first, then the form's own). Also look (logo, colour, `look`, `font`, used where the website has none), extra embed sites, webhook, reminder timing, how long files are kept. |
+| `Site` | A website forms appear on: its domains (one per line, allowed to embed), `slug` (short name for links, made from the name, unique per workspace), look (`logo_url`, `brand_colour`, `font` from `Site::FONTS`, `look` standard/sketch), `brain_item_id` and `brain_brand` (colour, logo, heading_font, body_font, style read from the brain by `SiteBranding`; `colour()`, `logo()`, `look()`, `bodyFont()`, `headingFont()` prefer typed values), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
+| `Form` | One form. `steps` (and `scoring`) are the **draft**; `publish()` copies them to a new `FormVersion` and points `published_version_id` at it. `site_id` is its main website; `sites()` (table `form_site`) the other websites it is also on; `allSites()` both. `look` is `site` (follow the website), `standard` or `sketch`; `style()` gives the result. `Form::readable()` darkens a colour until white text on it reaches 4.5:1. `forSite($site)` sets the website it is shown for, and `colour()`, `logo()`, `fontStack()`, `brandName()`, `controller()`, `privacyContact()`, `privacyUrl()` follow it (website look first, then the form's own). Also look (logo, colour, `look`, `font`, used where the website has none), extra embed sites, webhook, reminder timing, how long files are kept. |
 | `FormVersion` | A published copy of the steps and scoring, numbered per form. |
 | `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. `site_id` is the website the person used (null on older entries: the main website); `brandedForm()` returns the form set to that website, used by the page, emails and unsubscribe. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
@@ -21,6 +21,8 @@
 
 ## The form format (`App\Services\Forms\FormSchema`)
 
+A field may have `width`: `half` or `third` (`FormSchema::WIDTHS`). `toSurvey()` packs them into rows with SurveyJS `width`, `minWidth: 220px` and `startWithNewLine: false`. With a desktop width it may also have `width_tablet` and `width_phone` (`full`, `half`, `third`); `FormSchema::widthOn()` gives the defaults (thirds become halves on tablets, full on phones). `forms/_device.blade.php` (included by the form page and preview) sets `html[data-device]` to phone (<600px), tablet (<1024px) or desktop, from `?vw=` or a `{fap:1,type:'screen',width}` message from the parent window (embed.js sends both, the builder's preview too), else the window width, and prints `FormSchema::layoutCss()`, which finds each question's box by `data-name` with `:has()`. Rows can only be rearranged within a desktop row.
+
 Forms are stored as a list of steps (up to 40), each `{title, fields: [...]}` (up to 60). A field has `key`, `type`, `label`, optional `required`, `help`, `options` (`[{value, label, icon?, score?, scores?}]`), `rows` (grid), `min`, `max`, `step`, `min_label`, `max_label` (slider, rating), `scored` and `score_group` (quizzes), `prefill` (one of `FormSchema::PREFILL`), and `visible_if`: `{field, equals|not_equals|contains|at_least|at_most}`, or `{all: [...]}` / `{any: [...]}` of those. Types are in `FormSchema::TYPES`: choice_images, checkbox, radio, dropdown, yes_no, text, textarea, email, uk_mobile, phone (any country, kept as digits with +), uk_postcode, company_search, number, date, slider, rating (up to 10), grid (a SurveyJS matrix; answer `{row: column}`), signature (a PNG data address, at most 300 KB), file, info.
 
 Quizzes and self-assessments (`App\Services\Forms\FormScoring`): `forms.scoring` is `{totals?: [{key, label}], results: [{section?, total?, min?, max?, when?, highest?, always?, title, text, hide_score?}], show_score, email}`. A result shows when its own range holds, every range in `when` holds, its `highest` total beat the others (ties go to the total named first) or it is `always`; results share a `section` (by default their total) and only the first match in each section is shown, so the order of results matters. Result text keeps line breaks and turns https addresses into links (`FormScoring::html`). A field's points go to its `score_group` (else `total`); an option's `scores` adds to other totals at the same time (for example a count of "often" answers). Hidden questions never count. On completion `FormDesk::complete()` stores the totals and matching results on the entry (with `{score}`, `{max}`, `{score:key}`, `{max:key}` filled in); the private link then shows them instead of the form, and with `email` on, the thank-you email carries them and the link. Webhook and API payloads have `results`.
@@ -31,7 +33,7 @@ A field with key `consent` and one option is the agreement: its wording is copie
 
 The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.
 
-`FormTemplates` has ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
+`Form::duplicate()` copies a form as a draft (sites and a switched-off report guide included). New forms start blank or as a copy; `FormTemplates` is no longer offered in the admin but still holds ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
 
 ## The builder
 
@@ -73,6 +75,7 @@ Public (`routes/web.php`), all throttled, no login (the token is the key):
 - `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`.
 - `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
 - `GET /f/{slug}/{token}/report.pdf` their report as a PDF (only when PDF reports are on and the report is shown; otherwise back to their page).
+- `GET /f/{slug}/style/{sketch.css|patrick-hand.woff2}` the sketch style's files (next to the form so they load wherever it does).
 - `POST /f/{slug}/{token}/save|upload|complete`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
 - `admin-files/...` document downloads for signed-in admins of that workspace.
 
@@ -87,6 +90,7 @@ API (`routes/api.php`), with the workspace key as a Bearer token (made under Adm
 Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait). Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
 
 ## Commands and scheduler (`routes/console.php`)
+- `sites:sync-branding` daily 03:40: reads each linked website's branding from its brain item (`App\Services\Forms\SiteBranding`, via the reports `BrainClient`, read-only).
 
 - `forms:remind` every 15 minutes — abandoned-form reminders and document reminders.
 - `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.

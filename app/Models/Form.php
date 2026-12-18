@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
  */
 class Form extends Model
 {
-    public const LOOKS = ['soft' => 'Soft (rounded, light)', 'bold' => 'Bold (white cards, dark outlines)'];
+    /** A form's style: its website's, or one chosen for this form. */
+    public const LOOKS = ['site' => 'Same as the website', 'standard' => 'Standard', 'sketch' => 'Hand-drawn sketch'];
 
     public const FONTS = ['system' => 'Device default', 'inter' => 'Inter', 'grotesque' => 'Bricolage Grotesque headings, Inter text'];
 
@@ -31,7 +32,7 @@ class Form extends Model
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
         'delete_files_after_days', 'active', 'imported_from'];
 
-    protected $attributes = ['steps' => '[]', 'look' => 'soft', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
+    protected $attributes = ['steps' => '[]', 'look' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
         'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false];
 
     protected function casts(): array
@@ -125,6 +126,25 @@ class Form extends Model
         return $this->belongsToMany(Site::class);
     }
 
+    /**
+     * A copy to start a new form from: same questions, scoring, websites, look and settings, as a draft nobody can
+     * answer until it is published. Entries, versions and the webhook secret are not copied. A report guide comes
+     * across switched off.
+     */
+    public function duplicate(?string $name = null): self
+    {
+        $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from',
+            'entries_count', 'done_count', 'abandoned_count']);
+        $copy->name = Str::limit($name ?: 'Copy of '.$this->name, 120, '');
+        $copy->save();
+        $copy->sites()->sync($this->sites()->pluck('sites.id')->all());
+        if ($guide = $this->reportGuide) {
+            $copy->reportGuide()->save($guide->replicate(['form_id'])->forceFill(['active' => false]));
+        }
+
+        return $copy;
+    }
+
     /** @return Collection<int, Site> the main website first, then the others */
     public function allSites(): Collection
     {
@@ -165,9 +185,9 @@ class Form extends Model
     /** The website's colour, else the form's own, else the default. */
     public function colour(): string
     {
-        foreach ([$this->brandSite()?->brand_colour, $this->brand_colour] as $c) {
+        foreach ([$this->brandSite()?->colour(), $this->brand_colour] as $c) {
             if (preg_match('/^#[0-9a-fA-F]{6}$/', (string) $c)) {
-                return $c;
+                return self::readable($c);
             }
         }
 
@@ -176,12 +196,46 @@ class Form extends Model
 
     public function logo(): ?string
     {
-        return $this->brandSite()?->logo_url ?: $this->logo_url ?: null;
+        return $this->brandSite()?->logo() ?: $this->logo_url ?: null;
+    }
+
+    /** "standard" or "sketch": the form's own choice, else its website's. */
+    public function style(): string
+    {
+        $look = in_array($this->look, ['standard', 'sketch'], true) ? $this->look : $this->brandSite()?->look();
+
+        return $look === 'sketch' ? 'sketch' : 'standard';
     }
 
     public function fontStack(): string
     {
-        return Site::fontStack($this->brandSite()?->font);
+        return $this->brandSite()?->bodyFont() ?? Site::fontStack(null);
+    }
+
+    public function headingFontStack(): string
+    {
+        return $this->brandSite()?->headingFont() ?? Site::fontStack(null);
+    }
+
+    /**
+     * Buttons show white text on the brand colour, so a light colour is darkened just enough for the text
+     * to be readable (contrast 4.5:1, the accessibility standard). Dark enough colours are left alone.
+     */
+    public static function readable(string $hex): string
+    {
+        $rgb = array_map('hexdec', str_split(ltrim($hex, '#'), 2));
+        for ($i = 0; $i < 40 && self::contrastWithWhite($rgb) < 4.5; $i++) {
+            $rgb = array_map(fn ($c) => (int) floor($c * 0.95), $rgb);
+        }
+
+        return '#'.implode('', array_map(fn ($c) => str_pad(dechex($c), 2, '0', STR_PAD_LEFT), $rgb));
+    }
+
+    private static function contrastWithWhite(array $rgb): float
+    {
+        $l = array_map(fn ($c) => ($c /= 255) <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4, $rgb);
+
+        return 1.05 / (0.2126 * $l[0] + 0.7152 * $l[1] + 0.0722 * $l[2] + 0.05);
     }
 
     public function brandName(): string

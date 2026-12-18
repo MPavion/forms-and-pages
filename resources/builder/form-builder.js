@@ -9,6 +9,7 @@
 window.fapFormBuilder = function () {
     const cfg = JSON.parse(document.getElementById('fap-builder-config').textContent);
     const CLIP = 'fap-builder-clipboard';
+    const PREVIEW_WIDTHS = { phone: 390, tablet: 820, desktop: 1280 };
     let uidN = 0;
     const uid = () => 'q' + (++uidN);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,6 +58,7 @@ window.fapFormBuilder = function () {
         ptab: 'basics',
         search: '',
         compact: localStorage.getItem('fap-builder-compact') === '1',
+        layout: 'desktop', // which screen's layout the middle column shows and the Width buttons change
         lockedKeys: new Set(cfg.lockedKeys),
         unlocked: {},
         bulk: null,
@@ -64,7 +66,7 @@ window.fapFormBuilder = function () {
         dropTab: null,
         problems: [],
         menu: { open: false, x: 0, y: 0, kind: 'field', step: 0 },
-        preview: { open: false, device: 'desktop', stale: false },
+        preview: { open: false, device: 'desktop', stale: false, site: '' },
         confirm: { open: false, title: '', text: '', button: 'OK', danger: false, yes: () => {} },
         toast: { text: '', t: null },
         status: 'saved',
@@ -87,6 +89,7 @@ window.fapFormBuilder = function () {
             this.problems = this.findProblems();
             this.$watch('steps', () => this.changed());
             this.$watch('sel', () => this.render());
+            this.$watch('preview.device', () => this.previewScreen());
             this.$nextTick(() => { this.render(); this.makeSortable(); });
         },
 
@@ -127,7 +130,8 @@ window.fapFormBuilder = function () {
                 ? '<div class="fb-c"><span class="fb-ico">' + this.icon(f.type) + '</span><span class="fb-c-label">' + esc(f.label || 'Untitled') + (f.required ? ' <span class="fb-star">*</span>' : '')
                     + '</span><code class="fb-c-key">' + esc(f.key) + '</code></div>'
                 : label + (f.help && f.type !== 'info' ? '<div class="fb-help">' + esc(f.help) + '</div>' : '') + this.mock(f);
-            return '<div class="fb-field' + (on ? ' is-sel' : '') + (bad ? ' is-bad' : '') + '" data-uid="' + f._uid + '">'
+            const w = this.widthOn(f, this.layout), width = !this.compact && w !== 'full' ? ' w-' + w : '';
+            return '<div class="fb-field' + width + (on ? ' is-sel' : '') + (bad ? ' is-bad' : '') + '" data-uid="' + f._uid + '">'
                 + '<span class="fb-handle" title="Drag to move">' + ICONS.grip + '</span>'
                 + '<div class="fb-field-body">' + body + (badges.length && !this.compact ? '<div class="fb-badges">' + badges.join('') + '</div>' : '') + '</div>'
                 + '<div class="fb-tools">'
@@ -593,7 +597,18 @@ window.fapFormBuilder = function () {
             const ok = await this.save();
             this.preview.stale = !ok && this.problems.length > 0;
             this.preview.open = true;
-            this.$refs.frame.src = cfg.previewUrl + '?t=' + Date.now();
+            this.preview.device = this.layout; // open on the screen being laid out
+            this.loadPreview();
+        },
+        loadPreview() {
+            const q = new URLSearchParams({ t: Date.now(), vw: PREVIEW_WIDTHS[this.preview.device] });
+            if (this.preview.site) q.set('site', this.preview.site);
+            this.$refs.frame.src = cfg.previewUrl + '?' + q.toString();
+        },
+        // Tell the preview which screen it is on, so it uses that layout even when the window is narrower.
+        previewScreen() {
+            const w = this.$refs.frame && this.$refs.frame.contentWindow;
+            if (w) w.postMessage({ fap: 1, type: 'screen', width: PREVIEW_WIDTHS[this.preview.device] }, location.origin);
         },
         askPublish() {
             if (this.problems.length) return;
@@ -619,6 +634,22 @@ window.fapFormBuilder = function () {
         snake,
         say(text) { clearTimeout(this.toast.t); this.toast.text = text; this.toast.t = setTimeout(() => { this.toast.text = ''; }, 3200); },
         ask(title, text, button, danger, yes) { Object.assign(this.confirm, { open: true, title, text, button, danger, yes }); },
+        // Widths per screen, matching FormSchema::widthOn: thirds become halves on tablets, everything is full on phones,
+        // unless set. A question that is full width on desktop stays full everywhere.
+        widthOn(f, device) {
+            const desk = f.width === 'half' || f.width === 'third' ? f.width : 'full';
+            if (device === 'desktop' || desk === 'full') return desk;
+            return f['width_' + device] || (device === 'tablet' ? 'half' : 'full');
+        },
+        widthSet(f, device) { return device === 'desktop' ? !!f.width : !!f['width_' + device]; },
+        setWidth(f, v) {
+            if (this.layout === 'desktop') {
+                f.width = v === 'full' ? undefined : v;
+                if (v === 'full') { delete f.width_tablet; delete f.width_phone; }
+            } else f['width_' + this.layout] = v;
+        },
+        resetWidth(f) { delete f['width_' + this.layout]; this.changed(); this.render(); },
+        setLayout(d) { this.layout = d; this.render(); },
         setCompact() { localStorage.setItem('fap-builder-compact', this.compact ? '1' : '0'); this.render(); },
         typeShown(type) { const q = this.search.trim().toLowerCase(); return !q || (cfg.types[type] || '').toLowerCase().includes(q) || type.includes(q); },
         groupShown(types) { return types.some(t => this.typeShown(t)); },
