@@ -8,6 +8,7 @@ use App\Models\Form;
 use App\Models\FormEvent;
 use App\Models\Site;
 use App\Models\Suppression;
+use App\Services\Forms\AddressLookup;
 use App\Services\Forms\CompaniesHouse;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormLinks;
@@ -32,7 +33,9 @@ class FormController extends Controller
         if (! $form instanceof Form) {
             return $form;
         }
-        $entry = $this->desk->start($form, $this->meta($request), site: $this->siteUsed($form, $request));
+        $meta = $this->meta($request);
+        $site = $this->siteUsed($form, $request);
+        $entry = $this->desk->start($form, $meta, $this->hiddenValues($form, $request, $meta, $site), site: $site);
 
         $vw = (int) $request->query('vw'); // the host page's screen width, for the phone, tablet or desktop layout
 
@@ -87,9 +90,10 @@ class FormController extends Controller
             'postcodeKey' => $fields->firstWhere('prefill', 'site_postcode')['key'] ?? null,
             'buildingKey' => $fields->firstWhere('prefill', 'building')['key'] ?? null,
             'postcodeFields' => $fields->where('type', 'uk_postcode')->pluck('key')->values(),
+            'addressFields' => $fields->where('type', 'address')->pluck('key')->values(),
             'urls' => ['save' => route('forms.save', [$form->slug, $entry->token]), 'upload' => route('forms.upload', [$form->slug, $entry->token]),
                 'complete' => route('forms.complete', [$form->slug, $entry->token]), 'companies' => route('forms.companies', $form->slug),
-                'postcode' => route('forms.postcode', $form->slug)],
+                'postcode' => route('forms.postcode', $form->slug), 'address' => route('forms.address', $form->slug)],
         ];
 
         return response()->view('forms.page', [
@@ -166,6 +170,19 @@ class FormController extends Controller
         }
         try {
             return response()->json(['results' => CompaniesHouse::lookup(mb_substr($q, 0, 80))]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['results' => []]);
+        }
+    }
+
+    /** Address suggestions for the Address field. */
+    public function address(Request $request, string $slug): JsonResponse
+    {
+        $this->formOrFail($slug);
+        try {
+            return response()->json(['results' => AddressLookup::search((string) $request->query('q'))]);
         } catch (Throwable $e) {
             report($e);
 
@@ -290,6 +307,23 @@ class FormController extends Controller
     private function isBot(Request $request): bool
     {
         return filled($request->input('website_hp'));
+    }
+
+    /** Hidden fields filled from the link (the host page's link when embedded), the page and the date. */
+    private function hiddenValues(Form $form, Request $request, array $meta, $site): array
+    {
+        $steps = $form->publishedVersion?->steps ?? [];
+        if (! collect($steps)->flatMap(fn ($s) => $s['fields'] ?? [])->contains('type', 'hidden')) {
+            return [];
+        }
+        $query = $request->query();
+        if ($request->boolean('embed') && is_string($request->query('hq'))) {
+            parse_str(ltrim(mb_substr($request->query('hq'), 0, 1000), '?'), $host);
+            $query = $host + $query; // the host page's own link values win
+        }
+        $meta += ['page_url' => mb_substr($request->fullUrl(), 0, 250)];
+
+        return FormSchema::hiddenValues($steps, array_filter($query, 'is_scalar'), $meta, ($site ?? $form->site)?->name);
     }
 
     private function meta(Request $request): array

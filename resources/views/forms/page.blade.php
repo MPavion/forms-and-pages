@@ -166,6 +166,30 @@
         input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
     });
 
+    // Address lookup: suggestions from a postcode or the first line as people type. They can always type it all themselves.
+    survey.onAfterRenderQuestion.add((s, opt) => {
+        if (!(cfg.addressFields || []).includes(opt.question.name)) return;
+        const input = opt.htmlElement.querySelector('textarea'); if (!input || input.dataset.addr) return;
+        input.dataset.addr = '1'; input.setAttribute('autocomplete', 'off');
+        const wrap = input.parentElement; wrap.classList.add('ch-wrap');
+        const list = document.createElement('ul'); list.className = 'ch-list'; list.hidden = true; list.setAttribute('role', 'listbox'); wrap.appendChild(list);
+        let t = null, results = [], active = -1;
+        const pick = r => { survey.setValue(opt.question.name, r.address); input.value = r.address; list.hidden = true; };
+        const draw = () => { list.innerHTML = ''; results.forEach((r, i) => { const li = document.createElement('li'); if (i === active) li.className = 'active';
+            li.setAttribute('role', 'option'); li.textContent = r.label; li.addEventListener('mousedown', e => { e.preventDefault(); pick(r); }); list.appendChild(li); });
+            if (results.length) { const li = document.createElement('li'); li.innerHTML = '<small>Not listed? Just type your address.</small>'; li.addEventListener('mousedown', e => { e.preventDefault(); list.hidden = true; }); list.appendChild(li); }
+            list.hidden = results.length === 0; };
+        input.addEventListener('input', () => { clearTimeout(t); const q = input.value.trim();
+            if (q.length < 3 || q.includes('\n')) { results = []; draw(); return; }
+            t = setTimeout(() => fetch(cfg.urls.address + '?q=' + encodeURIComponent(q)).then(r => r.json()).then(j => { results = j.results || []; active = -1; draw(); }).catch(() => {}), 350); });
+        input.addEventListener('keydown', e => { if (list.hidden) return;
+            if (e.key === 'ArrowDown') { active = Math.min(active + 1, results.length - 1); draw(); e.preventDefault(); }
+            else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); draw(); e.preventDefault(); }
+            else if (e.key === 'Enter' && results[active]) { pick(results[active]); e.preventDefault(); }
+            else if (e.key === 'Escape') { list.hidden = true; } });
+        input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
+    });
+
     // Finish on the server, which checks everything again.
     let finished = false;
     survey.onCompleting.add((s, opt) => {

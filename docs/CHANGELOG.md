@@ -52,3 +52,14 @@ Each question has a width: full, half or a third (builder: Basics > Width). Ques
 Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Utility Bills (Gravity Forms) as files in `database/imports/wordpress`, and `forms:import-files`, which loads them as unpublished drafts under their website and warns about anything our format cannot hold. A gap list of what the copies cannot yet match is in [the handoff](handoffs/Handoff_WordPressFormsImport_2026-12-18.md). 5 new tests.
 
 Forms list: a button per website across the top (one click shows every form on that website, including forms shared with it), and a "Type of form" filter (Administrative, Self-assessments and quizzes, Other), set under Settings and when making a form. The copied forms come in with their type.
+
+## Update 10 — builder tidy-up and layout items (2026-12-18)
+
+- The admin menu is narrower (14rem) and folds away to icons.
+- Fields are now an icon bar across the top of the builder (grouped, a label on hover, drag or click), which stays in view while scrolling. The builder has two columns: the form and its settings.
+- New layout items: Headline (`heading`), Separator (`divider`), Image (`image`, https `src` only, label is the alt text, help is the caption) and Page break (splits the step at that point). `FormSchema::DISPLAY_TYPES` / `isDisplay()` mark items that are never answered.
+- "Tick boxes with pictures" is no longer a separate field: Tick boxes has a "Show pictures with the choices" switch.
+- **Hidden or live values** (`hidden`): filled when the form opens, never shown, saved with the entry, and usable in show-only-if rules on later questions. `value_from`: `url` (with `param`), `page_url`, `referrer`, `date`, `datetime`, `utm_*`, `website`, `fixed` (with `value`). Embedded forms read the host page's link (`hq` from embed.js). The browser can't change them.
+- **Country** (`country`): every country, United Kingdom, Ireland and United States first, with type-to-search; checked against `App\Support\Countries`.
+- **Address (with lookup)** (`address`): a multi-line box with suggestions as people type, from postcodes.io for a UK postcode and Photon (OpenStreetMap, free) otherwise (`AddressLookup`, `GET /f/{slug}/address`). People can always type it themselves.
+

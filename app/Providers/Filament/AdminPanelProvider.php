@@ -50,6 +50,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<style>'.self::BRAIN_TINTS.'</style>'))
             ->darkMode(false)
+            // A narrow menu that folds away to icons, so the builder has room (Martin, 2026-12-18).
+            ->sidebarWidth('14rem')
+            ->sidebarCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

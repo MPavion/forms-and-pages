@@ -15,6 +15,7 @@ Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->contro
     Route::get('privacy', 'privacy')->name('forms.privacy');
     Route::get('style/{name}', 'style')->where('name', 'sketch\.css|patrick-hand\.woff2')->name('forms.style');
     Route::get('companies', 'companies')->middleware('throttle:40,1')->name('forms.companies');
+    Route::get('address', 'address')->middleware('throttle:60,1')->name('forms.address');
     Route::get('postcode', 'postcode')->middleware('throttle:40,1')->name('forms.postcode');
     Route::get('{token}', 'show')->where('token', '[A-Za-z0-9]{40}')->name('forms.show');
     Route::get('{token}/report.pdf', 'reportPdf')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.report_pdf');
