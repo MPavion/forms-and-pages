@@ -55,6 +55,7 @@
             box.dispatchEvent(new CustomEvent('formsandpages:complete', { bubbles: true, detail: { missing: !!e.data.missing } }));
             var to = me.getAttribute('data-redirect');
             if (to && /^(https?:)?\//.test(to)) location.href = to;
+            else if (typeof e.data.redirect === 'string' && /^https:\/\//.test(e.data.redirect)) location.href = e.data.redirect;
         }
     });
 })();

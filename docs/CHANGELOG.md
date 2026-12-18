@@ -87,3 +87,11 @@ From the gap list found while copying the WordPress forms:
 - **Style from the host page:** the embed reads `--fap-colour`, `--fap-font`, `--fap-radius`, `--fap-background` and `--fap-text` from the host page's CSS (on `.fap-form` or a parent) and passes them to the form, which checks each value and applies it over the website's look. The form's settings page shows the snippet.
 4 new tests.
 
+## Update 14 — when a form is finished: a page to go to, an email to the owner, a Google Sheet (2026-12-18)
+
+The last Fluent Forms gaps from the WordPress copies (Martin chose all three). Form settings, new section "When it is finished":
+- **Go to a page** (`forms.redirect_url`, https only, `Form::redirectTo()`): the form page goes there after finishing; embedded, the host page goes there (embed.js, an embed's own `data-redirect` wins). Not used for quiz results or when documents are still to come.
+- **Email each new entry to** (`forms.notify_emails`, up to 5, `Form::notifyEmails()`): `FormDesk::notifyOwner()` sends the answers (`answersText()`) and the admin link, with reply-to set to the person who filled it in (`FormMailer::send()` gained `$replyTo`).
+- **Google Sheet** (`forms.sheet_url`, must be a `https://script.google.com/macros/s/…/exec` web app): `SendEntryToSheet` posts one row (Submitted, Entry, Status, Email, Website, then each question's label and answer, then Results) to a small Apps Script shown in the settings, which adds missing columns and appends the row. Free, no Google sign-in on our side. `entries.sheet_sent_at` / `sheet_error`; retries like the webhook.
+n8n already works through the webhook; Pabbly is no longer used; Notifuse replaces Mautic. 4 new tests.
+

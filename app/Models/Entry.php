@@ -21,7 +21,7 @@ class Entry extends Model
 
     protected $fillable = ['form_id', 'form_version_id', 'site_id', 'token', 'external_ref', 'prefill', 'answers', 'scores', 'meta', 'page_reached', 'status', 'email',
         'opened_at', 'started_at', 'last_activity_at', 'abandoned_at', 'completed_at', 'reminders_sent', 'last_reminded_at', 'upload_link_sent_at',
-        'unsubscribed_at', 'files_deleted_at', 'webhook_sent_at', 'webhook_error'];
+        'unsubscribed_at', 'files_deleted_at', 'webhook_sent_at', 'webhook_error', 'sheet_sent_at', 'sheet_error'];
 
     protected $attributes = ['status' => 'sent', 'page_reached' => 0, 'reminders_sent' => 0];
 
@@ -29,7 +29,7 @@ class Entry extends Model
     {
         return ['prefill' => 'array', 'answers' => 'array', 'scores' => 'array', 'meta' => 'array', 'opened_at' => 'datetime', 'started_at' => 'datetime',
             'last_activity_at' => 'datetime', 'abandoned_at' => 'datetime', 'completed_at' => 'datetime', 'last_reminded_at' => 'datetime',
-            'upload_link_sent_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'files_deleted_at' => 'datetime', 'webhook_sent_at' => 'datetime'];
+            'upload_link_sent_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'files_deleted_at' => 'datetime', 'webhook_sent_at' => 'datetime', 'sheet_sent_at' => 'datetime'];
     }
 
     protected static function booted(): void

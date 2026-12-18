@@ -219,6 +219,12 @@
             if (r.ok && j.ok) {
                 finished = true; s.doComplete();
                 if (j.results && !cfg.uploadOnly) { tellHost({ type: 'complete', missing: false }); window.location.reload(); return; }
+                if (cfg.redirect && !(j.missing && j.missing.length)) {
+                    // The page chosen in the form's settings. Embedded, the host page goes there (its own data-redirect wins).
+                    if (cfg.embed && window.parent !== window) tellHost({ type: 'complete', missing: false, redirect: cfg.redirect });
+                    else window.location.href = cfg.redirect;
+                    return;
+                }
                 document.getElementById('thanks-text').textContent = cfg.uploadOnly ? 'Thank you, we have your documents.' : j.message;
                 document.getElementById('thanks-more').hidden = cfg.uploadOnly || !(j.missing && j.missing.length);
                 document.getElementById('thanks').hidden = false; document.getElementById('form').hidden = true;

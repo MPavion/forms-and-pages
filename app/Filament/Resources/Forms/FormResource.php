@@ -6,6 +6,7 @@ use App\Filament\Resources\Forms\Pages\BuildForm;
 use App\Filament\Resources\Forms\Pages\CreateForm;
 use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
+use App\Jobs\SendEntryToSheet;
 use App\Models\Form;
 use App\Models\Site;
 use App\Services\Forms\FormSchema;
@@ -96,6 +97,30 @@ class FormResource extends Resource
                         }
                     }),
             ]),
+            Section::make('When it is finished')->collapsible()->collapsed()
+                ->description('Where people go next, who is told, and a Google Sheet with a row per entry.')->columns(2)->schema([
+                    TextInput::make('redirect_url')->label('Go to this page when finished')->url()->maxLength(250)->columnSpanFull()
+                        ->rule(fn () => function ($attr, $value, $fail) {
+                            if (filled($value) && ! str_starts_with(strtolower((string) $value), 'https://')) {
+                                $fail('Use a secure (https) address.');
+                            }
+                        })
+                        ->helperText('Leave blank to show the thank-you message. Not used when the form shows quiz results, or when documents are still to come. An embed\'s own data-redirect wins.'),
+                    TextInput::make('notify_emails')->label('Email each new entry to')->maxLength(500)->columnSpanFull()->placeholder('you@example.com, colleague@example.com')
+                        ->rule(fn () => function ($attr, $value, $fail) {
+                            foreach (preg_split('/[\\s,;]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) as $e) {
+                                if (! filter_var($e, FILTER_VALIDATE_EMAIL)) {
+                                    $fail("\"{$e}\" is not an email address.");
+                                }
+                            }
+                        })
+                        ->helperText('Up to 5 addresses, separated by commas. Each email has the answers and a link to the entry; replying goes to the person who filled it in.'),
+                    TextInput::make('sheet_url')->label('Google Sheet (Apps Script link)')->maxLength(250)->columnSpanFull()
+                        ->placeholder('https://script.google.com/macros/s/…/exec')
+                        ->regex(SendEntryToSheet::URL_PATTERN)->validationMessages(['regex' => 'Paste the web app link from Apps Script: https://script.google.com/macros/s/…/exec'])
+                        ->helperText(new HtmlString('Adds a row per finished entry, with a column per question. To set it up: open the Google Sheet, Extensions &gt; Apps Script, replace the code with the lines below, then Deploy &gt; New deployment &gt; Web app, "Execute as: Me", "Who has access: Anyone", and paste the web app link here.'
+                            .'<pre style="white-space:pre-wrap;font-size:12px;user-select:all;margin-top:6px">'.e("function doPost(e) {\n  var d = JSON.parse(e.postData.contents), s = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];\n  var h = s.getLastColumn() ? s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0] : [];\n  Object.keys(d).forEach(function (k) { if (h.indexOf(k) < 0) { h.push(k); s.getRange(1, h.length).setValue(k); } });\n  s.appendRow(h.map(function (k) { return d[k] === undefined ? '' : d[k]; }));\n  return ContentService.createTextOutput('ok');\n}").'</pre>')),
+                ]),
             Section::make('Send entries on (webhook)')->collapsible()->collapsed()
                 ->description('Tells another system, such as Martin\'s Leads or n8n, each time someone finishes the form.')->columns(2)->schema([
                     TextInput::make('webhook_url')->label('Address')->url()->maxLength(500)->columnSpanFull()

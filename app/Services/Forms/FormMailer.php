@@ -21,7 +21,7 @@ class FormMailer
 
     /** Sends one plain email. Returns false (and reports why) instead of throwing, so a form never breaks. */
     /** @param array<string, string> $attachments file name => contents */
-    public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false, array $attachments = []): bool
+    public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false, array $attachments = [], ?string $replyTo = null): bool
     {
         if (! self::ready()) {
             return false;
@@ -31,7 +31,7 @@ class FormMailer
         $site = $form->brandSite(); // the website the person used
         $fromEmail = $site?->from_email ?: Setting::get('mail_from_email') ?: (string) config('mail.from.address');
         $fromName = $site?->from_name ?: $site?->name ?: Setting::get('mail_from_name') ?: $form->brandName();
-        $replyTo = $site?->reply_to ?: $form->privacyContact();
+        $replyTo = (filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : null) ?: $site?->reply_to ?: $form->privacyContact();
         if ($withUnsubscribe) {
             $body .= "\n\n--\nDon't want these emails? ".$entry->unsubscribeUrl();
         }
