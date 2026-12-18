@@ -57,7 +57,7 @@ Checked by loading every draft locally, publishing it on a local copy and puttin
 10. Show-only-if rules can only be one level deep (all of, or any of). Fluent combined a section rule with a question rule; that was simplified here.
 11. "Save & Resume" button that emails the link on request. We save as people type and email a reminder after they leave, but there is no button.
 12. Phone number with a country flag picker. Ours accepts any country but has no picker.
-13. Payments (donation and client payment). Not built here by decision (WP Simple Pay stays). The drafts keep only the name, email, note and amount.
+13. Payments (donation and client payment). Not built here yet (payments are parked for now). The drafts keep only the name, email, note and amount.
 14. Things not visible from the public pages, so not checked: notification emails to Martin, the message or page shown after sending (the ADHD quiz may send people to /adhd-result/), connections to Mautic, the booking system and payments, and old entries. Checking these needs either an export of each plugin's forms (Fluent Forms > Tools > Export; Gravity Forms > Import/Export > Export Forms) or Martin's OK for a read-only database query on the server.
 
 **Already matched**
