@@ -1,0 +1,51 @@
+{
+  "name": "Client payment",
+  "slug": "client-payment",
+  "website": "martinpavion.com",
+  "headline": "Client payment",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 36,
+    "page": "https://martinpavion.com/payment/"
+  },
+  "submit_text": "Pay Now",
+  "steps": [
+    {
+      "title": "Client payment",
+      "fields": [
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First Name",
+          "required": true,
+          "prefill": "first_name"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last Name",
+          "required": true,
+          "prefill": "last_name"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email",
+          "required": true
+        },
+        {
+          "key": "description",
+          "type": "textarea",
+          "label": "Invoice Number / Note"
+        },
+        {
+          "key": "custom_payment_amount",
+          "type": "number",
+          "label": "Amount to Pay",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "note": "Payment forms stay on WordPress (WP Simple Pay), decision of 2026-12-11. Imported only to test the layout; the payment part cannot be copied."
+}

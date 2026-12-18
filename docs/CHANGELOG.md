@@ -31,3 +31,7 @@ Each form can have a **report guide** (Admin > AI reports > Report guides): plai
 ## Update 6 — one form on several websites (2026-12-18)
 
 A form keeps its main website and can also be on others ("Also on these websites"). Each website has its own look (logo, colour, font) and a short name for links (for example `spiritualjourneywork-com`). The same embed code works on every website, WordPress or Astro: it works out which website it sits on from the page address (or `data-site`). Each website also gets its own link to the form's page on Forms and Pages (`/f/{slug}?site={short-name}`). Every entry remembers the website the person used, and the page, privacy notice, thank-you and reminder emails all use that website's look, name and sender. The form list and the entries list filter by website (including forms shared with it). The form's own look is now only used where the website has none. 10 new tests.
+
+## Update 7 — Fluent Forms and Gravity Forms copied in (2026-12-18)
+
+Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Utility Bills (Gravity Forms) as files in `database/imports/wordpress`, and `forms:import-files`, which loads them as unpublished drafts under their website and warns about anything our format cannot hold. A gap list of what the copies cannot yet match is in [the handoff](handoffs/Handoff_WordPressFormsImport_2026-12-18.md). 5 new tests.

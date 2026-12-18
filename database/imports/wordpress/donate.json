@@ -1,0 +1,48 @@
+{
+  "name": "Donation",
+  "slug": "donate",
+  "website": "martinpavion.com",
+  "headline": "Donation",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 34,
+    "page": "https://martinpavion.com/donate/"
+  },
+  "submit_text": "Donate",
+  "steps": [
+    {
+      "title": "Donation",
+      "fields": [
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First Name",
+          "prefill": "first_name"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last Name",
+          "prefill": "last_name"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email"
+        },
+        {
+          "key": "description",
+          "type": "textarea",
+          "label": "Comments"
+        },
+        {
+          "key": "custom_payment_amount",
+          "type": "number",
+          "label": "Donation Amount",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "note": "Payment forms stay on WordPress (WP Simple Pay), decision of 2026-12-11. Imported only to test the layout; the payment part cannot be copied."
+}

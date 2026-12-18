@@ -1,0 +1,193 @@
+{
+  "name": "Business utility quote",
+  "slug": "cmub-business-quote",
+  "website": "Cut My Utility Bills",
+  "headline": "Compare your business utility costs",
+  "source": {
+    "plugin": "Gravity Forms",
+    "id": 11,
+    "page": "https://cutmyutilitybills.com/"
+  },
+  "submit_text": "Get My Quote ▶",
+  "steps": [
+    {
+      "title": "What would you like to compare?",
+      "fields": [
+        {
+          "key": "services",
+          "type": "choice_images",
+          "label": "What would you like to compare? (Select all that apply)",
+          "required": true,
+          "help": "You'll have the option to upload your current bills at the end — even one or two helps us get the most competitive figures. You can always provide the rest later.",
+          "default": [
+            "full_service"
+          ],
+          "options": [
+            {
+              "value": "full_service",
+              "label": "Full service — compare everything",
+              "icon": "full"
+            },
+            {
+              "value": "broadband",
+              "label": "Broadband",
+              "icon": "broadband"
+            },
+            {
+              "value": "electric",
+              "label": "Electric",
+              "icon": "electricity"
+            },
+            {
+              "value": "gas",
+              "label": "Gas",
+              "icon": "gas"
+            },
+            {
+              "value": "insurance",
+              "label": "Insurance",
+              "icon": "insurance"
+            },
+            {
+              "value": "phone",
+              "label": "Phone",
+              "icon": "telecoms"
+            },
+            {
+              "value": "waste_management",
+              "label": "Waste Management",
+              "icon": "waste"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Find your business",
+      "fields": [
+        {
+          "key": "company",
+          "type": "company_search",
+          "label": "Your business name",
+          "prefill": "company_name",
+          "help": "Start typing your business name…"
+        },
+        {
+          "key": "building",
+          "type": "text",
+          "label": "Building Number / Name",
+          "required": true,
+          "prefill": "building",
+          "help": "e.g. 12, Unit 4, The Old Mill"
+        },
+        {
+          "key": "site_postcode",
+          "type": "uk_postcode",
+          "label": "Site Postcode",
+          "required": true,
+          "prefill": "site_postcode",
+          "help": "Auto-filled from Companies House when you select your business above. Edit if your operating site postcode differs from your registered office."
+        }
+      ]
+    },
+    {
+      "title": "Your contact details",
+      "fields": [
+        {
+          "key": "contact_intro",
+          "type": "info",
+          "label": "Your contact details",
+          "help": "We will use these to send your quotes and keep you updated."
+        },
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First Name",
+          "required": true,
+          "prefill": "first_name"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last Name",
+          "required": true,
+          "prefill": "last_name"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email Address",
+          "required": true,
+          "prefill": "email"
+        },
+        {
+          "key": "mobile",
+          "type": "uk_mobile",
+          "label": "Mobile Number",
+          "required": true,
+          "prefill": "mobile"
+        }
+      ]
+    },
+    {
+      "title": "Your bills",
+      "fields": [
+        {
+          "key": "has_bills",
+          "type": "radio",
+          "label": "Do you have existing utility bills?",
+          "required": true,
+          "options": [
+            {
+              "value": "has_bills",
+              "label": "Yes — I have bills to upload"
+            },
+            {
+              "value": "new_business",
+              "label": "No — we are a new business / just moved in"
+            }
+          ]
+        },
+        {
+          "key": "move_in_intro",
+          "type": "info",
+          "label": "Upload a move-in document",
+          "help": "As a new business without utility bills, please upload one of the following: a change of tenancy form, a lease agreement, or a move-in confirmation letter. This helps suppliers confirm site occupancy so we can get accurate quotes for you.",
+          "visible_if": {
+            "field": "has_bills",
+            "equals": "new_business"
+          }
+        },
+        {
+          "key": "move_in_document",
+          "type": "file",
+          "label": "Upload Move-In Document",
+          "help": "Accepted file types: pdf, jpg, jpeg, png, webp. Up to 3 files.",
+          "visible_if": {
+            "field": "has_bills",
+            "equals": "new_business"
+          }
+        },
+        {
+          "key": "bills_intro",
+          "type": "info",
+          "label": "Upload your utility bills",
+          "help": "Uploading a copy of your current bill(s) allows suppliers to give you precise, market-wide quotations. You don't need to upload everything — even one or two bills is a great start. If you don't have any to hand right now, simply continue and we'll follow up with a secure upload link.",
+          "visible_if": {
+            "field": "has_bills",
+            "equals": "has_bills"
+          }
+        },
+        {
+          "key": "bills",
+          "type": "file",
+          "label": "Upload your utility bills",
+          "visible_if": {
+            "field": "has_bills",
+            "equals": "has_bills"
+          }
+        }
+      ]
+    }
+  ]
+}

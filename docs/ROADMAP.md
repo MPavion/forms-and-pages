@@ -11,6 +11,7 @@
 - **Update 5:** AI-written reports, part 1. Report guides per form, marking criteria from the brain, Claude/Gemini/OpenAI with a backup, hold for review, monthly spending limit, report on the private link with print to PDF, report-ready email.
 - **Update 5 (continued):** AI reports, parts 2 and 3. Follow-up emails written with each report (only after a tick, a few days apart, Humaniser check, unsubscribe), finished surveys sent to Notifuse (one contact field for every survey, a list per survey), and a PDF of the report (Browsershot; switched on once the server has Chrome).
 - **Update 6:** one form on several websites, each in its own look, embedded or on its own page; entries remember the website used and filter by it.
+- **Update 7:** the live Fluent Forms and Gravity Forms copied in as draft forms (`forms:import-files`), with a gap list (see the handoff of 2026-12-18).
 
 ## Next
 
@@ -22,6 +23,8 @@
 5. **Switch-over on the server** (see [SERVER.md](SERVER.md)): run the import, point formsandpages.com `/f/` at the app, keep `/u/` on Leads.
 6. **martinpavion.com and spiritualjourneywork.com forms**, written by Claude as steps, in this order (the two quizzes are done as templates in Update 3): the guided hypnosis intake form, then the contact, podcast, book and group coaching sign-ups. Payment and donation forms stay on WordPress (WP Simple Pay).
 
+7. **Gaps from the WordPress copies** (handoff 2026-12-18): questions side by side, a compact look without cards, placeholders, rich text, columns for tick boxes, button wording, hidden fields filled from the link, more than 40 drop-down choices, a "Save and resume" button.
+
 ## Later
 
 - Drop-off report per step (the events are already recorded), charts with Chart.js.
@@ -29,6 +32,9 @@
 - Selling accounts to others (workspaces are already separate).
 
 ## Needs Martin
+
+- Say yes to running `php artisan forms:import-files` on the server to load the nine copied forms as drafts, then check each in the builder.
+- For a full check of the old forms' emails, thank-you pages and connections: export the forms from Fluent Forms (Tools > Export) and Gravity Forms (Import/Export > Export Forms).
 
 - Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details), and give each website its logo, colour and font under Sites > Look.
 - Before switch-over: enter the Resend key and sender under Admin > Settings, press "New API key for Leads" and enter it in Leads.

@@ -1,0 +1,51 @@
+{
+  "name": "Group coaching updates",
+  "slug": "group-coaching-updates",
+  "website": "martinpavion.com",
+  "headline": "Group coaching updates",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 8,
+    "page": "https://martinpavion.com/group-coaching/"
+  },
+  "submit_text": "Keep Me Updated",
+  "steps": [
+    {
+      "title": "Keep me updated",
+      "fields": [
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First Name",
+          "required": true,
+          "prefill": "first_name"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last Name",
+          "required": true,
+          "prefill": "last_name"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "email",
+          "required": true
+        },
+        {
+          "key": "consent",
+          "type": "checkbox",
+          "label": "Agreement",
+          "options": [
+            {
+              "value": "I Agree to this site's terms & conditions",
+              "label": "I Agree to this site's terms & conditions"
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ]
+}
