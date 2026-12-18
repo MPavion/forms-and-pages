@@ -8,6 +8,7 @@
 - **Update 3:** quizzes and self-assessments (points per answer, several totals, score bands, results page on the private link, results email), and new question types: drop-down, slider, rating scale, grid, signature, phone in any country. Show-only-if rules can combine several answers. Forms can have up to 40 steps. Templates for the ADHD self-assessment and the "#1 subconscious block" quiz from martinpavion.com.
 
 - **Update 4:** the drag-and-drop form builder (three panels, drag and drop, right-click menu, compact view, undo and redo, autosave, copy and paste between forms, preview at three sizes, publish), every form assigned to a website, and the hand-drawn admin look.
+- **Update 5:** one form on several websites, each in its own look, embedded or on its own page; entries remember the website used and filter by it.
 
 ## Next
 
@@ -27,6 +28,6 @@
 
 ## Needs Martin
 
-- Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details).
+- Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details), and give each website its logo, colour and font under Sites > Look.
 - Before switch-over: enter the Resend key and sender under Admin > Settings, press "New API key for Leads" and enter it in Leads.
 - Say yes to the switch-over steps in [SERVER.md](SERVER.md).

@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Services\Forms\FormLinks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -19,6 +21,9 @@ class Form extends Model
     public const FONTS = ['system' => 'Device default', 'inter' => 'Inter', 'grotesque' => 'Bricolage Grotesque headings, Inter text'];
 
     public const DEFAULT_COLOUR = '#2563eb';
+
+    /** Set by forSite(): the website this form is being shown on, when it is not the main one. */
+    protected ?Site $shownOn = null;
 
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
@@ -108,34 +113,107 @@ class Form extends Model
         return collect($steps ?? $this->liveSteps())->flatMap(fn ($s) => $s['fields'] ?? [])->values()->all();
     }
 
+    /** Extra websites this form is also shown on. Its main website is site(). */
+    public function sites(): BelongsToMany
+    {
+        return $this->belongsToMany(Site::class);
+    }
+
+    /** @return Collection<int, Site> the main website first, then the others */
+    public function allSites(): Collection
+    {
+        return collect([$this->site])->merge($this->sites)->filter()->unique('id')->values();
+    }
+
+    /** One of this form's websites, by its short name. */
+    public function siteBySlug(?string $slug): ?Site
+    {
+        return $slug ? $this->allSites()->firstWhere('slug', $slug) : null;
+    }
+
+    /** The website of this form that a page address belongs to, e.g. "https://www.example.com/quiz". */
+    public function siteByUrl(?string $url): ?Site
+    {
+        $host = strtolower((string) parse_url((string) $url, PHP_URL_HOST));
+
+        return $host ? $this->allSites()->first(fn (Site $s) => in_array($host, $s->hosts(), true)) : null;
+    }
+
+    /**
+     * Show this form as it appears on one of its websites (its look, name and privacy details).
+     * Null goes back to the main website.
+     */
+    public function forSite(?Site $site): static
+    {
+        $this->shownOn = $site && $site->workspace_id === $this->workspace_id ? $site : null;
+
+        return $this;
+    }
+
+    /** The website the form is being shown for: the one set with forSite(), else its main one. */
+    public function brandSite(): ?Site
+    {
+        return $this->shownOn ?? $this->site;
+    }
+
+    /** The website's colour, else the form's own, else the default. */
     public function colour(): string
     {
-        return preg_match('/^#[0-9a-fA-F]{6}$/', (string) $this->brand_colour) ? $this->brand_colour : self::DEFAULT_COLOUR;
+        foreach ([$this->brandSite()?->brand_colour, $this->brand_colour] as $c) {
+            if (preg_match('/^#[0-9a-fA-F]{6}$/', (string) $c)) {
+                return $c;
+            }
+        }
+
+        return self::DEFAULT_COLOUR;
+    }
+
+    public function logo(): ?string
+    {
+        return $this->brandSite()?->logo_url ?: $this->logo_url ?: null;
+    }
+
+    public function fontStack(): string
+    {
+        return Site::fontStack($this->brandSite()?->font);
     }
 
     public function brandName(): string
     {
-        return (string) ($this->site?->name ?: $this->controller() ?: $this->name);
+        return (string) ($this->brandSite()?->name ?: $this->controller() ?: $this->name);
     }
 
     public function controller(): string
     {
-        return (string) ($this->controller_name ?: $this->site?->controller_name ?: $this->site?->name ?: $this->workspace?->name);
+        $site = $this->brandSite();
+
+        return (string) ($this->controller_name ?: $site?->controller_name ?: $site?->name ?: $this->workspace?->name);
     }
 
     public function controllerDetails(): ?string
     {
-        return $this->controller_details ?: $this->site?->controller_details;
+        return $this->controller_details ?: $this->brandSite()?->controller_details;
     }
 
     public function privacyContact(): ?string
     {
-        return $this->privacy_email ?: $this->site?->privacy_email ?: $this->site?->reply_to;
+        $site = $this->brandSite();
+
+        return $this->privacy_email ?: $site?->privacy_email ?: $site?->reply_to;
     }
 
-    public function publicUrl(): string
+    /** The privacy notice, worded for the website the form is being shown on. */
+    public function privacyUrl(): string
     {
-        return FormLinks::route('forms.start', $this->slug);
+        $site = $this->shownOn && $this->shownOn->id !== $this->site_id ? ['site' => $this->shownOn->slug] : [];
+
+        return route('forms.privacy', ['slug' => $this->slug] + $site);
+    }
+
+    /** The form's own page on Forms and Pages. For a website other than the main one, it is shown in that website's look. */
+    public function publicUrl(?Site $site = null): string
+    {
+        return FormLinks::route('forms.start', ['slug' => $this->slug] + ($site && $site->id !== $this->site_id ? ['site' => $site->slug] : []));
     }
 
     public function embedScriptUrl(): string
@@ -156,14 +234,14 @@ class Form extends Model
     }
 
     /**
-     * Sites allowed to show this form in a frame: the site's domains plus any extra ones on the form,
+     * Sites allowed to show this form in a frame: the domains of all its websites plus any extra ones on the form,
      * as https origins, with and without www.
      *
      * @return list<string>
      */
     public function embedOrigins(): array
     {
-        return collect(preg_split('/[\s,]+/', (string) $this->site?->domains."\n".$this->embed_sites))
+        return collect(preg_split('/[\s,]+/', $this->allSites()->pluck('domains')->implode("\n")."\n".$this->embed_sites))
             ->map(fn ($s) => self::origin($s))->filter()
             ->flatMap(fn ($o) => [$o, preg_match('#^https://www\.#', $o) ? str_replace('https://www.', 'https://', $o) : str_replace('https://', 'https://www.', $o)])
             ->unique()->values()->all();

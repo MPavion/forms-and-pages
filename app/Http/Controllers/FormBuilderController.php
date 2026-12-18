@@ -30,6 +30,7 @@ class FormBuilderController extends Controller
         $user = $request->user();
         abort_unless($user?->is_admin && $user->workspace_id === $form->workspace_id, 403);
         $steps = $form->steps ?? [];
+        $form->forSite($form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null)); // ?site= previews another website's look
 
         return response()->view('forms.preview', [
             'form' => $form,

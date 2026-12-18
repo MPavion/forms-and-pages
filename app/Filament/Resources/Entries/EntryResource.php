@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Entries;
 use App\Filament\Resources\Entries\Pages\ListEntries;
 use App\Filament\Resources\Entries\Pages\ViewEntry;
 use App\Models\Entry;
+use App\Models\Site;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
@@ -34,7 +35,7 @@ class EntryResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereHas('form', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()));
+        return parent::getEloquentQuery()->with('site', 'form.site')->whereHas('form', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()));
     }
 
     public static function canCreate(): bool
@@ -107,6 +108,7 @@ class EntryResource extends Resource
                     ->state(fn (Entry $r) => $r->answers['company'] ?? $r->answers['company_name_manual'] ?? trim(($r->answers['first_name'] ?? '').' '.($r->answers['last_name'] ?? '')) ?: ($r->email ?: 'Not given yet'))
                     ->description(fn (Entry $r) => $r->email),
                 TextColumn::make('form.name')->label('Form')->badge(),
+                TextColumn::make('website')->label('Website')->state(fn (Entry $r) => $r->site?->name ?? $r->form?->site?->name)->toggleable(),
                 TextColumn::make('status')->badge()->formatStateUsing(fn ($state, Entry $r) => $r->statusLabel())->color(fn ($state) => Entry::COLOURS[$state] ?? 'gray')
                     ->description(fn (Entry $r) => $r->abandoned_at && ! $r->isDone() ? 'Stopped, '.$r->reminders_sent.' reminder'.($r->reminders_sent === 1 ? '' : 's').' sent' : null),
                 TextColumn::make('updated_at')->label('Last activity')->since()->sortable(),
@@ -114,6 +116,12 @@ class EntryResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('form_id')->label('Form')->relationship('form', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id())),
+                SelectFilter::make('site_id')->label('Website')
+                    ->options(fn () => Site::where('workspace_id', CurrentWorkspace::id())->orderBy('name')->pluck('name', 'id'))
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->where(fn (Builder $q) => $q->where('site_id', $data['value'])
+                            ->orWhere(fn (Builder $q) => $q->whereNull('site_id')->whereHas('form', fn (Builder $f) => $f->where('site_id', $data['value']))))
+                        : $query),
                 SelectFilter::make('status')->options(Entry::STATUSES),
                 TernaryFilter::make('abandoned')->label('Stopped part way')
                     ->queries(true: fn (Builder $query) => $query->whereNotNull('abandoned_at')->whereNotIn('status', ['completed', 'awaiting_documents']),

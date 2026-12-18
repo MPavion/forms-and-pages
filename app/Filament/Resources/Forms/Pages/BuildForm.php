@@ -75,7 +75,7 @@ class BuildForm extends Page
             'scored' => (bool) $form->scoring,
             'unpublished' => $form->hasUnpublishedChanges(),
             'published' => $form->isPublished(),
-            'site' => $form->site?->name,
+            'site' => $form->allSites()->pluck('name')->implode(', '),
             'colour' => $form->colour(),
             'previewUrl' => route('admin.forms.preview', $form),
             'formId' => $form->id,

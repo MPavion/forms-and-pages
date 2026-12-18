@@ -10,7 +10,7 @@
     <style>
         :root { --brand: {{ $form->colour() }}; }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f5f6f8; color: #1f2933; }
+        body { margin: 0; font-family: {!! $form->fontStack() !!}; background: #f5f6f8; color: #1f2933; }
         header { background: #fff; border-bottom: 3px solid var(--brand); }
         .bar { max-width: 860px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
         .bar img { max-height: 48px; max-width: 200px; object-fit: contain; }
@@ -43,7 +43,7 @@
 <body @class(['embed' => $embed])>
 @unless ($embed)
 <header><div class="bar">
-    @if ($form->logo_url)<img src="{{ $form->logo_url }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
+    @if ($form->logo())<img src="{{ $form->logo() }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
     <span class="name">{{ $form->brandName() }}</span>
 </div></header>
 @endunless
@@ -79,7 +79,7 @@
                     <li>Used only for this enquiry{{ $form->consentLabel() ? ', and shared only as you agree below' : '' }}. Never sold.</li>
                     <li>Any documents you upload are permanently deleted after {{ $form->delete_files_after_days }} days.</li>
                 </ul>
-                <a href="{{ route('forms.privacy', $form->slug) }}" target="_blank" rel="noopener">Read our privacy notice</a>
+                <a href="{{ $form->privacyUrl() }}" target="_blank" rel="noopener">Read our privacy notice</a>
             </div>
         </div>
         <div id="thanks" class="done" hidden><h2>Thank you</h2><p id="thanks-text"></p><p id="thanks-more" hidden>When you have your documents to hand, you can upload them with the secure link we have just emailed you, or come back to this page.</p></div>
@@ -88,7 +88,7 @@
 <footer>
     {{ $form->controller() }}{{ $form->controllerDetails() ? ' · '.$form->controllerDetails() : '' }}<br>
     @if ($form->privacyContact())Questions about your data: <a href="mailto:{{ $form->privacyContact() }}">{{ $form->privacyContact() }}</a> · @endif
-    <a href="{{ route('forms.privacy', $form->slug) }}" target="_blank" rel="noopener">Privacy notice</a>
+    <a href="{{ $form->privacyUrl() }}" target="_blank" rel="noopener">Privacy notice</a>
 </footer>
 @unless ($done)
 <script src="{{ asset('vendor/surveyjs/survey.core.min.js') }}"></script>

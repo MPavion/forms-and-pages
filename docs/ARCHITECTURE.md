@@ -6,10 +6,10 @@
 |---|---|
 | `Workspace` | An account. Holds the API key hash other systems use (`newApiKey()`, `forApiKey()`), and the do-not-email list (`suppresses()`). `Workspace::main()` is Martin's. Room to sell accounts later. |
 | `User` | Admin login. `is_admin` + `workspace_id`. Two-step login with an authenticator app (Filament AppAuthentication, with recovery codes). |
-| `Site` | A website forms appear on: its domains (one per line, allowed to embed), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
-| `Form` | One form. `steps` (and `scoring`) are the **draft**; `publish()` copies them to a new `FormVersion` and points `published_version_id` at it. Also look (logo, colour, `look`, `font`), extra embed sites, webhook, reminder timing, how long files are kept. |
+| `Site` | A website forms appear on: its domains (one per line, allowed to embed), `slug` (short name for links, made from the name, unique per workspace), look (`logo_url`, `brand_colour`, `font` from `Site::FONTS`), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
+| `Form` | One form. `steps` (and `scoring`) are the **draft**; `publish()` copies them to a new `FormVersion` and points `published_version_id` at it. `site_id` is its main website; `sites()` (table `form_site`) the other websites it is also on; `allSites()` both. `forSite($site)` sets the website it is shown for, and `colour()`, `logo()`, `fontStack()`, `brandName()`, `controller()`, `privacyContact()`, `privacyUrl()` follow it (website look first, then the form's own). Also look (logo, colour, `look`, `font`, used where the website has none), extra embed sites, webhook, reminder timing, how long files are kept. |
 | `FormVersion` | A published copy of the steps and scoring, numbered per form. |
-| `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
+| `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. `site_id` is the website the person used (null on older entries: the main website); `brandedForm()` returns the form set to that website, used by the page, emails and unsubscribe. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
 | `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe. For drop-off reports. |
 | `Suppression` | Do-not-email list per workspace. |
@@ -54,9 +54,9 @@ The admin look: `resources/builder/admin-theme.css`, added to every admin page b
 
 Public (`routes/web.php`), all throttled, no login (the token is the key):
 
-- `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link.
+- `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link. The website used is `?site={short-name}` if it is one of the form's websites, else (embedded) the website whose domain matches the page address `src`, else the main website.
 - `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`.
-- `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the site's domains and the form's extra embed sites.
+- `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
 - `POST /f/{slug}/{token}/save|upload|complete`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
 - `admin-files/...` document downloads for signed-in admins of that workspace.
 
@@ -85,3 +85,4 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - `PublicUrl::$resolver` lets tests fake DNS.
 - The builder sits inside `wire:ignore`, so Livewire never redraws it; anything it needs from the server comes back from `saveDraft`/`publishDraft`. Alpine bindings inside hidden (`x-show`) panes still run, so guard them with `x-if` when the field may lack that property.
 - `tests/Unit` is kept with a `.gitkeep` so `php artisan test` finds both test folders.
+- `Form::forSite()` changes the model in memory only. Entries loaded together can share one Form instance, so anything that shows or emails a form for an entry must call `$entry->brandedForm()` first rather than reuse `$entry->form` as it was left.

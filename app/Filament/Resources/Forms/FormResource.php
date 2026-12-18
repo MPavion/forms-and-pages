@@ -7,6 +7,7 @@ use App\Filament\Resources\Forms\Pages\CreateForm;
 use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Models\Form;
+use App\Models\Site;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
 use App\Support\CurrentWorkspace;
@@ -53,7 +54,10 @@ class FormResource extends Resource
             Section::make('Form')->columns(2)->schema([
                 TextInput::make('name')->label('Name (only you see this)')->required()->maxLength(120),
                 Select::make('site_id')->label('Website')->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()))
-                    ->required()->helperText('The website this form is for. Its web addresses may show the form, and emails go out in its name.'),
+                    ->required()->helperText('The main website for this form. Private links made by Martin\'s Leads use it.'),
+                Select::make('sites')->label('Also on these websites')->multiple()->preload()
+                    ->relationship('sites', 'name', fn (Builder $query) => $query->where('sites.workspace_id', CurrentWorkspace::id()))
+                    ->helperText('Each website shows the form in its own look, and emails to people go out in the name of the website they used.'),
                 TextInput::make('slug')->label('Web address')->prefix('/f/')->required()->maxLength(80)
                     ->regex('/^[a-z0-9]+(-[a-z0-9]+)*$/')->unique(ignoreRecord: true)
                     ->helperText('Lower case letters, numbers and dashes. Changing it breaks links already sent and embeds already pasted.'),
@@ -62,7 +66,7 @@ class FormResource extends Resource
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
             ]),
-            Section::make('Look')->columns(3)->schema([
+            Section::make('Look')->description('Used only where the website has no look of its own (set under Sites).')->columns(3)->collapsed()->schema([
                 ColorPicker::make('brand_colour')->label('Brand colour')->regex('/^#[0-9a-fA-F]{6}$/'),
                 TextInput::make('logo_url')->label('Logo web address')->url()->maxLength(250),
             ]),
@@ -72,12 +76,9 @@ class FormResource extends Resource
                 TextInput::make('privacy_email')->label('Privacy contact email')->email()->maxLength(200),
             ]),
             Section::make('Show on a website')->collapsible()->schema([
-                Text::make(fn (?Form $record) => new HtmlString($record?->exists
-                    ? '<strong>Paste this where the form should appear:</strong><br><code style="user-select:all;word-break:break-all">'.e($record->embedSnippet()).'</code>'
-                        .'<br><span style="color:#888">Add data-redirect="https://…" to go to a thank-you page when it is finished. Plain link: '.e($record->publicUrl()).'</span>'
-                    : 'Save the form first.')),
+                Text::make(fn (?Form $record) => new HtmlString($record?->exists ? self::whereToShow($record) : 'Save the form first.')),
                 Textarea::make('embed_sites')->label('Other web addresses that may show it')->rows(2)
-                    ->helperText('On top of the website\'s own addresses. One per line; secure (https) sites only.')
+                    ->helperText('On top of the websites\' own addresses. One per line; secure (https) sites only.')
                     ->rule(fn () => function ($attr, $value, $fail) {
                         foreach (preg_split('/[\s,]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) as $site) {
                             if (! Form::origin($site)) {
@@ -163,6 +164,20 @@ class FormResource extends Resource
     }
 
     /** A readable list of the questions. */
+    /** The embed code (the same on every website) and the form's own link for each of its websites. */
+    public static function whereToShow(Form $form): string
+    {
+        $links = $form->allSites()->map(fn (Site $site) => '<li><strong>'.e($site->name).'</strong>'.($site->id === $form->site_id ? ' (main)' : '')
+            .': <code style="user-select:all;word-break:break-all">'.e($form->publicUrl($site)).'</code></li>')->implode('');
+
+        return '<strong>Embed on any of its websites</strong> (WordPress, Astro or any page). Paste this where the form should appear:<br>'
+            .'<code style="user-select:all;word-break:break-all">'.e($form->embedSnippet()).'</code>'
+            .'<br><span style="color:#888">It works out which website it is on and uses that website\'s look. In Astro, add is:inline: '
+            .'<code style="user-select:all;word-break:break-all">'.e(str_replace(' async>', ' async is:inline>', $form->embedSnippet())).'</code>. '
+            .'Add data-redirect="https://…" to go to a thank-you page when it is finished.</span>'
+            .'<br><br><strong>Or link to its own page on Forms and Pages</strong>, one per website, each in that website\'s look:<ul style="margin:4px 0 0 18px;list-style:disc">'.$links.'</ul>';
+    }
+
     public static function preview(array $steps): string
     {
         $html = '';
@@ -225,7 +240,11 @@ class FormResource extends Resource
             ]))
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('site_id')->label('Website')->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id())),
+                SelectFilter::make('site_id')->label('Website')
+                    ->options(fn () => Site::where('workspace_id', CurrentWorkspace::id())->orderBy('name')->pluck('name', 'id'))
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->where(fn (Builder $q) => $q->where('site_id', $data['value'])->orWhereHas('sites', fn (Builder $s) => $s->where('sites.id', $data['value'])))
+                        : $query),
             ])
             ->recordUrl(fn (Form $r) => self::getUrl('build', ['record' => $r]))
             ->columns([

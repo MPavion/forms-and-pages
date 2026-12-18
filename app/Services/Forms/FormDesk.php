@@ -7,6 +7,7 @@ use App\Models\Entry;
 use App\Models\EntryFile;
 use App\Models\Form;
 use App\Models\FormEvent;
+use App\Models\Site;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -27,9 +28,10 @@ class FormDesk
     public function __construct(private readonly FormMailer $mailer) {}
 
     /** A new private copy of the form (from the open link or an embed). */
-    public function start(Form $form, array $meta = [], array $prefill = [], ?string $externalRef = null): Entry
+    public function start(Form $form, array $meta = [], array $prefill = [], ?string $externalRef = null, ?Site $site = null): Entry
     {
-        $entry = $form->entries()->create(['form_version_id' => $form->published_version_id, 'status' => 'opened', 'opened_at' => now(),
+        $entry = $form->entries()->create(['form_version_id' => $form->published_version_id, 'site_id' => $site?->id ?? $form->site_id,
+            'status' => 'opened', 'opened_at' => now(),
             'meta' => $meta ?: null, 'prefill' => $prefill ?: null, 'external_ref' => $externalRef]);
         FormEvent::log($entry, 'view');
 
@@ -40,7 +42,7 @@ class FormDesk
     public function linkFor(Form $form, string $externalRef, array $prefill = []): Entry
     {
         $entry = $form->entries()->firstOrCreate(['external_ref' => $externalRef],
-            ['form_version_id' => $form->published_version_id, 'status' => 'sent']);
+            ['form_version_id' => $form->published_version_id, 'site_id' => $form->site_id, 'status' => 'sent']);
         if ($prefill && ! $entry->isDone()) {
             $entry->update(['prefill' => array_merge($entry->prefill ?? [], $prefill), 'email' => $entry->email ?: $this->validEmail($prefill['email'] ?? null)]);
         }
@@ -450,11 +452,11 @@ class FormDesk
         if (! $to) {
             return false;
         }
-        $form = $entry->form;
+        $form = $entry->brandedForm(); // written as the website the person used
         $first = collect($entry->fields())->firstWhere('prefill', 'first_name');
         $name = $first ? trim((string) ($entry->answers[$first['key']] ?? '')) : '';
         $name = $name ?: (string) ($entry->prefill['first_name'] ?? '');
-        $from = (string) ($form->site?->from_name ?: $form->brandName());
+        $from = (string) ($form->brandSite()?->from_name ?: $form->brandName());
         $body = ($name ? "Hi {$name},\n\n" : "Hello,\n\n").$text."\n\nThanks,\n{$from}";
 
         return $this->mailer->send($entry, $to, $subject.': '.$form->headline, $body, $reminder);

@@ -1,5 +1,6 @@
 /* Forms and Pages: shows a form inside your page. Paste <script src="…/embed.js" async></script> where it should appear.
-   Optional: data-target="#css-selector" to place it elsewhere, data-redirect="https://…" to go to a page once it is finished.
+   Optional: data-target="#css-selector" to place it elsewhere, data-redirect="https://…" to go to a page once it is finished,
+   data-site="short-name" to show it in a particular website's look (normally worked out from the page's address).
    Listen for the "formsandpages:complete" event to run your own code (event.detail.missing is true when documents are still to come). */
 (function () {
     var START = {!! json_encode($start, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};
@@ -19,6 +20,8 @@
         var v = here.searchParams.get(k); if (v) q.set(k, v.slice(0, 250));
     });
     q.set('src', (location.origin + location.pathname).slice(0, 250));
+    var site = me.getAttribute('data-site') || (me.src ? new URL(me.src).searchParams.get('site') : '');
+    if (site) q.set('site', site.slice(0, 60));
     if (document.referrer) q.set('ref', document.referrer.slice(0, 250));
 
     var frame = document.createElement('iframe');
