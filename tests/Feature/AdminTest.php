@@ -25,6 +25,19 @@ class AdminTest extends TestCase
         }
     }
 
+    public function test_quiz_forms_and_their_results_show_in_the_admin(): void
+    {
+        $form = $this->makeForm();
+        $form->update(['scoring' => ['results' => [['total' => 'total', 'min' => 0, 'max' => 5, 'title' => 'Low band', 'text' => '']], 'email' => true]]);
+        $entry = Entry::create(['form_id' => $form->id, 'token' => str_repeat('e', 40), 'status' => 'completed', 'answers' => ['email' => 'a@b.co'],
+            'scores' => ['totals' => ['total' => ['score' => 2, 'max' => 5]], 'results' => [['total' => 'total', 'label' => 'Your score', 'score' => 2, 'max' => 5,
+                'title' => 'Low band', 'text' => '']], 'show_score' => true]]);
+        $this->actingAs($this->admin());
+
+        $this->get("/admin/forms/{$form->id}/edit")->assertOk()->assertSee('Low band')->assertSee('Results are emailed with a private link.');
+        $this->get("/admin/entries/{$entry->id}")->assertOk()->assertSee('2 out of 5 (Low band)');
+    }
+
     public function test_people_who_are_not_admins_are_kept_out(): void
     {
         $this->get('/admin/forms')->assertRedirect('/admin/login');

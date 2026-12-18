@@ -36,6 +36,8 @@ class FormWebhook
             'labels' => (object) $fields->whereNotIn('type', ['info'])->mapWithKeys(fn ($f) => [$f['key'] => $f['label']])->all(),
             'files' => $entry->files()->whereNull('deleted_at')->get()->map(fn ($f) => ['id' => $f->id, 'field' => $f->field, 'name' => $f->name, 'size' => $f->size])->all(),
             'missing_documents' => app(FormDesk::class)->missingDocuments($entry),
+            'results' => $entry->hasResults() ? ['totals' => (object) ($entry->scores['totals'] ?? []), 'results' => collect($entry->scores['results'])
+                ->map(fn ($r) => ['total' => $r['total'], 'score' => $r['score'], 'max' => $r['max'], 'title' => $r['title']])->all()] : null,
             'consent' => array_filter(['text' => $entry->meta['consent_text'] ?? null, 'at' => $entry->meta['consent_at'] ?? null]) ?: null,
             'source' => (object) collect($entry->meta ?? [])->except(['consent_text', 'consent_at'])->all(),
         ];

@@ -5,12 +5,17 @@ namespace App\Services\Forms;
 /** Ready-made forms, lifted from Martin's Leads. New forms start from one of these. */
 class FormTemplates
 {
-    public const LIST = ['utility_bills' => 'Utility bills comparison (Cut My Utility Bills)', 'enquiry' => 'Simple enquiry'];
+    public const LIST = ['utility_bills' => 'Utility bills comparison (Cut My Utility Bills)', 'enquiry' => 'Simple enquiry',
+        'self_assessment' => 'Self-assessment with scored results',
+        'adhd_reflection' => 'ADHD self-assessment (martinpavion.com)', 'blocks_to_success' => 'Blocks to Success quiz (martinpavion.com)'];
 
     public static function get(string $key): array
     {
         return match ($key) {
             'utility_bills' => self::utilityBills(),
+            'self_assessment' => self::selfAssessment(),
+            'adhd_reflection' => MartinPavionQuizzes::adhd(),
+            'blocks_to_success' => MartinPavionQuizzes::blocks(),
             default => self::enquiry(),
         };
     }
@@ -104,6 +109,42 @@ class FormTemplates
                     ['key' => 'notes', 'type' => 'textarea', 'label' => 'Anything we should know?'],
                 ]],
             ],
+        ];
+    }
+
+    /**
+     * A scored self-assessment: statements answered on the same scale, a total, and a result for each score band,
+     * shown on screen and emailed with a private link. Claude replaces the statements and results for each real one.
+     */
+    private static function selfAssessment(): array
+    {
+        $scale = [['value' => 'never', 'label' => 'Never', 'score' => 0], ['value' => 'sometimes', 'label' => 'Sometimes', 'score' => 1],
+            ['value' => 'often', 'label' => 'Often', 'score' => 2], ['value' => 'very_often', 'label' => 'Very often', 'score' => 3]];
+
+        return [
+            'headline' => 'Self-assessment',
+            'intro' => 'Answer honestly; there are no right or wrong answers. It takes about two minutes, and your answers are confidential.',
+            'thank_you' => 'Thank you for taking the self-assessment.',
+            'steps' => [
+                ['title' => 'How often do these apply to you?', 'fields' => [
+                    ['key' => 'statements', 'type' => 'grid', 'label' => 'Over the last six months…', 'required' => true, 'options' => $scale, 'rows' => [
+                        ['value' => 'statement_1', 'label' => 'First statement'],
+                        ['value' => 'statement_2', 'label' => 'Second statement'],
+                        ['value' => 'statement_3', 'label' => 'Third statement'],
+                    ]],
+                ]],
+                ['title' => 'Where should we send your results?', 'fields' => [
+                    ['key' => 'first_name', 'type' => 'text', 'label' => 'First name', 'required' => true, 'prefill' => 'first_name'],
+                    self::emailField('Email', 'Your results are shown on the next page and emailed to you with a private link.'),
+                    ['key' => 'consent', 'type' => 'checkbox', 'label' => 'Agreement', 'required' => true,
+                        'options' => [['value' => 'yes', 'label' => 'I agree to receive my results and related resources by email.']]],
+                ]],
+            ],
+            'scoring' => ['show_score' => true, 'email' => true, 'results' => [
+                ['min' => 0, 'max' => 3, 'title' => 'Low', 'text' => 'You scored {score} out of {max}.'],
+                ['min' => 4, 'max' => 6, 'title' => 'Moderate', 'text' => 'You scored {score} out of {max}.'],
+                ['min' => 7, 'max' => 9, 'title' => 'High', 'text' => 'You scored {score} out of {max}.'],
+            ]],
         ];
     }
 }

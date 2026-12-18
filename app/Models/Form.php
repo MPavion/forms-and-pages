@@ -20,7 +20,7 @@ class Form extends Model
 
     public const DEFAULT_COLOUR = '#2563eb';
 
-    protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'published_version_id',
+    protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
         'delete_files_after_days', 'active', 'imported_from'];
@@ -30,7 +30,7 @@ class Form extends Model
 
     protected function casts(): array
     {
-        return ['steps' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
+        return ['steps' => 'array', 'scoring' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'webhook_secret' => 'encrypted'];
     }
 
     protected static function booted(): void
@@ -72,7 +72,7 @@ class Form extends Model
     /** Copies the draft into a new numbered version and makes it the live one. */
     public function publish(?User $by = null): FormVersion
     {
-        $version = $this->versions()->create(['number' => (int) $this->versions()->max('number') + 1, 'steps' => $this->steps, 'published_by' => $by?->id]);
+        $version = $this->versions()->create(['number' => (int) $this->versions()->max('number') + 1, 'steps' => $this->steps, 'scoring' => $this->scoring ?: null, 'published_by' => $by?->id]);
         $this->forceFill(['published_version_id' => $version->id])->save();
         $this->setRelation('publishedVersion', $version);
 
@@ -86,13 +86,20 @@ class Form extends Model
 
     public function hasUnpublishedChanges(): bool
     {
-        return ! $this->isPublished() || $this->publishedVersion?->steps !== $this->steps;
+        return ! $this->isPublished() || $this->publishedVersion?->steps !== $this->steps
+            || ($this->publishedVersion?->scoring ?: null) !== ($this->scoring ?: null);
     }
 
     /** The steps people see: the published version. */
     public function liveSteps(): array
     {
         return $this->publishedVersion?->steps ?? [];
+    }
+
+    /** How the live version scores answers (quizzes and self-assessments), or null. */
+    public function liveScoring(): ?array
+    {
+        return $this->publishedVersion?->scoring ?: null;
     }
 
     /** @return list<array> every field across the live steps */

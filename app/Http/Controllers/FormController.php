@@ -128,7 +128,7 @@ class FormController extends Controller
         $entry->refresh();
 
         return response()->json(['ok' => true, 'message' => $form->thank_you ?: 'Thank you. We will be in touch shortly.',
-            'missing' => $this->desk->missingDocuments($entry)]);
+            'missing' => $this->desk->missingDocuments($entry), 'results' => $entry->hasResults()]);
     }
 
     /** The link at the bottom of every reminder. GET shows a button (so mail scanners do not unsubscribe people); POST does it. */

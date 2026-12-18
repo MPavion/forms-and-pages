@@ -8,7 +8,9 @@ use Illuminate\Support\Str;
  * Our own simple form format (steps of fields), lifted from Martin's Leads. The builder and the AI write it,
  * the server checks answers against it, and it is turned into SurveyJS JSON for the page.
  *
- * Field: {key, type, label, help?, required?, options?: [{value, label, icon?}], visible_if?: {field, equals|contains}, prefill?, default?}
+ * Field: {key, type, label, help?, required?, options?: [{value, label, icon?, score?, scores?}], rows? (grid), min?, max?, step?,
+ *   min_label?, max_label? (slider, rating), scored? and score_group? (quizzes), visible_if?, prefill?, default?}
+ * visible_if: {field, equals|not_equals|contains|at_least|at_most}, or {all: [...]} / {any: [...]}.
  */
 class FormSchema
 {
@@ -16,7 +18,21 @@ class FormSchema
         'choice_images' => 'Tick boxes with pictures', 'checkbox' => 'Tick boxes', 'radio' => 'Pick one', 'yes_no' => 'Yes or no',
         'text' => 'Short text', 'textarea' => 'Long text', 'email' => 'Email', 'uk_mobile' => 'UK mobile', 'uk_postcode' => 'UK postcode',
         'company_search' => 'Company search (Companies House)', 'number' => 'Number', 'date' => 'Date', 'file' => 'File upload', 'info' => 'Text only',
+        'dropdown' => 'Drop-down list', 'slider' => 'Slider', 'rating' => 'Rating scale', 'grid' => 'Grid (several rows, same choices)',
+        'signature' => 'Signature', 'phone' => 'Phone (any country)',
     ];
+
+    /** Types whose answers come from a list of options. Grid options are its columns. */
+    public const CHOICE_TYPES = ['choice_images', 'checkbox', 'radio', 'dropdown', 'grid'];
+
+    public const MAX_STEPS = 40;
+
+    public const MAX_FIELDS_PER_STEP = 60;
+
+    public const MAX_OPTIONS = 40;
+
+    /** A drawn signature as a PNG data address, at most about 300 KB. */
+    public const MAX_SIGNATURE = 300000;
 
     /** What we may already know about a lead, filled in for them. */
     public const PREFILL = ['company_name', 'company_number', 'site_postcode', 'building', 'first_name', 'last_name', 'email', 'mobile', 'website'];
@@ -32,54 +48,138 @@ class FormSchema
     {
         $out = [];
         $seen = [];
-        foreach (is_array($steps) ? array_slice($steps, 0, 6) : [] as $step) {
+        foreach (is_array($steps) ? array_slice($steps, 0, self::MAX_STEPS) : [] as $step) {
             $fields = [];
-            foreach (array_slice((array) ($step['fields'] ?? []), 0, 10) as $f) {
+            foreach (array_slice((array) ($step['fields'] ?? []), 0, self::MAX_FIELDS_PER_STEP) as $f) {
                 $type = $f['type'] ?? null;
-                $key = Str::snake(preg_replace('/[^A-Za-z0-9_ ]/', '', (string) ($f['key'] ?? '')));
+                $key = self::key($f['key'] ?? '');
                 if (! isset(self::TYPES[$type]) || $key === '' || isset($seen[$key]) || str_starts_with($key, '_')) {
                     continue;
                 }
-                $seen[$key] = true;
-                $field = ['key' => $key, 'type' => $type, 'label' => Str::limit(trim((string) ($f['label'] ?? Str::headline($key))), 200, '')];
+                $field = ['key' => $key, 'type' => $type, 'label' => Str::limit(trim((string) ($f['label'] ?? Str::headline($key))), 300, '')];
                 if (! empty($f['help'])) {
-                    $field['help'] = Str::limit(trim((string) $f['help']), 300, '');
+                    $field['help'] = Str::limit(trim((string) $f['help']), 500, '');
                 }
                 if ($type !== 'info' && ! empty($f['required'])) {
                     $field['required'] = true;
                 }
-                if (in_array($type, ['choice_images', 'checkbox', 'radio'], true)) {
-                    $field['options'] = collect((array) ($f['options'] ?? []))->take(12)->map(function ($o) {
-                        $o = is_array($o) ? $o : ['value' => $o, 'label' => $o];
-                        $value = Str::snake(preg_replace('/[^A-Za-z0-9_ ]/', '', (string) ($o['value'] ?? $o['label'] ?? '')));
-
-                        return $value === '' ? null : array_filter(['value' => $value, 'label' => Str::limit((string) ($o['label'] ?? Str::headline($value)), 80, ''),
-                            'icon' => in_array($o['icon'] ?? null, self::ICONS, true) ? $o['icon'] : null]);
-                    })->filter()->unique('value')->values()->all();
+                if (in_array($type, self::CHOICE_TYPES, true)) {
+                    $field['options'] = self::options($f['options'] ?? [], $type === 'choice_images');
                     if (! $field['options']) {
                         continue;
                     }
                 }
-                if (isset($f['default'])) {
-                    $field['default'] = is_array($f['default']) ? array_values(array_map('strval', $f['default'])) : (string) $f['default'];
+                if ($type === 'grid') {
+                    $field['rows'] = self::options($f['rows'] ?? [], false);
+                    if (! $field['rows']) {
+                        continue;
+                    }
+                }
+                if (in_array($type, ['slider', 'rating'], true)) {
+                    [$min, $max] = $type === 'rating' ? [0, 10] : [-100000, 100000];
+                    $field['min'] = (int) max($min, min($max, (int) ($f['min'] ?? ($type === 'rating' ? 1 : 0))));
+                    $field['max'] = (int) max($field['min'] + 1, min($max, (int) ($f['max'] ?? ($type === 'rating' ? 5 : 10))));
+                    $field['step'] = (int) max(1, min($field['max'] - $field['min'], (int) ($f['step'] ?? 1)));
+                    foreach (['min_label', 'max_label'] as $k) {
+                        if (filled($f[$k] ?? null)) {
+                            $field[$k] = Str::limit(trim((string) $f[$k]), 60, '');
+                        }
+                    }
+                    if (! empty($f['scored'])) {
+                        $field['scored'] = true;
+                    }
+                }
+                if (filled($f['score_group'] ?? null) && self::key($f['score_group']) !== '') {
+                    $field['score_group'] = self::key($f['score_group']);
+                }
+                if (isset($f['default']) && ! in_array($type, ['signature', 'file', 'grid'], true)) {
+                    $field['default'] = is_array($f['default']) ? array_values(array_map('strval', array_filter($f['default'], 'is_scalar'))) : (string) $f['default'];
                 }
                 if (in_array($f['prefill'] ?? null, self::PREFILL, true)) {
                     $field['prefill'] = $f['prefill'];
                 }
-                $cond = $f['visible_if'] ?? null;
-                if (is_array($cond) && isset($seen[$cond['field'] ?? '']) && (isset($cond['equals']) || isset($cond['contains']))) {
-                    $field['visible_if'] = isset($cond['contains'])
-                        ? ['field' => $cond['field'], 'contains' => (string) $cond['contains']]
-                        : ['field' => $cond['field'], 'equals' => (string) $cond['equals']];
+                if (is_array($f['visible_if'] ?? null) && ($cond = self::condition($f['visible_if'], $seen))) {
+                    $field['visible_if'] = $cond;
                 }
+                $seen[$key] = true;
                 $fields[] = $field;
             }
             if ($fields) {
-                $out[] = ['title' => Str::limit(trim((string) ($step['title'] ?? 'Step '.(count($out) + 1))), 80, ''), 'fields' => $fields];
+                $out[] = ['title' => Str::limit(trim((string) ($step['title'] ?? 'Step '.(count($out) + 1))), 120, ''), 'fields' => $fields];
             }
         }
 
         return $out;
+    }
+
+    /** A field or option key: lower case letters, numbers and underscores. */
+    public static function key(mixed $v): string
+    {
+        return Str::snake(preg_replace('/[^A-Za-z0-9_ ]/', '', (string) (is_scalar($v) ? $v : '')));
+    }
+
+    /** Choices (or grid rows): [{value, label, icon?, score?, scores?}]. Plain strings are accepted too. */
+    private static function options(mixed $options, bool $icons): array
+    {
+        return collect(is_array($options) ? $options : [])->take(self::MAX_OPTIONS)->map(function ($o) use ($icons) {
+            $o = is_array($o) ? $o : ['value' => $o, 'label' => $o];
+            $value = self::key($o['value'] ?? $o['label'] ?? '');
+            if ($value === '') {
+                return null;
+            }
+            $opt = ['value' => $value, 'label' => Str::limit((string) ($o['label'] ?? Str::headline($value)), 200, '')];
+            if ($icons && in_array($o['icon'] ?? null, self::ICONS, true)) {
+                $opt['icon'] = $o['icon'];
+            }
+            if (is_numeric($o['score'] ?? null)) {
+                $opt['score'] = self::number($o['score']);
+            }
+            $scores = collect(is_array($o['scores'] ?? null) ? $o['scores'] : [])
+                ->mapWithKeys(fn ($n, $g) => is_numeric($n) && self::key($g) !== '' ? [self::key($g) => self::number($n)] : [])->take(10)->all();
+            if ($scores) {
+                $opt['scores'] = $scores;
+            }
+
+            return $opt;
+        })->filter()->unique('value')->values()->all();
+    }
+
+    private static function number(mixed $n): int|float
+    {
+        $n = max(-10000, min(10000, (float) $n));
+
+        return floor($n) == $n ? (int) $n : round($n, 2);
+    }
+
+    /**
+     * A show-only-if rule about earlier questions: {field, equals | not_equals | contains | at_least | at_most},
+     * or {all: [rules]} / {any: [rules]} to combine them (one level deep).
+     */
+    private static function condition(array $c, array $seen, int $depth = 0): ?array
+    {
+        foreach (['all', 'any'] as $join) {
+            if (isset($c[$join]) && is_array($c[$join]) && $depth === 0) {
+                $parts = array_values(array_filter(array_map(fn ($x) => is_array($x) ? self::condition($x, $seen, 1) : null, array_slice($c[$join], 0, 10))));
+
+                return $parts ? [$join => $parts] : null;
+            }
+        }
+        $field = self::key($c['field'] ?? '');
+        if (! isset($seen[$field])) {
+            return null;
+        }
+        foreach (['equals', 'not_equals', 'contains'] as $op) {
+            if (isset($c[$op]) && is_scalar($c[$op])) {
+                return ['field' => $field, $op => (string) $c[$op]];
+            }
+        }
+        foreach (['at_least', 'at_most'] as $op) {
+            if (isset($c[$op]) && is_numeric($c[$op])) {
+                return ['field' => $field, $op => self::number($c[$op])];
+            }
+        }
+
+        return null;
     }
 
     /** What the other system (Leads) already knew about this person, by prefill key. */
@@ -107,7 +207,7 @@ class FormSchema
             }
             if (isset($f['prefill'], $known[$f['prefill']])) {
                 $answers[$f['key']] = $known[$f['prefill']];
-            } elseif (! in_array($f['type'], ['file', 'info', 'choice_images', 'checkbox'], true) && is_scalar($prefill[$f['key']] ?? null) && filled($prefill[$f['key']])) {
+            } elseif (! in_array($f['type'], ['file', 'info', 'choice_images', 'checkbox', 'grid', 'signature'], true) && is_scalar($prefill[$f['key']] ?? null) && filled($prefill[$f['key']])) {
                 $answers[$f['key']] = (string) $prefill[$f['key']];
             }
         }
@@ -133,16 +233,77 @@ class FormSchema
 
     public static function visible(array $field, array $answers): bool
     {
-        $c = $field['visible_if'] ?? null;
-        if (! $c) {
-            return true;
+        return ! isset($field['visible_if']) || self::holds($field['visible_if'], $answers);
+    }
+
+    /** Whether a show-only-if rule holds for these answers. Matches the rule the page builds for the browser. */
+    public static function holds(array $c, array $answers): bool
+    {
+        if (isset($c['all'])) {
+            return collect($c['all'])->every(fn ($x) => self::holds($x, $answers));
         }
-        $value = $answers[$c['field']] ?? null;
+        if (isset($c['any'])) {
+            return collect($c['any'])->contains(fn ($x) => self::holds($x, $answers));
+        }
+        $value = $answers[$c['field'] ?? ''] ?? null;
         if (isset($c['contains'])) {
             return is_array($value) && in_array($c['contains'], array_map('strval', $value), true);
         }
+        if (isset($c['at_least']) || isset($c['at_most'])) {
+            if (! is_numeric($value)) {
+                return false;
+            }
 
-        return is_array($value) ? in_array($c['equals'], $value, true) : (string) $value === $c['equals'];
+            return isset($c['at_least']) ? (float) $value >= $c['at_least'] : (float) $value <= $c['at_most'];
+        }
+        if (isset($c['not_equals'])) {
+            return is_array($value) ? ! in_array($c['not_equals'], $value, true) : (string) $value !== $c['not_equals'];
+        }
+
+        return is_array($value) ? in_array($c['equals'] ?? null, $value, true) : (string) $value === ($c['equals'] ?? null);
+    }
+
+    /** The same rule as a SurveyJS expression, for the browser. */
+    public static function expression(array $c): string
+    {
+        foreach (['all' => ' and ', 'any' => ' or '] as $join => $glue) {
+            if (isset($c[$join])) {
+                return implode($glue, array_map(fn ($x) => '('.self::expression($x).')', $c[$join]));
+            }
+        }
+        $f = '{'.$c['field'].'}';
+        $q = fn ($v) => "'".addslashes((string) $v)."'";
+
+        return match (true) {
+            isset($c['contains']) => "{$f} contains ".$q($c['contains']),
+            isset($c['not_equals']) => "{$f} != ".$q($c['not_equals']),
+            isset($c['at_least']) => "{$f} >= ".$c['at_least'],
+            isset($c['at_most']) => "{$f} <= ".$c['at_most'],
+            default => "{$f} = ".$q($c['equals'] ?? ''),
+        };
+    }
+
+    /** A phone number in any country: digits with an optional leading +. 00 becomes +. */
+    public static function normalisePhone(?string $v): ?string
+    {
+        $v = trim((string) $v);
+        if (! preg_match('/^\+?[\d\s().\-]{7,24}$/', $v)) {
+            return null;
+        }
+        $plus = str_starts_with($v, '+');
+        $digits = preg_replace('/\D/', '', $v);
+        if (! $plus && str_starts_with($digits, '00')) {
+            $plus = true;
+            $digits = substr($digits, 2);
+        }
+
+        return strlen($digits) >= 7 && strlen($digits) <= 15 ? ($plus ? '+' : '').$digits : null;
+    }
+
+    /** A drawn signature: a PNG picture as a data address, of a sensible size. */
+    public static function validSignature(mixed $v): bool
+    {
+        return is_string($v) && strlen($v) <= self::MAX_SIGNATURE && preg_match('#^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$#', $v) === 1;
     }
 
     public static function normaliseMobile(?string $v): ?string
@@ -187,10 +348,13 @@ class FormSchema
             $e['isRequired'] = true;
         }
         if (isset($f['visible_if'])) {
-            $c = $f['visible_if'];
-            $e['visibleIf'] = isset($c['contains']) ? "{{$c['field']}} contains '".addslashes($c['contains'])."'" : "{{$c['field']}} = '".addslashes($c['equals'])."'";
+            $e['visibleIf'] = self::expression($f['visible_if']);
         }
         $choices = fn () => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label']], $f['options'] ?? []);
+        if ($f['type'] === 'slider' && (isset($f['min_label']) || isset($f['max_label']))) {
+            $e['description'] = trim(($f['help'] ?? '').' '.implode(', ', array_filter([
+                isset($f['min_label']) ? $f['min'].' = '.$f['min_label'] : null, isset($f['max_label']) ? $f['max'].' = '.$f['max_label'] : null])));
+        }
 
         return $e + match ($f['type']) {
             'choice_images' => ['type' => 'imagepicker', 'multiSelect' => true, 'showLabel' => true, 'imageFit' => 'contain', 'imageHeight' => 72, 'imageWidth' => 96,
@@ -209,6 +373,16 @@ class FormSchema
             'date' => ['type' => 'text', 'inputType' => 'date'],
             'file' => ['type' => 'file', 'allowMultiple' => true, 'maxSize' => 10 * 1024 * 1024, 'storeDataAsText' => false, 'waitForUpload' => true,
                 'acceptedTypes' => '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp'],
+            'dropdown' => ['type' => 'dropdown', 'choices' => $choices(), 'placeholder' => 'Please choose…', 'searchEnabled' => count($f['options']) > 10],
+            'slider' => ['type' => 'slider', 'min' => $f['min'], 'max' => $f['max'], 'step' => $f['step']],
+            'rating' => ['type' => 'rating', 'rateMin' => $f['min'], 'rateMax' => $f['max'], 'rateStep' => $f['step'], 'displayMode' => 'buttons']
+                + (isset($f['min_label']) ? ['minRateDescription' => $f['min_label']] : []) + (isset($f['max_label']) ? ['maxRateDescription' => $f['max_label']] : []),
+            'grid' => ['type' => 'matrix', 'columns' => $choices(), 'rows' => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label']], $f['rows']),
+                'isAllRowRequired' => ! empty($f['required']), 'alternateRows' => true],
+            'signature' => ['type' => 'signaturepad', 'dataFormat' => 'png', 'signatureWidth' => 500, 'signatureHeight' => 180, 'allowClear' => true,
+                'penColor' => '#111827', 'placeholder' => 'Sign here with your finger or mouse'],
+            'phone' => ['type' => 'text', 'inputType' => 'tel', 'autocomplete' => 'tel', 'placeholder' => 'e.g. 07123 456789 or +33 6 12 34 56 78',
+                'validators' => [['type' => 'regex', 'regex' => '^\\s*\\+?[\\d\\s().\\-]{7,24}\\s*$', 'text' => 'Please enter a phone number, with the country code if outside the UK.']]],
             'info' => ['type' => 'html', 'html' => '<p>'.e($f['label']).'</p>'.(! empty($f['help']) ? '<p>'.e($f['help']).'</p>' : '')],
             default => ['type' => 'text'],
         };
