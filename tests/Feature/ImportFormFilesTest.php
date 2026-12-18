@@ -102,6 +102,8 @@ class ImportFormFilesTest extends TestCase
             );
             $options = fn ($steps) => array_sum(array_map(fn ($f) => count($f['options'] ?? []), array_merge(...array_map(fn ($s) => $s['fields'], $steps))));
             $this->assertSame($options($data['steps']), $options($clean), basename($file).' lost answer options');
+            $widths = fn ($steps) => count(array_filter(array_merge(...array_map(fn ($s) => $s['fields'], $steps)), fn ($f) => isset($f['width'])));
+            $this->assertSame($widths($data['steps']), $widths($clean), basename($file).' lost question widths');
             $rules = fn ($steps) => count(array_filter(array_merge(...array_map(fn ($s) => $s['fields'], $steps)), fn ($f) => isset($f['visible_if'])));
             $this->assertSame($rules($data['steps']), $rules($clean), basename($file).' lost show-only-if rules');
         }

@@ -121,7 +121,8 @@ class FormBuilderTest extends TestCase
     {
         $this->get('/admin/builder-assets/form-builder.js')->assertOk()->assertHeader('Content-Type', 'application/javascript; charset=utf-8');
         $this->get('/admin/builder-assets/sortable.js')->assertOk();
-        $this->get('/admin/builder-assets/admin-theme.css')->assertOk();
+        $this->get('/admin/builder-assets/sketch.css')->assertOk();
+        $this->get('/admin/builder-assets/admin-theme.css')->assertNotFound();
         $this->get('/admin/builder-assets/patrick-hand.woff2')->assertOk()->assertHeader('Content-Type', 'font/woff2');
         $this->get('/admin/builder-assets/.env')->assertNotFound();
         $this->get('/admin/builder-assets/app.php')->assertNotFound();

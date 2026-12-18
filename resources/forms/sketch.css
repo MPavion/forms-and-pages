@@ -1,0 +1,61 @@
+/*
+ * Forms and Pages: the optional "Hand-drawn sketch" style for a form (Form or Site > Look > Style).
+ * Cream paper, charcoal ink, the website's colour as the highlight, handwritten headings and buttons.
+ * Questions and answers keep the website's plain font so they stay easy to read.
+ * Handwriting: Patrick Hand by Patrick Wagesreiter, SIL Open Font License 1.1 (resources/builder/fonts/OFL.txt).
+ */
+@font-face { font-family: 'Patrick Hand'; font-style: normal; font-weight: 400; font-display: swap; src: url('patrick-hand.woff2') format('woff2'); }
+
+body.look-sketch {
+    --paper: #fbf6ea; --card: #fffdf7; --ink: #2b2a28; --ink-2: #5d5951;
+    --hand: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+    --wob: 14px 5px 12px 6px / 6px 12px 5px 14px; --wob-lg: 22px 8px 20px 10px / 10px 20px 8px 22px;
+    background: var(--paper); color: var(--ink);
+    background-image: radial-gradient(rgba(43,42,40,.035) 1px, transparent 1px); background-size: 14px 14px;
+    --sjs-general-backcolor: var(--card); --sjs-general-backcolor-dim: transparent; --sjs-general-forecolor: var(--ink);
+}
+body.look-sketch.embed { background: transparent; }
+.look-sketch header { background: var(--paper); border-bottom: 2px solid var(--ink); }
+.look-sketch .bar .name, .look-sketch h1, .look-sketch h2, .look-sketch .done h2 { font-family: var(--hand); font-weight: 400; }
+.look-sketch .bar .name { font-size: 1.6rem; }
+.look-sketch h1 { font-size: 2.3rem; line-height: 1.1; display: inline-block; padding-bottom: 6px;
+    background: linear-gradient(var(--brand), var(--brand)) bottom left / 100% 3px no-repeat; border-radius: 2px; }
+.look-sketch .intro { color: var(--ink-2); }
+
+/* Cards drawn in ink: one per question; the page itself stays paper. */
+.look-sketch .sd-root-modern, .look-sketch .sd-container-modern, .look-sketch .sd-page, .look-sketch .sd-body { background: transparent !important; }
+.look-sketch .sd-root-modern::before { display: none !important; }
+.look-sketch .done, .look-sketch .trust, .look-sketch .sd-element--with-frame {
+    background: var(--card) !important; border: 2px solid var(--ink) !important; border-radius: var(--wob-lg) !important;
+    box-shadow: 3px 3px 0 rgba(43,42,40,.15) !important;
+}
+.look-sketch .sd-body.sd-body--static, .look-sketch .sd-body .sd-body__page { padding-top: 12px; }
+.look-sketch .sd-page__title, .look-sketch .sd-title .sd-header__text .sd-title, .look-sketch .sd-progress-buttons__page-title,
+.look-sketch .sd-element__title.sd-element__title--expandable, .look-sketch .sd-page .sd-page__title .sv-string-viewer {
+    font-family: var(--hand) !important; font-weight: 400 !important; font-size: 1.6rem !important; color: var(--ink) !important;
+}
+.look-sketch .sd-question__title { color: var(--ink) !important; }
+
+/* Answer boxes: plain and readable, with ink edges. */
+.look-sketch .sd-input, .look-sketch .sd-dropdown, .look-sketch .sd-comment, .look-sketch .sd-text {
+    background: #fff !important; border-radius: 8px 3px 7px 4px / 4px 7px 3px 8px !important;
+    box-shadow: inset 0 0 0 1.5px var(--ink-2) !important;
+}
+.look-sketch .sd-input:focus, .look-sketch .sd-input:focus-within, .look-sketch .sd-dropdown:focus-within { box-shadow: inset 0 0 0 2px var(--brand) !important; }
+.look-sketch .sd-item__decorator { box-shadow: inset 0 0 0 1.8px var(--ink-2) !important; background: #fff !important; }
+.look-sketch .sd-item--checked .sd-item__decorator { background: var(--brand) !important; box-shadow: inset 0 0 0 1.8px var(--ink) !important; }
+.look-sketch .sd-rating__item, .look-sketch .sd-boolean { border-radius: var(--wob) !important; box-shadow: inset 0 0 0 1.5px var(--ink-2) !important; }
+
+/* Buttons: hand lettering in ink. */
+.look-sketch .sd-btn, .look-sketch .sd-navigation__complete-btn, .look-sketch .sd-navigation__next-btn, .look-sketch .sd-navigation__prev-btn {
+    font-family: var(--hand) !important; font-weight: 400 !important; font-size: 1.3rem !important; border-radius: var(--wob) !important;
+    border: 2px solid var(--ink) !important; box-shadow: 2px 2px 0 rgba(43,42,40,.2) !important; background: var(--card) !important; color: var(--ink) !important;
+}
+.look-sketch .sd-btn--action, .look-sketch .sd-navigation__next-btn, .look-sketch .sd-navigation__complete-btn { background: var(--brand) !important; color: #fff !important; }
+.look-sketch .sd-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .look-sketch .sd-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(43,42,40,.25) !important; } }
+@media (prefers-reduced-motion: reduce) { .look-sketch .sd-btn:hover { transform: none; } }
+
+/* Progress steps. */
+.look-sketch .sd-progress-buttons__list li .sd-progress-buttons__button { border: 1.8px solid var(--ink) !important; }
+.look-sketch .sd-progress-buttons__connector { border-top: 2px dashed var(--ink-2); background: transparent !important; }

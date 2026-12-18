@@ -104,28 +104,32 @@
           "type": "text",
           "label": "First Name",
           "required": true,
-          "prefill": "first_name"
+          "prefill": "first_name",
+          "width": "half"
         },
         {
           "key": "last_name",
           "type": "text",
           "label": "Last Name",
           "required": true,
-          "prefill": "last_name"
+          "prefill": "last_name",
+          "width": "half"
         },
         {
           "key": "email",
           "type": "email",
           "label": "Email Address",
           "required": true,
-          "prefill": "email"
+          "prefill": "email",
+          "width": "half"
         },
         {
           "key": "mobile",
           "type": "uk_mobile",
           "label": "Mobile Number",
           "required": true,
-          "prefill": "mobile"
+          "prefill": "mobile",
+          "width": "half"
         }
       ]
     },

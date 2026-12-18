@@ -20,7 +20,7 @@ class FormBuilderController extends Controller
         'survey.js' => ['public/vendor/surveyjs/survey.core.min.js', 'application/javascript'],
         'survey-ui.js' => ['public/vendor/surveyjs/survey-js-ui.min.js', 'application/javascript'],
         'survey.css' => ['public/vendor/surveyjs/survey-core.min.css', 'text/css'],
-        'admin-theme.css' => ['resources/builder/admin-theme.css', 'text/css'],
+        'sketch.css' => ['resources/forms/sketch.css', 'text/css'],
         'patrick-hand.woff2' => ['resources/builder/fonts/patrick-hand-latin.woff2', 'font/woff2'],
     ];
 
@@ -33,7 +33,7 @@ class FormBuilderController extends Controller
         $form->forSite($form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null)); // ?site= previews another website's look
 
         return response()->view('forms.preview', [
-            'form' => $form,
+            'form' => $form, 'layoutSteps' => $steps,
             'cfg' => ['survey' => FormSchema::toSurvey($steps), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }

@@ -1,345 +1,347 @@
 {
-    "name": "Blocks to Success quiz",
-    "slug": "blocks-to-success-quiz",
-    "website": "martinpavion.com",
-    "source": {
-        "plugin": "Fluent Forms",
-        "id": 17,
-        "page": "https://martinpavion.com/"
-    },
-    "headline": "What's your #1 subconscious block?",
-    "intro": "Take this 90-second self-assessment to identify what’s holding you back, and get a free self-hypnosis track designed to help you.",
-    "thank_you": "Thank you for taking the self-assessment.",
-    "steps": [
+  "name": "Blocks to Success quiz",
+  "slug": "blocks-to-success-quiz",
+  "website": "martinpavion.com",
+  "source": {
+    "plugin": "Fluent Forms",
+    "id": 17,
+    "page": "https://martinpavion.com/"
+  },
+  "headline": "What's your #1 subconscious block?",
+  "intro": "Take this 90-second self-assessment to identify what’s holding you back, and get a free self-hypnosis track designed to help you.",
+  "thank_you": "Thank you for taking the self-assessment.",
+  "steps": [
+    {
+      "title": "Why are you still stuck?",
+      "fields": [
         {
-            "title": "Why are you still stuck?",
-            "fields": [
-                {
-                    "key": "why",
-                    "type": "info",
-                    "label": "Why are you still stuck, even though you’re working harder than everyone else?",
-                    "help": "You’ve read the books and set the goals, yet something invisible keeps pulling you back. It’s not laziness — it’s a conflict between your conscious ambition and your subconscious programming."
-                },
-                {
-                    "key": "how",
-                    "type": "info",
-                    "label": "In less than 60 seconds, this assessment will identify exactly which of the three primary blocks is running your life: The Perfectionist, The Martyr, or The Imposter.",
-                    "help": "Stop guessing. Discover your specific block and receive a free self-hypnosis MP3 tailored to release it."
-                }
-            ]
+          "key": "why",
+          "type": "info",
+          "label": "Why are you still stuck, even though you’re working harder than everyone else?",
+          "help": "You’ve read the books and set the goals, yet something invisible keeps pulling you back. It’s not laziness — it’s a conflict between your conscious ambition and your subconscious programming."
         },
         {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "opportunity",
-                    "type": "radio",
-                    "label": "1. When you are offered a significant new opportunity, what is your immediate gut reaction?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "perfectionist",
-                            "label": "I need to research exactly how to execute this perfectly before I can say yes.",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        },
-                        {
-                            "value": "martyr",
-                            "label": "I can't possibly take this on; I'm already carrying everyone else's load.",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        },
-                        {
-                            "value": "imposter",
-                            "label": "They've made a mistake. I'm not actually qualified for this.",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "finished_project",
-                    "type": "radio",
-                    "label": "2. You’ve just finished a major project. How do you honestly feel about it?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "perfectionist",
-                            "label": "It’s okay, but I can list five things that should have been done better.",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        },
-                        {
-                            "value": "imposter",
-                            "label": "I got away with it this time, but sooner or later they’ll realise I’m winging it.",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        },
-                        {
-                            "value": "martyr",
-                            "label": "I’m exhausted because I ended up picking up the slack for everyone else.",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "saying_yes",
-                    "type": "radio",
-                    "label": "3. What is the primary reason you say \"yes\" to things you don't actually want to do?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "perfectionist",
-                            "label": "Control. If I don't do it myself, it won't be done to the right standard.",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        },
-                        {
-                            "value": "imposter",
-                            "label": "Fear. If I say no, they’ll think I’m not capable or committed.",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        },
-                        {
-                            "value": "martyr",
-                            "label": "Guilt. If I don't do it, nobody else will (or they'll suffer).",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "inner_critic",
-                    "type": "radio",
-                    "label": "4. What does your inner critic whisper to you most often?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "imposter",
-                            "label": "\"Who do you think you are?\"",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        },
-                        {
-                            "value": "martyr",
-                            "label": "\"Nobody appreciates how much you sacrifice.\"",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        },
-                        {
-                            "value": "perfectionist",
-                            "label": "\"It’s not good enough yet.\"",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "procrastinate",
-                    "type": "radio",
-                    "label": "5. When you procrastinate, what is usually the real reason?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "perfectionist",
-                            "label": "I’m waiting until I have the perfect plan, time, or resources to start.",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        },
-                        {
-                            "value": "martyr",
-                            "label": "I’m too busy putting out other people’s fires to focus on my own goals.",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        },
-                        {
-                            "value": "imposter",
-                            "label": "I’m secretly afraid that if I start, I’ll expose my lack of ability.",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "mistake",
-                    "type": "radio",
-                    "label": "6. When you make a mistake, what is the immediate emotional fallout?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "martyr",
-                            "label": "Resentment. This only happened because I’m so overstretched helping everyone else.",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        },
-                        {
-                            "value": "imposter",
-                            "label": "Panic. This is the proof they needed that I’m a fraud.",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        },
-                        {
-                            "value": "perfectionist",
-                            "label": "Shame. I should have known better or worked harder.",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Your #1 subconscious block",
-            "fields": [
-                {
-                    "key": "magic_wand",
-                    "type": "radio",
-                    "label": "7. If you could wave a magic wand, what would you give yourself right now?",
-                    "required": true,
-                    "options": [
-                        {
-                            "value": "perfectionist",
-                            "label": "Peace. To finally turn off the constant pressure to improve.",
-                            "scores": {
-                                "perfectionist": 1
-                            }
-                        },
-                        {
-                            "value": "imposter",
-                            "label": "Certainty. To know for sure that I actually belong here and I'm not just lucky.",
-                            "scores": {
-                                "imposter": 1
-                            }
-                        },
-                        {
-                            "value": "martyr",
-                            "label": "Appreciation. For someone to finally take care of me for once.",
-                            "scores": {
-                                "martyr": 1
-                            }
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "title": "Where should I send your free MP3?",
-            "fields": [
-                {
-                    "key": "first_name",
-                    "type": "text",
-                    "label": "First Name",
-                    "required": true,
-                    "prefill": "first_name"
-                },
-                {
-                    "key": "last_name",
-                    "type": "text",
-                    "label": "Last Name",
-                    "prefill": "last_name"
-                },
-                {
-                    "key": "email",
-                    "type": "email",
-                    "label": "Email",
-                    "required": true,
-                    "prefill": "email",
-                    "help": "Your results are shown straight away and emailed to you with a private link."
-                },
-                {
-                    "key": "consent",
-                    "type": "checkbox",
-                    "label": "Consent",
-                    "options": [
-                        {
-                            "value": "yes",
-                            "label": "I'd like to receive helpful follow-up emails. I can unsubscribe any time."
-                        }
-                    ]
-                }
-            ]
+          "key": "how",
+          "type": "info",
+          "label": "In less than 60 seconds, this assessment will identify exactly which of the three primary blocks is running your life: The Perfectionist, The Martyr, or The Imposter.",
+          "help": "Stop guessing. Discover your specific block and receive a free self-hypnosis MP3 tailored to release it."
         }
-    ],
-    "scoring": {
-        "show_score": false,
-        "email": true,
-        "totals": [
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "opportunity",
+          "type": "radio",
+          "label": "1. When you are offered a significant new opportunity, what is your immediate gut reaction?",
+          "required": true,
+          "options": [
             {
-                "key": "perfectionist",
-                "label": "The Perfectionist"
+              "value": "perfectionist",
+              "label": "I need to research exactly how to execute this perfectly before I can say yes.",
+              "scores": {
+                "perfectionist": 1
+              }
             },
             {
-                "key": "martyr",
-                "label": "The Martyr"
+              "value": "martyr",
+              "label": "I can't possibly take this on; I'm already carrying everyone else's load.",
+              "scores": {
+                "martyr": 1
+              }
             },
             {
-                "key": "imposter",
-                "label": "The Imposter"
+              "value": "imposter",
+              "label": "They've made a mistake. I'm not actually qualified for this.",
+              "scores": {
+                "imposter": 1
+              }
             }
-        ],
-        "results": [
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "finished_project",
+          "type": "radio",
+          "label": "2. You’ve just finished a major project. How do you honestly feel about it?",
+          "required": true,
+          "options": [
             {
-                "section": "block",
-                "highest": "perfectionist",
-                "title": "Your #1 block: The Perfectionist",
-                "text": "DRAFT for Martin to rewrite. You chose the Perfectionist's answer {score:perfectionist} times out of 7.\n\nNothing you do ever feels finished. You hold back until the plan, the time and the resources are perfect, and when something is done you can still list five things that should have been better. Underneath it is a belief that being good enough is not safe.\n\nMARTIN: put the link to the Perfectionist MP3 here."
+              "value": "perfectionist",
+              "label": "It’s okay, but I can list five things that should have been done better.",
+              "scores": {
+                "perfectionist": 1
+              }
             },
             {
-                "section": "block",
-                "highest": "martyr",
-                "title": "Your #1 block: The Martyr",
-                "text": "DRAFT for Martin to rewrite. You chose the Martyr's answer {score:martyr} times out of 7.\n\nYou carry everyone else's load and put your own goals last. You say yes out of guilt, end up exhausted, and quietly wish someone would take care of you for once. Underneath it is a belief that your worth comes from what you give.\n\nMARTIN: put the link to the Martyr MP3 here."
+              "value": "imposter",
+              "label": "I got away with it this time, but sooner or later they’ll realise I’m winging it.",
+              "scores": {
+                "imposter": 1
+              }
             },
             {
-                "section": "block",
-                "highest": "imposter",
-                "title": "Your #1 block: The Imposter",
-                "text": "DRAFT for Martin to rewrite. You chose the Imposter's answer {score:imposter} times out of 7.\n\nHowever much you achieve, part of you waits to be found out. New opportunities feel like a mistake, success feels like luck, and a slip feels like proof. Underneath it is a belief that you do not truly belong.\n\nMARTIN: put the link to the Imposter MP3 here."
+              "value": "martyr",
+              "label": "I’m exhausted because I ended up picking up the slack for everyone else.",
+              "scores": {
+                "martyr": 1
+              }
             }
-        ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "saying_yes",
+          "type": "radio",
+          "label": "3. What is the primary reason you say \"yes\" to things you don't actually want to do?",
+          "required": true,
+          "options": [
+            {
+              "value": "perfectionist",
+              "label": "Control. If I don't do it myself, it won't be done to the right standard.",
+              "scores": {
+                "perfectionist": 1
+              }
+            },
+            {
+              "value": "imposter",
+              "label": "Fear. If I say no, they’ll think I’m not capable or committed.",
+              "scores": {
+                "imposter": 1
+              }
+            },
+            {
+              "value": "martyr",
+              "label": "Guilt. If I don't do it, nobody else will (or they'll suffer).",
+              "scores": {
+                "martyr": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "inner_critic",
+          "type": "radio",
+          "label": "4. What does your inner critic whisper to you most often?",
+          "required": true,
+          "options": [
+            {
+              "value": "imposter",
+              "label": "\"Who do you think you are?\"",
+              "scores": {
+                "imposter": 1
+              }
+            },
+            {
+              "value": "martyr",
+              "label": "\"Nobody appreciates how much you sacrifice.\"",
+              "scores": {
+                "martyr": 1
+              }
+            },
+            {
+              "value": "perfectionist",
+              "label": "\"It’s not good enough yet.\"",
+              "scores": {
+                "perfectionist": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "procrastinate",
+          "type": "radio",
+          "label": "5. When you procrastinate, what is usually the real reason?",
+          "required": true,
+          "options": [
+            {
+              "value": "perfectionist",
+              "label": "I’m waiting until I have the perfect plan, time, or resources to start.",
+              "scores": {
+                "perfectionist": 1
+              }
+            },
+            {
+              "value": "martyr",
+              "label": "I’m too busy putting out other people’s fires to focus on my own goals.",
+              "scores": {
+                "martyr": 1
+              }
+            },
+            {
+              "value": "imposter",
+              "label": "I’m secretly afraid that if I start, I’ll expose my lack of ability.",
+              "scores": {
+                "imposter": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "mistake",
+          "type": "radio",
+          "label": "6. When you make a mistake, what is the immediate emotional fallout?",
+          "required": true,
+          "options": [
+            {
+              "value": "martyr",
+              "label": "Resentment. This only happened because I’m so overstretched helping everyone else.",
+              "scores": {
+                "martyr": 1
+              }
+            },
+            {
+              "value": "imposter",
+              "label": "Panic. This is the proof they needed that I’m a fraud.",
+              "scores": {
+                "imposter": 1
+              }
+            },
+            {
+              "value": "perfectionist",
+              "label": "Shame. I should have known better or worked harder.",
+              "scores": {
+                "perfectionist": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your #1 subconscious block",
+      "fields": [
+        {
+          "key": "magic_wand",
+          "type": "radio",
+          "label": "7. If you could wave a magic wand, what would you give yourself right now?",
+          "required": true,
+          "options": [
+            {
+              "value": "perfectionist",
+              "label": "Peace. To finally turn off the constant pressure to improve.",
+              "scores": {
+                "perfectionist": 1
+              }
+            },
+            {
+              "value": "imposter",
+              "label": "Certainty. To know for sure that I actually belong here and I'm not just lucky.",
+              "scores": {
+                "imposter": 1
+              }
+            },
+            {
+              "value": "martyr",
+              "label": "Appreciation. For someone to finally take care of me for once.",
+              "scores": {
+                "martyr": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Where should I send your free MP3?",
+      "fields": [
+        {
+          "key": "first_name",
+          "type": "text",
+          "label": "First Name",
+          "required": true,
+          "prefill": "first_name",
+          "width": "half"
+        },
+        {
+          "key": "last_name",
+          "type": "text",
+          "label": "Last Name",
+          "prefill": "last_name",
+          "width": "half"
+        },
+        {
+          "key": "email",
+          "type": "email",
+          "label": "Email",
+          "required": true,
+          "prefill": "email",
+          "help": "Your results are shown straight away and emailed to you with a private link."
+        },
+        {
+          "key": "consent",
+          "type": "checkbox",
+          "label": "Consent",
+          "options": [
+            {
+              "value": "yes",
+              "label": "I'd like to receive helpful follow-up emails. I can unsubscribe any time."
+            }
+          ]
+        }
+      ]
     }
+  ],
+  "scoring": {
+    "show_score": false,
+    "email": true,
+    "totals": [
+      {
+        "key": "perfectionist",
+        "label": "The Perfectionist"
+      },
+      {
+        "key": "martyr",
+        "label": "The Martyr"
+      },
+      {
+        "key": "imposter",
+        "label": "The Imposter"
+      }
+    ],
+    "results": [
+      {
+        "section": "block",
+        "highest": "perfectionist",
+        "title": "Your #1 block: The Perfectionist",
+        "text": "DRAFT for Martin to rewrite. You chose the Perfectionist's answer {score:perfectionist} times out of 7.\n\nNothing you do ever feels finished. You hold back until the plan, the time and the resources are perfect, and when something is done you can still list five things that should have been better. Underneath it is a belief that being good enough is not safe.\n\nMARTIN: put the link to the Perfectionist MP3 here."
+      },
+      {
+        "section": "block",
+        "highest": "martyr",
+        "title": "Your #1 block: The Martyr",
+        "text": "DRAFT for Martin to rewrite. You chose the Martyr's answer {score:martyr} times out of 7.\n\nYou carry everyone else's load and put your own goals last. You say yes out of guilt, end up exhausted, and quietly wish someone would take care of you for once. Underneath it is a belief that your worth comes from what you give.\n\nMARTIN: put the link to the Martyr MP3 here."
+      },
+      {
+        "section": "block",
+        "highest": "imposter",
+        "title": "Your #1 block: The Imposter",
+        "text": "DRAFT for Martin to rewrite. You chose the Imposter's answer {score:imposter} times out of 7.\n\nHowever much you achieve, part of you waits to be found out. New opportunities feel like a mistake, success feels like luck, and a slip feels like proof. Underneath it is a belief that you do not truly belong.\n\nMARTIN: put the link to the Imposter MP3 here."
+      }
+    ]
+  }
 }

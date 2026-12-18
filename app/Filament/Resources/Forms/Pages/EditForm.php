@@ -28,6 +28,7 @@ class EditForm extends EditRecord
                 }),
             Action::make('open')->label('Open form')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->visible(fn (Form $record) => $record->isPublished())->url(fn (Form $record) => $record->publicUrl(), true),
+            FormResource::duplicateAction(),
         ];
     }
 }

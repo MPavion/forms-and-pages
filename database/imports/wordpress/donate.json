@@ -17,13 +17,15 @@
           "key": "first_name",
           "type": "text",
           "label": "First Name",
-          "prefill": "first_name"
+          "prefill": "first_name",
+          "width": "half"
         },
         {
           "key": "last_name",
           "type": "text",
           "label": "Last Name",
-          "prefill": "last_name"
+          "prefill": "last_name",
+          "width": "half"
         },
         {
           "key": "email",

@@ -18,14 +18,16 @@
           "type": "text",
           "label": "First",
           "required": true,
-          "prefill": "first_name"
+          "prefill": "first_name",
+          "width": "half"
         },
         {
           "key": "last_name",
           "type": "text",
           "label": "Last",
           "required": true,
-          "prefill": "last_name"
+          "prefill": "last_name",
+          "width": "half"
         },
         {
           "key": "select_6",

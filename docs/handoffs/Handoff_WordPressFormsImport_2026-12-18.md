@@ -43,7 +43,7 @@ Each file becomes an unpublished draft under the website it names (`martinpavion
 Checked by loading every draft locally, publishing it on a local copy and putting our page next to a screenshot of the original.
 
 **Layout (what makes the copies look different)**
-1. Questions side by side. Fluent and Gravity put first and last name, address lines, email and phone, and day/month/year in two or three columns. We show one per row. (Planned: Builder update 3.)
+1. Questions side by side: **now matched.** Update 7 added question widths, and the copies use them (first and last name, address lines, email and phone in halves; day, month and year of birth in thirds).
 2. Compact look. Every question sits in its own white card, so the intake form's first step is about 4,100 pixels tall here against about 1,300 on martinpavion.com. A plain, compact look without cards is needed.
 3. Placeholder text inside boxes ("e.g., Jane", "Email Address"). Not in our format.
 4. Rich text blocks: headings, bold, lists, links, pictures, coloured section bands and boxed agreements. Our text block is plain, with a 300-character label and 500-character help. Long intros and the intake form's agreements are squeezed into it. (Planned: Builder update 3.)
@@ -72,5 +72,5 @@ Multi-step forms, required questions, drop-downs, tick boxes, pick-one, long tex
 ## Next
 
 - Martin's OK to run `php artisan forms:import-files` on the server, then he checks each draft in the builder.
-- Gaps 2, 7 and 9 are small and could go into the next builder update; 1, 3, 4, 5 and 6 fit Builder update 3; 8 and 11 are new.
+- Gaps 2, 7 and 9 are small and could go into the next builder update; 3, 4, 5 and 6 fit Builder update 3; 8 and 11 are new.
 - An export from each plugin to check gap 14.

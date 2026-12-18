@@ -19,6 +19,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -66,7 +67,8 @@ class FormResource extends Resource
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
             ]),
-            Section::make('Look')->description('Used only where the website has no look of its own (set under Sites).')->columns(3)->collapsed()->schema([
+            Section::make('Look')->description('Logo and colour are used only where the website has none (set under Sites).')->columns(3)->collapsed()->schema([
+                Select::make('look')->label('Style')->options(Form::LOOKS)->default('site')->selectablePlaceholder(false),
                 ColorPicker::make('brand_colour')->label('Brand colour')->regex('/^#[0-9a-fA-F]{6}$/'),
                 TextInput::make('logo_url')->label('Logo web address')->url()->maxLength(250),
             ]),
@@ -263,8 +265,29 @@ class FormResource extends Resource
                 Action::make('build')->label('Build')->icon(Heroicon::OutlinedPencilSquare)->url(fn (Form $r) => self::getUrl('build', ['record' => $r])),
                 Action::make('open')->label('Open')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->url(fn (Form $r) => $r->publicUrl(), true)
                     ->visible(fn (Form $r) => $r->isPublished()),
+                Action::make('preview')->label('Preview')->icon(Heroicon::OutlinedEye)->color('gray')
+                    ->url(fn (Form $r) => route('admin.forms.preview', $r), true),
+                self::duplicateAction(),
                 EditAction::make()->label('Settings'),
             ]);
+    }
+
+    /** Copies a form as a new unpublished draft and opens the copy in the builder. */
+    public static function duplicateAction(?\Closure $form = null): Action
+    {
+        $source = fn (?Form $record) => $form ? $form() : $record;
+
+        return Action::make('duplicate')->label('Duplicate')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
+            ->modalHeading('Duplicate this form')
+            ->modalDescription('The copy gets the same questions, scoring, websites, look and settings. It starts as a draft, so nobody can fill it in until you publish it. Entries are not copied.')
+            ->schema([TextInput::make('name')->label('Name of the copy')->required()->maxLength(120)])
+            ->fillForm(fn (?Form $record) => ['name' => 'Copy of '.$source($record)->name])
+            ->modalSubmitActionLabel('Duplicate')
+            ->action(function (array $data, ?Form $record, $livewire) use ($source) {
+                $copy = $source($record)->duplicate($data['name']);
+                Notification::make()->success()->title('Copy made')->body('You are now editing the copy.')->send();
+                $livewire->redirect(self::getUrl('build', ['record' => $copy]));
+            });
     }
 
     public static function getPages(): array

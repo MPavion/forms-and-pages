@@ -32,6 +32,21 @@ Each form can have a **report guide** (Admin > AI reports > Report guides): plai
 
 A form keeps its main website and can also be on others ("Also on these websites"). Each website has its own look (logo, colour, font) and a short name for links (for example `spiritualjourneywork-com`). The same embed code works on every website, WordPress or Astro: it works out which website it sits on from the page address (or `data-site`). Each website also gets its own link to the form's page on Forms and Pages (`/f/{slug}?site={short-name}`). Every entry remembers the website the person used, and the page, privacy notice, thank-you and reminder emails all use that website's look, name and sender. The form list and the entries list filter by website (including forms shared with it). The form's own look is now only used where the website has none. 10 new tests.
 
-## Update 7 — Fluent Forms and Gravity Forms copied in (2026-12-18)
+## Update 7 — the brain's look for the admin, sketch as a form style, branding from the brain (2026-12-18)
+
+The admin drops the hand-drawn look and now looks like Martin's brain: indigo, with the brain's periwinkle page, sidebar and top bar. The builder matches: plain font, hairline borders, indigo for the selection and the main button, red only for problems. The hand-drawn look becomes an optional **style** for forms ("Hand-drawn sketch": cream paper, ink outlines, handwritten headings and buttons, questions in a plain font), chosen per website or per form (forms follow their website by default). Each website can point at its **brand item in the brain** (for example #99 for martinpavion.com): its colour, headline and text fonts, logo and style are read from it when linked and every night, and anything typed under the website's Look wins. Brand colours too light for white button text are darkened just enough to be readable (4.5:1). Corrected the 11 Dec note about payments. 12 new tests.
+
+## Update 7 (continued) — questions side by side (2026-12-18)
+
+Each question has a width: full, half or a third (builder: Basics > Width). Questions sit side by side while the row has room, and one under another on phones. The builder shows the rows as they will look. 3 new tests.
+
+## Update 7 (continued) — forms first, duplicate, phone/tablet/desktop layouts, better preview (2026-12-18)
+
+- **New form** starts blank or as a copy of any form (`CreateForm`); the built-in templates left the picker (`FormTemplates` stays in code).
+- **Duplicate** on the forms list, the builder and Settings (`Form::duplicate()`): a draft copy with questions, scoring, websites, look and settings; no entries, versions or webhook secret; the report guide comes across switched off.
+- **Responsive layout:** each question has a width per screen (`width`, `width_tablet`, `width_phone`). By default thirds become halves on tablets and everything is full on phones. The builder has a Desktop/Tablet/Phone switch; the form page marks `html[data-device]` from the screen (the host page's screen when embedded, sent by embed.js) and `FormSchema::layoutCss()` applies the widths.
+- **Preview:** opens on the layout being edited, picks the website, jumps to any step or the thank-you page, opens full screen; Preview on the forms list.
+
+## Update 8 — Fluent Forms and Gravity Forms copied in (2026-12-18)
 
 Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Utility Bills (Gravity Forms) as files in `database/imports/wordpress`, and `forms:import-files`, which loads them as unpublished drafts under their website and warns about anything our format cannot hold. A gap list of what the copies cannot yet match is in [the handoff](handoffs/Handoff_WordPressFormsImport_2026-12-18.md). 5 new tests.

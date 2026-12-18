@@ -44,62 +44,73 @@
           "type": "text",
           "label": "First",
           "required": true,
-          "prefill": "first_name"
+          "prefill": "first_name",
+          "width": "half"
         },
         {
           "key": "last_name",
           "type": "text",
           "label": "Last",
           "required": true,
-          "prefill": "last_name"
+          "prefill": "last_name",
+          "width": "half"
         },
         {
           "key": "address_address_line_1",
           "type": "text",
-          "label": "Address Line 1"
+          "label": "Address Line 1",
+          "width": "half"
         },
         {
           "key": "address_address_line_2",
           "type": "text",
-          "label": "Address Line 2"
+          "label": "Address Line 2",
+          "width": "half"
         },
         {
           "key": "address_city",
           "type": "text",
-          "label": "City"
+          "label": "City",
+          "width": "half"
         },
         {
           "key": "address_state",
           "type": "text",
-          "label": "County / State"
+          "label": "County / State",
+          "width": "half"
         },
         {
           "key": "address_zip",
           "type": "uk_postcode",
-          "label": "Postcode / Zip Code"
+          "label": "Postcode / Zip Code",
+          "width": "half"
         },
         {
           "key": "address_country",
           "type": "text",
           "label": "Country",
-          "default": "United Kingdom"
+          "default": "United Kingdom",
+          "width": "half"
         },
         {
           "key": "phone_7",
           "type": "phone",
           "label": "Phone Number (Mobile preferred)",
-          "required": true
+          "required": true,
+          "width": "half"
         },
         {
           "key": "email",
           "type": "email",
           "label": "Email",
-          "required": true
+          "required": true,
+          "width": "half"
         },
         {
           "key": "input_text",
           "type": "text",
-          "label": "Nickname"
+          "label": "Nickname",
+          "width": "half"
         },
         {
           "key": "checkbox",
@@ -119,7 +130,8 @@
               "value": "Whatsapp",
               "label": "Whatsapp"
             }
-          ]
+          ],
+          "width": "half"
         },
         {
           "key": "select_20",
@@ -135,12 +147,14 @@
               "value": "Female",
               "label": "Female"
             }
-          ]
+          ],
+          "width": "half"
         },
         {
           "key": "input_text_1",
           "type": "text",
-          "label": "Preferred Gender & Pronouns"
+          "label": "Preferred Gender & Pronouns",
+          "width": "half"
         },
         {
           "key": "dropdown",
@@ -271,7 +285,8 @@
               "value": "31st",
               "label": "31st"
             }
-          ]
+          ],
+          "width": "third"
         },
         {
           "key": "dropdown_1",
@@ -326,12 +341,14 @@
               "value": "December",
               "label": "December"
             }
-          ]
+          ],
+          "width": "third"
         },
         {
           "key": "dropdown_2",
           "type": "number",
-          "label": "Year of Birth"
+          "label": "Year of Birth",
+          "width": "third"
         },
         {
           "key": "checkbox_41",

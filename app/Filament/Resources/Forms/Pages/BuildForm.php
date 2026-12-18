@@ -54,6 +54,7 @@ class BuildForm extends Page
                 ->url(fn () => EntryResource::getUrl('index').'?filters[form_id][value]='.$this->form()->id),
             Action::make('open')->label('Open live form')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->visible(fn () => $this->form()->isPublished())->url(fn () => $this->form()->publicUrl(), true),
+            FormResource::duplicateAction(fn () => $this->form()),
         ];
     }
 
@@ -78,6 +79,7 @@ class BuildForm extends Page
             'site' => $form->allSites()->pluck('name')->implode(', '),
             'colour' => $form->colour(),
             'previewUrl' => route('admin.forms.preview', $form),
+            'sites' => $form->allSites()->map(fn ($s) => ['slug' => $s->slug, 'name' => $s->name])->values()->all(),
             'formId' => $form->id,
         ];
     }
