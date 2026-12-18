@@ -45,7 +45,7 @@ class PdfMaker
         }
         $shot = Browsershot::html($html)->format('A4')->margins(18, 16, 18, 16)->showBackground()
             ->noSandbox()->timeout(60);
-        foreach (['node' => 'setNodeBinary', 'npm' => 'setNpmBinary', 'chrome' => 'setChromePath'] as $key => $method) {
+        foreach (['node' => 'setNodeBinary', 'npm' => 'setNpmBinary', 'chrome' => 'setChromePath', 'node_modules' => 'setNodeModulePath'] as $key => $method) {
             if ($path = config("reports.pdf.{$key}")) {
                 $shot->{$method}($path);
             }

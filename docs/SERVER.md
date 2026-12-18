@@ -41,5 +41,5 @@ cd /path/to/the/forms/app && npm install puppeteer   # downloads its own Chrome 
 php8.3 artisan tinker --execute="echo strlen(app(App\Services\Reports\PdfMaker::class)->bytes(App\Models\EntryReport::where('status','ready')->first()));"
 ```
 
-If Node or Chrome are not on the usual path, set `BROWSERSHOT_NODE`, `BROWSERSHOT_NPM` or `BROWSERSHOT_CHROME` in `.env`. Then switch "PDF reports" on under Admin > Settings, and "Attach a PDF" on each report guide that should send one.
+If Node or Chrome are not on the usual path, set `BROWSERSHOT_NODE`, `BROWSERSHOT_NPM` or `BROWSERSHOT_CHROME` in `.env`. Puppeteer installed outside the app folder (so the git checkout stays clean): `BROWSERSHOT_NODE_MODULES=/home/martinsleads/browsershot/node_modules`. Then switch "PDF reports" on under Admin > Settings, and "Attach a PDF" on each report guide that should send one.
 

@@ -35,5 +35,6 @@ return [
     // Martin's brain, where marking criteria are kept. The token is entered under Admin > Settings.
     'brain_url' => 'https://brain.pavion.net/mcp',
     // PDF reports (Browsershot). Only needed when node, npm or Chrome are not where Browsershot looks.
-    'pdf' => ['node' => env('BROWSERSHOT_NODE'), 'npm' => env('BROWSERSHOT_NPM'), 'chrome' => env('BROWSERSHOT_CHROME')],
+    'pdf' => ['node' => env('BROWSERSHOT_NODE'), 'npm' => env('BROWSERSHOT_NPM'), 'chrome' => env('BROWSERSHOT_CHROME'),
+        'node_modules' => env('BROWSERSHOT_NODE_MODULES')], // Puppeteer installed outside the app folder
 ];
