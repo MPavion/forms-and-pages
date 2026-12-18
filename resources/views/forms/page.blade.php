@@ -65,6 +65,7 @@
         @else
             <div class="done"><h2>Thank you</h2><p>{{ $form->thank_you ?: 'We have your details and will be in touch shortly.' }}</p></div>
         @endif
+        @if ($report ?? null)@include('forms.partials.report', ['report' => $report])@endif
     @else
         <h1>{{ $uploadOnly ? 'Upload your documents' : $form->headline }}</h1>
         @if (! $uploadOnly && $form->intro)<p class="intro">{{ $form->intro }}</p>@endif

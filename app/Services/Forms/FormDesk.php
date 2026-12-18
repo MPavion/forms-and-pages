@@ -9,6 +9,7 @@ use App\Models\Form;
 use App\Models\FormEvent;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\Reports\ReportDesk;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
@@ -166,6 +167,7 @@ class FormDesk
         }
         $this->tellTeam($entry, $missing ? 'Form completed, documents to come' : 'Form completed');
         $this->webhook($entry, $missing ? 'form.awaiting_documents' : 'form.completed');
+        app(ReportDesk::class)->queue($entry); // an AI report, when the form has a report guide switched on
 
         return [];
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Entry;
+use App\Models\EntryReport;
 use App\Models\Form;
 use App\Models\FormEvent;
 use App\Models\Site;
@@ -11,8 +12,10 @@ use App\Services\Forms\CompaniesHouse;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormLinks;
 use App\Services\Forms\FormSchema;
+use App\Services\Reports\PdfMaker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -89,6 +92,7 @@ class FormController extends Controller
         return response()->view('forms.page', [
             'form' => $form, 'entry' => $entry, 'cfg' => $cfg, 'uploadOnly' => $uploadOnly, 'done' => $entry->isDone() && ! $uploadOnly, 'embed' => $embed,
             'files' => $entry->files()->whereNull('deleted_at')->get(['field', 'name']),
+            'report' => $entry->isDone() && ! $uploadOnly ? EntryReport::with('guide')->firstWhere('entry_id', $entry->id) : null,
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer')
             ->header('Content-Security-Policy', $form->frameAncestors());
     }
@@ -190,6 +194,26 @@ class FormController extends Controller
      * A live form, or, for a slug this service does not have, a redirect to the same address on the old
      * Leads system (so links and embeds made before the move keep working). 404 when neither applies.
      */
+    /** Their report as a PDF, when PDF reports are on and the report is shown to them. */
+    public function reportPdf(string $slug, string $token)
+    {
+        [, $entry] = $this->resolveOrFail($slug, $token);
+        $report = EntryReport::with('guide')->firstWhere('entry_id', $entry->id);
+        if (! $report?->isVisible() || ! $report->guide?->pdf || ! PdfMaker::ready()) {
+            return redirect($entry->url());
+        }
+        try {
+            $pdf = app(PdfMaker::class)->bytes($report);
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect($entry->url());
+        }
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug($report->title ?: 'report').'.pdf"', 'X-Robots-Tag' => 'noindex']);
+    }
+
     private function form(string $slug, Request $request): Form|Response
     {
         $form = Form::with('site', 'sites', 'publishedVersion', 'workspace')->where('slug', $slug)->first();

@@ -13,7 +13,11 @@
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
 | `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe. For drop-off reports. |
 | `Suppression` | Do-not-email list per workspace. |
-| `Setting` | Encrypted key/value settings entered in the admin (`resend_api_key`, `mail_from_email`, `mail_from_name`, `companies_house_key`, `public_domain`, `operator_details`). |
+| `Setting` | Encrypted key/value settings entered in the admin (`resend_api_key`, `mail_from_email`, `mail_from_name`, `companies_house_key`, `public_domain`, `operator_details`; for AI reports `anthropic_api_key`, `gemini_api_key`, `openai_api_key`, `brain_token`, `brain_url`, `ai_default_provider`, `ai_monthly_cap_gbp`, `pdf_enabled`; for Notifuse `notifuse_url`, `notifuse_workspace_id`, `notifuse_api_key`, `notifuse_field`). |
+| `ReportGuide` | One per form: `guide` (instructions), `brain_items` (ids of brain items with the marking criteria), `disclaimer`, `provider`/`model`/`backup_provider`, `hold_for_review`, `min_answers`, `active`. `providerChain()` gives the main AI then the backup. |
+| `EntryReport` | One per entry: status (queued, writing, held, ready, skipped, failed, over_cap), title, summary, `sections` [{heading, body}], `inputs` (what was sent, including brain item titles), tokens, `cost_micro_usd`, approval, `edited`, `emailed_at`. Visible to the person only when ready. |
+| `EntryReportEmail` | A follow-up email written with a report: position, subject, body, spam and AI-sounding scores and notes, status (waiting, sent, stopped). `dueAt()` = approval (or writing) time + gap × position. |
+| `AiUsage` | Calls, tokens and cost per day, provider and model. `spentThisMonthGbp()`, `capGbp()`, `underCap()`. |
 
 ## The form format (`App\Services\Forms\FormSchema`)
 
@@ -50,6 +54,17 @@ The admin look: `resources/builder/admin-theme.css`, added to every admin page b
 - `CompaniesHouse` — business name lookup for `company_search` fields.
 - `EntryExport` — CSV download, protected against spreadsheet formula injection.
 
+## AI reports (`app/Services/Ai`, `app/Services/Reports`, `config/reports.php`)
+
+- `AiClient::json(provider, model, system, prompt, schema)` → `AiReply` (data, tokens, cost). Claude through `anthropic-ai/sdk` (beta messages, `fallbacks: 'default'` with the server-side fallback beta, JSON schema output, effort medium); Gemini `generateContent` with `responseJsonSchema`; OpenAI chat completions with a strict `json_schema`. Records `AiUsage`. Tests use `AiClient::$fake` or `AiClient::$anthropicTransport`.
+- `BrainClient` — reads brain items over MCP (initialize, then `tools/call get-item`), JSON or SSE replies, cached 10 minutes, through `PublicUrl`. Tests use `BrainClient::$fake`.
+- `ReportDesk` — `queue()` (called from `FormDesk::complete()`), `write()` (thin check, monthly limit, compose, hold or ready, admin notice on hold or failure), `compose()` (house rules + guide + criteria + answers, tries the main AI then the backup), `approve()`, `emailReady()`, `catchUp()`. Contact details, uploads, signatures and the first name field are never sent to the AI (the first name is used only to greet).
+- `ReportDesk::composeEmails()` writes the follow-ups after the report (`EMAIL_RULES`, `EMAIL_SCHEMA`) and runs each through `Humaniser` (copied from Leads, no AI call); `sendDueEmails()` (from `catchUp()`) sends one due email per report per run. Tick boxes: `ReportGuide::ticked()`, `tickFields()`, `tickWording()`; guide columns `email_count`, `email_gap_days`, `email_guide`, `email_consent_field`.
+- `NotifuseClient` — `contacts.getByEmail`, `contacts.upsert`, `lists.subscribe`, `lists.list` with the Bearer API key; merges this survey into the JSON contact field `notifuse_field` (default `custom_json_1`) under `ReportGuide::notifuseKey()`. `App\Jobs\SyncEntryToNotifuse` (4 tries) is queued from `ReportDesk::queue()` when the guide's `newsletter_field` is ticked, even if reports are off; it keeps `meta.notifuse_at` / `meta.notifuse_error` (left out of the webhook). Tests use `NotifuseClient::$fake`.
+- `PdfMaker` — Browsershot from `resources/views/reports/pdf.blade.php`; on when Setting `pdf_enabled` is set. Optional paths `BROWSERSHOT_NODE`, `BROWSERSHOT_NPM`, `BROWSERSHOT_CHROME`. Tests use `PdfMaker::$fake`.
+- `App\Jobs\WriteEntryReport` — one try, 15-minute timeout.
+- Prices per model are in `config/reports.php`. Model names contain dots, so read them with `config('reports.prices')[$model]`, not dot notation.
+
 ## Routes
 
 Public (`routes/web.php`), all throttled, no login (the token is the key):
@@ -57,6 +72,7 @@ Public (`routes/web.php`), all throttled, no login (the token is the key):
 - `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link. The website used is `?site={short-name}` if it is one of the form's websites, else (embedded) the website whose domain matches the page address `src`, else the main website.
 - `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`.
 - `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
+- `GET /f/{slug}/{token}/report.pdf` their report as a PDF (only when PDF reports are on and the report is shown; otherwise back to their page).
 - `POST /f/{slug}/{token}/save|upload|complete`, `GET|POST /f/{slug}/{token}/unsubscribe`, `GET /f/{slug}/companies|postcode|privacy`.
 - `admin-files/...` document downloads for signed-in admins of that workspace.
 
@@ -68,12 +84,13 @@ API (`routes/api.php`), with the workspace key as a Bearer token (made under Adm
 - `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 
-Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings. Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
+Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait). Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
 
 ## Commands and scheduler (`routes/console.php`)
 
 - `forms:remind` every 15 minutes — abandoned-form reminders and document reminders.
 - `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.
+- `reports:catch-up` every 15 minutes — emails ready reports held overnight, sends due follow-up emails, then writes reports paused by the monthly limit once there is room.
 - `forms:make-admin {email} {--name}` — makes or resets an admin.
 - `forms:import-leads --database= --files= --slug=* --site= --webhook=` — copies forms and entries from Martin's Leads, read-only. Keeps tokens, sets `external_ref` to `lead:{id}`, marks webhooks as already sent, copies documents. Safe to run twice.
 
@@ -85,4 +102,5 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - `PublicUrl::$resolver` lets tests fake DNS.
 - The builder sits inside `wire:ignore`, so Livewire never redraws it; anything it needs from the server comes back from `saveDraft`/`publishDraft`. Alpine bindings inside hidden (`x-show`) panes still run, so guard them with `x-if` when the field may lack that property.
 - `tests/Unit` is kept with a `.gitkeep` so `php artisan test` finds both test folders.
+- The Anthropic library sends the key as `Authorization: Bearer`, not `x-api-key`. It also reads `ANTHROPIC_BASE_URL` from the environment if set.
 - `Form::forSite()` changes the model in memory only. Entries loaded together can share one Form instance, so anything that shows or emails a form for an entry must call `$entry->brandedForm()` first rather than reuse `$entry->form` as it was left.

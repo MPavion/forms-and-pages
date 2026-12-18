@@ -6,6 +6,7 @@ use App\Services\Forms\FormLinks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /** One person's go at a form, reached by a private link (the token) so they can come back to it. */
@@ -61,6 +62,11 @@ class Entry extends Model
     public function files(): HasMany
     {
         return $this->hasMany(EntryFile::class);
+    }
+
+    public function report(): HasOne
+    {
+        return $this->hasOne(EntryReport::class);
     }
 
     /** The questions this person answered: their version, else the live one. */

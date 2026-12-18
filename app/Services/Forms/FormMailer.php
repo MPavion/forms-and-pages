@@ -20,7 +20,8 @@ class FormMailer
     }
 
     /** Sends one plain email. Returns false (and reports why) instead of throwing, so a form never breaks. */
-    public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false): bool
+    /** @param array<string, string> $attachments file name => contents */
+    public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false, array $attachments = []): bool
     {
         if (! self::ready()) {
             return false;
@@ -32,12 +33,15 @@ class FormMailer
         $fromName = $site?->from_name ?: $site?->name ?: Setting::get('mail_from_name') ?: $form->brandName();
         $replyTo = $site?->reply_to ?: $form->privacyContact();
         if ($withUnsubscribe) {
-            $body .= "\n\n--\nDon't want these reminders? ".$entry->unsubscribeUrl();
+            $body .= "\n\n--\nDon't want these emails? ".$entry->unsubscribeUrl();
         }
         try {
             Mail::mailer(app()->environment('testing') ? config('mail.default') : 'resend')
-                ->raw($body, function (Message $m) use ($to, $subject, $fromEmail, $fromName, $replyTo, $entry, $withUnsubscribe) {
+                ->raw($body, function (Message $m) use ($to, $subject, $fromEmail, $fromName, $replyTo, $entry, $withUnsubscribe, $attachments) {
                     $m->to($to)->subject($subject)->from($fromEmail, $fromName);
+                    foreach ($attachments as $name => $data) {
+                        $m->attachData($data, $name, ['mime' => 'application/pdf']);
+                    }
                     if ($replyTo) {
                         $m->replyTo($replyTo, $fromName);
                     }
