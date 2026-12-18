@@ -2,13 +2,18 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\AiUsage;
+use App\Models\ReportGuide;
 use App\Models\Setting;
 use App\Models\Workspace;
+use App\Services\Reports\NotifuseClient;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -32,7 +37,10 @@ class SettingsPage extends Page implements HasSchemas
 
     protected static ?int $navigationSort = 9;
 
-    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key'];
+    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key'];
+
+    public const PLAIN_KEYS = ['mail_from_email', 'mail_from_name', 'public_domain', 'operator_details', 'ai_default_provider', 'ai_monthly_cap_gbp', 'brain_url',
+        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field'];
 
     public ?array $data = [];
 
@@ -41,6 +49,10 @@ class SettingsPage extends Page implements HasSchemas
         $this->form->fill([
             'mail_from_email' => Setting::get('mail_from_email'), 'mail_from_name' => Setting::get('mail_from_name'),
             'public_domain' => Setting::get('public_domain'), 'operator_details' => Setting::get('operator_details'),
+            'ai_default_provider' => Setting::get('ai_default_provider') ?: 'anthropic', 'ai_monthly_cap_gbp' => AiUsage::capGbp(),
+            'brain_url' => Setting::get('brain_url'), 'notifuse_url' => Setting::get('notifuse_url'),
+            'notifuse_workspace_id' => Setting::get('notifuse_workspace_id'), 'notifuse_field' => NotifuseClient::field(),
+            'pdf_enabled' => (bool) Setting::get('pdf_enabled'),
         ]);
     }
 
@@ -58,6 +70,32 @@ class SettingsPage extends Page implements HasSchemas
                 TextInput::make('companies_house_key')->label('Companies House API key')->password()->revealable()
                     ->helperText('Free from developer.company-information.service.gov.uk. '.$saved('companies_house_key')),
             ]),
+            Section::make('AI reports')->columns(2)
+                ->description(fn () => 'Spent this month: £'.number_format(AiUsage::spentThisMonthGbp(), 2).' of £'.number_format(AiUsage::capGbp(), 2).'. Each form\'s report guide is under AI reports.')
+                ->components([
+                    Select::make('ai_default_provider')->label('Default AI')->options(ReportGuide::providers())->required()
+                        ->helperText('Used by forms that do not choose their own.'),
+                    TextInput::make('ai_monthly_cap_gbp')->label('Monthly limit (£)')->numeric()->minValue(0)->maxValue(1000)->required()
+                        ->helperText('Once reached, reports wait until next month or until you raise it.'),
+                    TextInput::make('anthropic_api_key')->label('Claude (Anthropic) API key')->password()->revealable()->helperText($saved('anthropic_api_key')),
+                    TextInput::make('gemini_api_key')->label('Gemini (Google) API key')->password()->revealable()
+                        ->helperText('On Google\'s free tier, Google may use what is sent to improve its products: test with made-up answers only. '.$saved('gemini_api_key')),
+                    TextInput::make('openai_api_key')->label('ChatGPT (OpenAI) API key')->password()->revealable()->helperText($saved('openai_api_key')),
+                    TextInput::make('brain_token')->label('Brain token')->password()->revealable()
+                        ->helperText('From the brain\'s settings, so reports can read marking criteria. '.$saved('brain_token')),
+                    TextInput::make('brain_url')->label('Brain address')->url()->placeholder(config('reports.brain_url'))->columnSpanFull(),
+                    Toggle::make('pdf_enabled')->label('PDF reports')->inline(false)->columnSpanFull()
+                        ->helperText('Needs Node, Puppeteer and Chrome on the server. Switch on only once they are installed; until then people use "Print" on their report page.'),
+                ]),
+            Section::make('Newsletter (Notifuse)')->columns(2)
+                ->description('Finished surveys go to Notifuse for people who tick a form\'s newsletter box. All their surveys sit in one contact field, one section each. Choose the box and the list on each form\'s report guide.')
+                ->components([
+                    TextInput::make('notifuse_url')->label('Notifuse address')->url()->placeholder('https://mail.pavion.net'),
+                    TextInput::make('notifuse_workspace_id')->label('Workspace id')->placeholder('ws_...'),
+                    TextInput::make('notifuse_api_key')->label('API key')->password()->revealable()->helperText($saved('notifuse_api_key')),
+                    Select::make('notifuse_field')->label('Contact field for the surveys')->options(array_combine(NotifuseClient::FIELDS, NotifuseClient::FIELDS))
+                        ->required()->helperText('A JSON field not used for anything else.'),
+                ]),
             Section::make('Public pages')->columns(2)->components([
                 TextInput::make('public_domain')->label('Form domain')->placeholder('formsandpages.com')->helperText('Form links and embed scripts use this address.'),
                 Textarea::make('operator_details')->label('Company line on the front page')->rows(2)
@@ -69,9 +107,10 @@ class SettingsPage extends Page implements HasSchemas
     public function save(): void
     {
         $d = $this->form->getState();
-        foreach (['mail_from_email', 'mail_from_name', 'public_domain', 'operator_details'] as $key) {
+        foreach (self::PLAIN_KEYS as $key) {
             Setting::put($key, filled($d[$key] ?? null) ? trim((string) $d[$key]) : null);
         }
+        Setting::put('pdf_enabled', ! empty($d['pdf_enabled']) ? '1' : null);
         foreach (self::SECRET_KEYS as $key) {
             if (filled($d[$key] ?? null)) {
                 Setting::put($key, trim((string) $d[$key]));
@@ -84,6 +123,15 @@ class SettingsPage extends Page implements HasSchemas
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('checkNotifuse')->label('Check Notifuse')->icon(Heroicon::OutlinedEnvelope)->color('gray')
+                ->visible(fn () => NotifuseClient::ready())
+                ->action(function () {
+                    try {
+                        Notification::make()->success()->title(app(NotifuseClient::class)->check())->send();
+                    } catch (\Throwable $e) {
+                        Notification::make()->danger()->title('Notifuse did not answer')->body($e->getMessage())->send();
+                    }
+                }),
             Action::make('apiKey')->label('New API key for Leads')->icon(Heroicon::OutlinedKey)->color('gray')
                 ->requiresConfirmation()->modalDescription('Makes a new key and stops the old one working. Paste the new key into Martin\'s Leads straight away; it is shown only once.')
                 ->action(function () {
