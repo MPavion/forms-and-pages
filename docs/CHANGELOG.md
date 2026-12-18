@@ -47,6 +47,12 @@ Each question has a width: full, half or a third (builder: Basics > Width). Ques
 - **Responsive layout:** each question has a width per screen (`width`, `width_tablet`, `width_phone`). By default thirds become halves on tablets and everything is full on phones. The builder has a Desktop/Tablet/Phone switch; the form page marks `html[data-device]` from the screen (the host page's screen when embedded, sent by embed.js) and `FormSchema::layoutCss()` applies the widths.
 - **Preview:** opens on the layout being edited, picks the website, jumps to any step or the thank-you page, opens full screen; Preview on the forms list.
 
+## Update 8 — Fluent Forms and Gravity Forms copied in (2026-12-18)
+
+Copies of the nine live forms on martinpavion.com (Fluent Forms) and Cut My Utility Bills (Gravity Forms) as files in `database/imports/wordpress`, and `forms:import-files`, which loads them as unpublished drafts under their website and warns about anything our format cannot hold. A gap list of what the copies cannot yet match is in [the handoff](handoffs/Handoff_WordPressFormsImport_2026-12-18.md). 5 new tests.
+
+Forms list: a button per website across the top (one click shows every form on that website, including forms shared with it), and a "Type of form" filter (Administrative, Self-assessments and quizzes, Other), set under Settings and when making a form. The copied forms come in with their type.
+
 ## Update 10 — builder tidy-up and layout items (2026-12-18)
 
 - The admin menu is narrower (14rem) and folds away to icons.

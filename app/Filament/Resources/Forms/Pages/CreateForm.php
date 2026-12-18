@@ -35,6 +35,7 @@ class CreateForm extends CreateRecord
             Select::make('site_id')->label('Website')->required()->helperText('The website this form is for. You can add more websites later in Settings.')
                 ->relationship('site', 'name', fn (Builder $query) => $query->where('workspace_id', CurrentWorkspace::id()))
                 ->default(fn () => ($ids = Site::where('workspace_id', CurrentWorkspace::id())->pluck('id'))->count() === 1 ? $ids->first() : null),
+            Select::make('category')->label('Type of form')->options(Form::CATEGORIES)->default('other')->required()->selectablePlaceholder(false),
             Radio::make('start')->label('Start from')->live()->required()->default('blank')
                 ->options(['blank' => 'A blank form', 'copy' => 'A copy of one of my forms'])
                 ->disableOptionWhen(fn (string $value) => $value === 'copy' && $forms->isEmpty()),
@@ -55,12 +56,13 @@ class CreateForm extends CreateRecord
                 $copy->update(['site_id' => $data['site_id']]);
                 $copy->sites()->detach($data['site_id']); // the new main website is not also an extra one
             }
+            $copy->update(['category' => $data['category'] ?? $copy->category]);
 
             return $copy;
         }
 
         return Form::create([
-            'workspace_id' => CurrentWorkspace::id(), 'site_id' => $data['site_id'], 'name' => $data['name'],
+            'workspace_id' => CurrentWorkspace::id(), 'site_id' => $data['site_id'], 'name' => $data['name'], 'category' => $data['category'] ?? 'other',
             'headline' => $data['name'], 'intro' => null, 'thank_you' => 'Thank you. We have your answers.',
             'steps' => FormSchema::clean([['title' => 'Step 1', 'fields' => [['key' => 'first_name', 'type' => 'text', 'label' => 'First name', 'required' => true]]]]),
         ]);

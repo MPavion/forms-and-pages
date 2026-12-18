@@ -8,6 +8,7 @@
 | `User` | Admin login. `is_admin` + `workspace_id`. Two-step login with an authenticator app (Filament AppAuthentication, with recovery codes). |
 | `Site` | A website forms appear on: its domains (one per line, allowed to embed), `slug` (short name for links, made from the name, unique per workspace), look (`logo_url`, `brand_colour`, `font` from `Site::FONTS`, `look` standard/sketch), `brain_item_id` and `brain_brand` (colour, logo, heading_font, body_font, style read from the brain by `SiteBranding`; `colour()`, `logo()`, `look()`, `bodyFont()`, `headingFont()` prefer typed values), sender name and address for emails, reply-to, and who is responsible for the data (controller name, details, privacy email). |
 | `Form` | One form. `steps` (and `scoring`) are the **draft**; `publish()` copies them to a new `FormVersion` and points `published_version_id` at it. `site_id` is its main website; `sites()` (table `form_site`) the other websites it is also on; `allSites()` both. `look` is `site` (follow the website), `standard` or `sketch`; `style()` gives the result. `Form::readable()` darkens a colour until white text on it reaches 4.5:1. `forSite($site)` sets the website it is shown for, and `colour()`, `logo()`, `fontStack()`, `brandName()`, `controller()`, `privacyContact()`, `privacyUrl()` follow it (website look first, then the form's own). Also look (logo, colour, `look`, `font`, used where the website has none), extra embed sites, webhook, reminder timing, how long files are kept. |
+| | `Form::CATEGORIES` (`forms.category`: administrative, self_assessment, other) is the type used by the forms list filter; `Form::scopeOnSite($id)` = forms whose main website is that one or that are also on it. |
 | `FormVersion` | A published copy of the steps and scoring, numbered per form. |
 | `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. `site_id` is the website the person used (null on older entries: the main website); `brandedForm()` returns the form set to that website, used by the page, emails and unsubscribe. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
@@ -87,6 +88,8 @@ API (`routes/api.php`), with the workspace key as a Bearer token (made under Adm
 - `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 
+Forms list (`ListForms::getTabs()`): a tab per website (badge = form count) plus a Type of form filter shown above the table.
+
 Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait). Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
 
 ## Commands and scheduler (`routes/console.php`)
@@ -96,6 +99,7 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.
 - `reports:catch-up` every 15 minutes — emails ready reports held overnight, sends due follow-up emails, then writes reports paused by the monthly limit once there is room.
 - `forms:make-admin {email} {--name}` — makes or resets an admin.
+- `forms:import-files {paths?*} {--dry-run}` — loads forms written as JSON files (default `database/imports/wordpress/*.json`: the copies of the Fluent Forms and Gravity Forms) as unpublished drafts under the website each names; skips addresses in use; warns about questions or rules `FormSchema::clean()` drops.
 - `forms:import-leads --database= --files= --slug=* --site= --webhook=` — copies forms and entries from Martin's Leads, read-only. Keeps tokens, sets `external_ref` to `lead:{id}`, marks webhooks as already sent, copies documents. Safe to run twice.
 
 ## Gotchas

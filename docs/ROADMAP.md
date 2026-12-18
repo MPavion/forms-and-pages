@@ -12,6 +12,7 @@
 - **Update 5 (continued):** AI reports, parts 2 and 3. Follow-up emails written with each report (only after a tick, a few days apart, Humaniser check, unsubscribe), finished surveys sent to Notifuse (one contact field for every survey, a list per survey), and a PDF of the report (Browsershot; switched on once the server has Chrome).
 - **Update 7:** questions side by side (full, half or third width), admin in the brain's look, "Hand-drawn sketch" as an optional form style, website branding read from the brain. Then: new forms blank or copied, Duplicate, separate layouts for desktop, tablet and phone, and a fuller preview.
 - **Update 6:** one form on several websites, each in its own look, embedded or on its own page; entries remember the website used and filter by it.
+- **Update 8:** the live Fluent Forms and Gravity Forms copied in as draft forms (`forms:import-files`), with a gap list (see the handoff of 2026-12-18).
 
 ## Next
 
@@ -23,6 +24,8 @@
 5. **Switch-over on the server** (see [SERVER.md](SERVER.md)): run the import, point formsandpages.com `/f/` at the app, keep `/u/` on Leads.
 6. **martinpavion.com and spiritualjourneywork.com forms**, written by Claude as steps, in this order (the two quizzes are done as templates in Update 3): the guided hypnosis intake form, then the contact, podcast, book and group coaching sign-ups. Payment and donation forms are parked for now (Martin 2026-12-18: no WordPress sites going forward).
 
+7. **Gaps from the WordPress copies** (handoff 2026-12-18): a compact look without cards, placeholders, rich text, columns for tick boxes, button wording, hidden fields filled from the link, more than 40 drop-down choices, a "Save and resume" button.
+
 ## Later
 
 - Proposed to Martin 2026-12-18, awaiting his order (gaps against Fluent Forms): email notifications to Martin per form, Cloudflare Turnstile spam check, open/close dates and entry limits, ranking questions, images or video between questions, calculations, repeating groups. Another thread is importing his Fluent and Gravity forms and will list more.
@@ -32,6 +35,9 @@
 - Selling accounts to others (workspaces are already separate).
 
 ## Needs Martin
+
+- Say yes to running `php artisan forms:import-files` on the server to load the nine copied forms as drafts, then check each in the builder.
+- For a full check of the old forms' emails, thank-you pages and connections: export the forms from Fluent Forms (Tools > Export) and Gravity Forms (Import/Export > Export Forms).
 
 - Under Sites, link each website to its brand item in the brain (martinpavion.com: #99). spiritualjourneywork.com has no brand kit in the brain yet.
 - Add spiritualjourneywork.com under Admin > Sites (name, web address, sender, privacy details), and give each website its logo, colour and font under Sites > Look.
