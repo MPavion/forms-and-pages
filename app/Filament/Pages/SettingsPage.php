@@ -37,10 +37,10 @@ class SettingsPage extends Page implements HasSchemas
 
     protected static ?int $navigationSort = 9;
 
-    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key'];
+    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key', 'turnstile_secret'];
 
     public const PLAIN_KEYS = ['mail_from_email', 'mail_from_name', 'public_domain', 'operator_details', 'ai_default_provider', 'ai_monthly_cap_gbp', 'brain_url',
-        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field'];
+        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field', 'turnstile_site_key'];
 
     public ?array $data = [];
 
@@ -52,7 +52,7 @@ class SettingsPage extends Page implements HasSchemas
             'ai_default_provider' => Setting::get('ai_default_provider') ?: 'anthropic', 'ai_monthly_cap_gbp' => AiUsage::capGbp(),
             'brain_url' => Setting::get('brain_url'), 'notifuse_url' => Setting::get('notifuse_url'),
             'notifuse_workspace_id' => Setting::get('notifuse_workspace_id'), 'notifuse_field' => NotifuseClient::field(),
-            'pdf_enabled' => (bool) Setting::get('pdf_enabled'),
+            'pdf_enabled' => (bool) Setting::get('pdf_enabled'), 'turnstile_site_key' => Setting::get('turnstile_site_key'),
         ]);
     }
 
@@ -66,6 +66,12 @@ class SettingsPage extends Page implements HasSchemas
                 TextInput::make('mail_from_email')->label('Default from address')->email()->helperText('On a domain verified in Resend.'),
                 TextInput::make('mail_from_name')->label('Default from name'),
             ]),
+            Section::make('Spam protection (Cloudflare Turnstile)')->columns(2)
+                ->description('Free. Usually invisible; it asks people to tick a box only when it is unsure. Get keys at dash.cloudflare.com > Turnstile > Add widget, with your form domain as the hostname.')
+                ->components([
+                    TextInput::make('turnstile_site_key')->label('Site key')->maxLength(100),
+                    TextInput::make('turnstile_secret')->label('Secret key')->password()->revealable()->helperText($saved('turnstile_secret')),
+                ]),
             Section::make('Company search')->components([
                 TextInput::make('companies_house_key')->label('Companies House API key')->password()->revealable()
                     ->helperText('Free from developer.company-information.service.gov.uk. '.$saved('companies_house_key')),

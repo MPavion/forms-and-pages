@@ -14,6 +14,7 @@ use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormLinks;
 use App\Services\Forms\FormSchema;
 use App\Services\Reports\PdfMaker;
+use App\Support\Turnstile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -85,6 +86,7 @@ class FormController extends Controller
 
         $cfg = [
             'survey' => $form->withButtons($survey), 'answers' => (object) $answers, 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed, 'redirect' => $uploadOnly ? null : $form->redirectTo(),
+            'captcha' => $form->captcha && ! $uploadOnly && ! $entry->isDone() ? Turnstile::siteKey() : null,
             'startPage' => $uploadOnly ? 0 : min(max(0, $entry->page_reached - 1), max(0, count($steps) - 1)),
             'companyFields' => $fields->where('type', 'company_search')->pluck('key')->values(),
             'postcodeKey' => $fields->firstWhere('prefill', 'site_postcode')['key'] ?? null,
@@ -132,6 +134,9 @@ class FormController extends Controller
         [$form, $entry] = $this->resolveOrFail($slug, $token);
         if ($this->isBot($request)) {
             return response()->json(['ok' => true, 'message' => $form->thank_you]);
+        }
+        if ($form->captcha && ! $entry->isDone() && ! Turnstile::passes($request->input('captcha'), $request->ip())) {
+            return response()->json(['ok' => false, 'captcha' => 'Please confirm you are not a robot (the box above), then press the button again.'], 422);
         }
         $errors = $this->desk->complete($entry, (array) $request->input('answers', []));
         if ($errors) {

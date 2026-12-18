@@ -73,6 +73,7 @@ class BuildForm extends Page
             'prefill' => FormSchema::PREFILL,
             'hiddenSources' => FormSchema::HIDDEN_SOURCES,
             'placeholderTypes' => FormSchema::PLACEHOLDER_TYPES,
+            'checks' => ['length' => FormSchema::LENGTH_TYPES, 'ticks' => FormSchema::TICK_TYPES, 'sameAs' => FormSchema::SAME_AS_TYPES],
             'icons' => FormSchema::ICONS,
             'limits' => ['steps' => FormSchema::MAX_STEPS, 'fields' => FormSchema::MAX_FIELDS_PER_STEP, 'options' => FormSchema::MAX_OPTIONS, 'dropdownOptions' => FormSchema::MAX_DROPDOWN_OPTIONS],
             'scored' => (bool) $form->scoring,

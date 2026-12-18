@@ -12,6 +12,7 @@ use App\Models\Site;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
 use App\Support\CurrentWorkspace;
+use App\Support\Turnstile;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -68,6 +69,8 @@ class FormResource extends Resource
                 Select::make('category')->label('Type of form')->options(Form::CATEGORIES)->default('other')->required()->selectablePlaceholder(false)
                     ->helperText('Used to filter the forms list.'),
                 Toggle::make('active')->label('Form is live')->inline(false),
+                Toggle::make('captcha')->label('Spam check')->inline(false)->default(true)
+                    ->helperText(fn () => Turnstile::ready() ? 'Cloudflare Turnstile, usually invisible.' : 'Needs the Turnstile keys under Settings first.'),
                 TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),

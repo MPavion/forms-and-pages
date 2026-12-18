@@ -36,6 +36,8 @@ Animation: `Form::motion()` (the form's `motion`, else its website's, else subtl
 
 After finishing (`FormDesk::complete()`): bell notice, `notifyOwner()` (emails to `Form::notifyEmails()`, reply-to the person), webhook, `SendEntryToSheet` (only for an Apps Script `/exec` link, `SendEntryToSheet::URL_PATTERN`, fetched after `PublicUrl::assert()`, a redirect counts as success), AI report. `cfg.redirect` (`Form::redirectTo()`) sends the page, or the host page through embed.js, to the form's chosen page unless it shows results or waits for documents.
 
+Answer checks: `FormSchema::cleanChecks()` keeps `min_length`, `max_length` (`LENGTH_TYPES`), `min`, `max`, `whole` (number), `min_date`, `max_date` (Y-m-d or `today`, `checkDate()`), `min_choices`, `max_choices` (`TICK_TYPES`), `same_as` (an earlier key, `SAME_AS_TYPES`) and `error`; `surveyChecks()` turns them into SurveyJS validators and attributes; `FormDesk::checkRules()` enforces them. Spam: honeypot `website_hp`, route throttles, and Turnstile (`App\Support\Turnstile`, `forms.captcha`, `cfg.captcha` = the site key) checked in `FormController::complete()` for entries not yet finished.
+
 A field with key `consent` and one option is the agreement: its wording is copied into `meta.consent_text` when ticked.
 
 The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.

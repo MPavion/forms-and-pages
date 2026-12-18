@@ -24,6 +24,7 @@
         .done h2 { margin-top: 0; }
         .result { margin-bottom: 16px; }
         .result .score { color: #3e4c59; }
+        .captcha-msg { color: #b42318; margin: 8px 0 0; }
         .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
         .ch-wrap { position: relative; }
         .ch-list { position: absolute; z-index: 20; left: 0; right: 0; background: #fff; border: 1px solid #d0d5dd; border-radius: 8px; margin: 4px 0 0; padding: 0; list-style: none; max-height: 280px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.1); }
@@ -75,6 +76,7 @@
         @if ($uploadOnly && $files->isNotEmpty())<p class="intro">We already have: {{ $files->pluck('name')->implode(', ') }}</p>@endif
         <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website_hp" tabindex="-1" autocomplete="off"></label></div>
         <div id="form"></div>
+        <div id="fap-captcha"></div><p id="fap-captcha-msg" class="captcha-msg" role="alert" hidden></p>
         <div class="trust" role="note">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>
             <div><strong>Your information is private and confidential</strong>
@@ -216,13 +218,33 @@
         input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
     });
 
+    // Cloudflare Turnstile: usually invisible, it only asks people to tick a box when it is unsure.
+    let capId = null;
+    const capMsg = document.getElementById('fap-captcha-msg');
+    if (cfg.captcha) {
+        window.fapCaptchaReady = () => { capId = turnstile.render('#fap-captcha', { sitekey: cfg.captcha, appearance: 'interaction-only', size: 'flexible',
+            callback: () => { capMsg.hidden = true; } }); };
+        const sc = document.createElement('script');
+        sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=fapCaptchaReady'; sc.async = true; document.head.appendChild(sc);
+    }
+    const captchaToken = async () => {
+        if (!cfg.captcha) return null;
+        for (let i = 0; i < 40; i++) { const t = window.turnstile && capId !== null ? turnstile.getResponse(capId) : null; if (t) return t; await new Promise(r => setTimeout(r, 250)); }
+        return null;
+    };
+
     // Finish on the server, which checks everything again.
     let finished = false;
     survey.onCompleting.add((s, opt) => {
         if (finished) return;
         opt.allow = false;
-        post(cfg.urls.complete, { answers: plain(), website_hp: hp() }).then(async r => {
+        captchaToken().then(captcha => post(cfg.urls.complete, { answers: plain(), website_hp: hp(), captcha })).then(async r => {
             const j = await r.json().catch(() => ({}));
+            if (j.captcha) {
+                capMsg.textContent = j.captcha; capMsg.hidden = false;
+                if (window.turnstile && capId !== null) turnstile.reset(capId);
+                return;
+            }
             if (r.ok && j.ok) {
                 finished = true; s.doComplete();
                 if (j.results && !cfg.uploadOnly) { tellHost({ type: 'complete', missing: false }); window.location.reload(); return; }

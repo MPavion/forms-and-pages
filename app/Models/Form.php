@@ -37,7 +37,7 @@ class Form extends Model
     protected ?Site $shownOn = null;
 
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
-        'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon', 'redirect_url', 'notify_emails', 'sheet_url',
+        'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon', 'redirect_url', 'notify_emails', 'sheet_url', 'captcha',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
         'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai'];
 
