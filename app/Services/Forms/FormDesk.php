@@ -2,6 +2,7 @@
 
 namespace App\Services\Forms;
 
+use App\Jobs\SendEntryToSheet;
 use App\Jobs\SendFormWebhook;
 use App\Models\Entry;
 use App\Models\EntryFile;
@@ -167,7 +168,11 @@ class FormDesk
             $this->sendUploadLink($entry);
         }
         $this->tellTeam($entry, $missing ? 'Form completed, documents to come' : 'Form completed');
+        $this->notifyOwner($entry, $missing);
         $this->webhook($entry, $missing ? 'form.awaiting_documents' : 'form.completed');
+        if (preg_match(SendEntryToSheet::URL_PATTERN, trim((string) $form->sheet_url))) {
+            SendEntryToSheet::dispatch($entry->id);
+        }
         app(ReportDesk::class)->queue($entry); // an AI report, when the form has a report guide switched on
 
         return [];
@@ -469,6 +474,22 @@ class FormDesk
         $body = ($name ? "Hi {$name},\n\n" : "Hello,\n\n").$text."\n\nThanks,\n{$from}";
 
         return $this->mailer->send($entry, $to, $subject.': '.$form->headline, $body, $reminder);
+    }
+
+    /** An email about the new entry to the addresses on the form (the owner, not the person who filled it in). */
+    private function notifyOwner(Entry $entry, array $missing): void
+    {
+        $form = $entry->form;
+        $to = $form->notifyEmails();
+        if (! $to) {
+            return;
+        }
+        $who = $entry->email ? ' from '.$entry->email : '';
+        $body = "A new entry{$who} on {$form->name}.\n\nOpen it in the admin: ".url('/admin/entries/'.$entry->id)
+            .($missing ? "\n\nDocuments still to come: ".implode(', ', $missing) : '')."\n\n".$this->answersText($entry);
+        foreach ($to as $address) {
+            $this->mailer->send($entry, $address, 'New entry: '.$form->name.($entry->email ? ' ('.$entry->email.')' : ''), $body, false, [], $entry->email);
+        }
     }
 
     /** A bell notification for the admins. */

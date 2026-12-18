@@ -101,5 +101,6 @@
   ],
   "button_texts": {
     "submit": "Submit"
-  }
+  },
+  "redirect_url": "https://martinpavion.com/contacted"
 }

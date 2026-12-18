@@ -34,6 +34,8 @@ Text-like questions and drop-downs (`FormSchema::PLACEHOLDER_TYPES`) may have `p
 
 Animation: `Form::motion()` (the form's `motion`, else its website's, else subtle) puts `motion-none|subtle|lively` on the body; the CSS and `window.fapMotion()` are in `forms/_device.blade.php`, all inside `prefers-reduced-motion: no-preference`. Host styling: embed.js reads `--fap-colour|font|radius|background|text` from the host page and posts `{fap:1,type:'style',vars}` to the frame on load; `forms/page.blade.php` accepts it only from its parent, checks each value against a strict pattern and applies it with `survey.applyTheme()` and `--brand` / `--fap-host-font`.
 
+After finishing (`FormDesk::complete()`): bell notice, `notifyOwner()` (emails to `Form::notifyEmails()`, reply-to the person), webhook, `SendEntryToSheet` (only for an Apps Script `/exec` link, `SendEntryToSheet::URL_PATTERN`, fetched after `PublicUrl::assert()`, a redirect counts as success), AI report. `cfg.redirect` (`Form::redirectTo()`) sends the page, or the host page through embed.js, to the form's chosen page unless it shows results or waits for documents.
+
 A field with key `consent` and one option is the agreement: its wording is copied into `meta.consent_text` when ticked.
 
 The admin's drag-and-drop builder (below) and Claude both edit these steps; the edit page keeps a code view of them.

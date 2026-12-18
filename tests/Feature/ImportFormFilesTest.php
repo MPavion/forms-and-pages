@@ -178,6 +178,7 @@ class ImportFormFilesTest extends TestCase
         $this->assertSame('hidden', $fields['src']['type']);
         $this->assertSame(['field' => 'other_idea', 'contains' => 'yes'], $fields['other_idea_details']['visible_if']);
         $this->assertSame('rating', $fields['perma_p']['type']);
+        $this->assertSame('https://groundedhappiness.org.uk/thank-you/', $survey->redirect_url);
 
         $stress = Form::where('slug', 'stress-illness-assessment')->firstOrFail();
         $this->assertSame('self_assessment', $stress->category);

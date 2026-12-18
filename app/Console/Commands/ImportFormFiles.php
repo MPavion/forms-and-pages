@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /**
  * Loads forms written as files (for example the copies of Martin's Fluent Forms and Gravity Forms in
  * database/imports/wordpress) as unpublished drafts, so they can be checked in the builder before anyone sees them.
- * A file is {name, slug, website, category? (a key of Form::CATEGORIES), headline?, intro?, thank_you?, steps, scoring?, source: {plugin, id, page}}. Each file is a
+ * A file is {name, slug, website, category? (a key of Form::CATEGORIES), headline?, intro?, thank_you?, redirect_url?, button_texts?, steps, scoring?, source: {plugin, id, page}}. Each file is a
  * whole form of its own, not a template (Martin, 2026-12-18: templates are made from finished forms later).
  * Forms whose address is already taken are left alone, so it is safe to run again. With --refresh, a form that was
  * loaded from the same file and has not been edited or published since is brought up to date with the file.
@@ -71,7 +71,7 @@ class ImportFormFiles extends Command
             if ($existing) {
                 $existing->forceFill([
                     'headline' => (string) ($data['headline'] ?? $data['name'] ?? $slug), 'intro' => $data['intro'] ?? null, 'thank_you' => $data['thank_you'] ?? null,
-                    'steps' => $clean, 'scoring' => $scoring, 'button_texts' => $buttons,
+                    'steps' => $clean, 'scoring' => $scoring, 'button_texts' => $buttons, 'redirect_url' => $this->redirect($data),
                 ])->save();
                 // Keep it looking untouched, so a later refresh can update it again.
                 $existing->forceFill(['created_at' => $existing->updated_at])->saveQuietly();
@@ -82,7 +82,7 @@ class ImportFormFiles extends Command
             Form::create(array_filter([
                 'workspace_id' => $workspace->id, 'site_id' => $site->id, 'name' => Str::limit((string) ($data['name'] ?? $slug), 120, ''), 'slug' => $slug,
                 'headline' => (string) ($data['headline'] ?? $data['name'] ?? $slug), 'intro' => $data['intro'] ?? null, 'thank_you' => $data['thank_you'] ?? null, 'steps' => $clean, 'scoring' => $scoring,
-                'imported_from' => $this->source($data), 'button_texts' => $buttons,
+                'imported_from' => $this->source($data), 'button_texts' => $buttons, 'redirect_url' => $this->redirect($data),
                 'category' => isset(Form::CATEGORIES[$data['category'] ?? '']) ? $data['category'] : null,
             ], fn ($v) => $v !== null));
             $this->info("{$slug}: made as a draft under {$site->name} (".count($clean).' step(s)). Check it in the builder, then publish.');
@@ -108,6 +108,14 @@ class ImportFormFiles extends Command
         $b = array_filter(array_intersect_key($b, array_flip(['submit', 'next', 'back'])), fn ($v) => is_string($v) && trim($v) !== '');
 
         return $b ?: null;
+    }
+
+    /** The page people are sent to when they finish, if the file names one (https only). */
+    private function redirect(array $data): ?string
+    {
+        $url = trim((string) ($data['redirect_url'] ?? ''));
+
+        return str_starts_with($url, 'https://') && strlen($url) <= 250 && filter_var($url, FILTER_VALIDATE_URL) ? $url : null;
     }
 
     /** The website by name, or by one of its domains. */
