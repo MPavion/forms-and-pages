@@ -123,3 +123,7 @@ For the Cut My Utility Bills report order (Martin, 2026-12-21). Three new questi
 - Finished orders go to Martin's Leads' report API by a background job (`SendOrderToLeads`), once, then any contracts uploaded for the Contract Check.
 - Settings: new section "Order forms (Martin's Leads and Stripe)". The order form itself is `database/imports/orders/cut-my-utility-bills-report.json`.
 - 11 new tests (165 in all).
+
+## Update 21 — fix: read Martin's Leads' business matches (2026-12-21)
+
+Leads answers the business search with `candidates`, not `matches`, so the live form found no businesses. Forms and Pages now reads `candidates`. The test now uses Leads' real answer.

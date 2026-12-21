@@ -48,7 +48,7 @@ class OrderFormTest extends TestCase
     {
         Http::fake([
             'api.postcodes.io/*' => Http::response(['result' => true]),
-            'leads.example.com/api/v1/premises*' => Http::response(['matches' => [$match]]),
+            'leads.example.com/api/v1/premises*' => Http::response(['postcode' => 'NR1 1AA', 'candidates' => [$match], 'unavailable' => []]), // Leads' real answer
             'leads.example.com/api/v1/reports' => Http::response(['id' => 77, 'status' => 'queued'], 201),
             'api.stripe.com/v1/checkout/sessions/*' => Http::response($stripeSession),
             'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_test_a1B2c3D4e5', 'client_secret' => 'cs_test_a1B2c3D4e5_secret']),
