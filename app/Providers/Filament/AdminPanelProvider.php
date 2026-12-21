@@ -20,6 +20,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use MarcelWeidum\Passkeys\PasskeysPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -39,6 +40,11 @@ class AdminPanelProvider extends PanelProvider
             ->domain(config('forms.admin_domain') ?: null)
             ->login()
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: fn () => (bool) config('auth.admin_two_step', true))
+            // Passkeys (Martin, 2026-12-21): "Sign in with a passkey" on the login page, and a Passkeys box on
+            // the profile page (top right menu) to add one for each PC and phone. A passkey needs the device's
+            // fingerprint, face or PIN, so it skips the authenticator code. Password + code still work.
+            ->profile(isSimple: false)
+            ->plugins([PasskeysPlugin::make()])
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
             ->brandName('Forms and Pages')

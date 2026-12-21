@@ -10,10 +10,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, PasskeyUser
 {
-    use HasFactory, Notifiable;
+    // Passkeys: sign in with the PC's or phone's fingerprint, face or PIN instead of password + code.
+    use HasFactory, Notifiable, PasskeyAuthenticatable;
 
     protected $fillable = ['name', 'email', 'password', 'workspace_id', 'is_admin'];
 

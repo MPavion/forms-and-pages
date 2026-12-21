@@ -120,6 +120,8 @@ Forms list (`ListForms::getTabs()`): a tab per website (badge = form count) plus
 
 Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms (create from a template for a website, filter by website, build, settings, code view, Publish, Open), Entries (filters, answers, files, meta, CSV), Settings (including AI reports), AI reports > Report guides (with "Test on an entry" and "Check brain items") and Reports (approve, edit, write again; badge shows how many wait). Builder routes: `/admin/forms/{id}/build`, `/admin/form-preview/{form}`, `/admin/builder-assets/{name}`.
 
+Passkeys (`laravel/passkeys`, routes added by the package, `config/passkeys.php`): `GET /passkeys/login/options` and `POST /passkeys/login` (guests, throttled 6 a minute) sign in; `GET /user/passkeys/options`, `POST /user/passkeys`, `DELETE /user/passkeys/{passkey}` add and remove (signed in). The admin side is `marcelweidum/filament-passkeys` (button on the login page, Passkeys box on `/admin/profile`, wording in `lang/vendor/filament-passkeys/en`). Table `passkeys` (user, name, credential, last used). `User` implements `PasskeyUser`. The site name (relying party) is `FORMS_PUBLIC_DOMAIN` when the app and admin addresses are on it or its subdomains, else the `APP_URL` host (`PASSKEYS_RP_ID` overrides); allowed origins are `APP_URL` plus `https://` the admin and public domains. Passkeys are tied to that name and to `APP_KEY` (through the user handle; set `PASSKEYS_USER_HANDLE_SECRET` before ever rotating `APP_KEY`). The package's `password.confirm` step is turned off (`management_middleware` empty): Filament has no confirm-password page.
+
 ## Commands and scheduler (`routes/console.php`)
 - `sites:sync-branding` daily 03:40: reads each linked website's branding from its brain item (`App\Services\Forms\SiteBranding`, via the reports `BrainClient`, read-only).
 
@@ -132,6 +134,8 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - `forms:import-leads --database= --files= --slug=* --site= --webhook=` — copies forms and entries from Martin's Leads, read-only. Keeps tokens, sets `external_ref` to `lead:{id}`, marks webhooks as already sent, copies documents. Safe to run twice.
 
 ## Gotchas
+
+- **Passkeys on a new address:** passkeys only work on the site name they were saved under. If the admin ever moves off formsandpages.com, Martin adds new ones; password + code still work meanwhile.
 
 - **Filament closures:** Filament fills closure arguments by name. A query closure must name its argument `$query` (`fn (Builder $query) => ...`); `$q` gets an empty builder and fails with "Call to a member function ... on null".
 - Form posts are exempt from CSRF (`f/*`), because they run inside other sites' frames where cookies are blocked. The private token protects them, and a hidden `website_hp` box catches bots.

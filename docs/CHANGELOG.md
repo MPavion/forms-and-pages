@@ -127,3 +127,7 @@ For the Cut My Utility Bills report order (Martin, 2026-12-21). Three new questi
 ## Update 21 — fix: read Martin's Leads' business matches (2026-12-21)
 
 Leads answers the business search with `candidates`, not `matches`, so the live form found no businesses. Forms and Pages now reads `candidates`. The test now uses Leads' real answer.
+
+## Update 22 — passkey sign-in for the admin (2026-12-21)
+
+Martin asked to sign in with a passkey saved on his PC and phone instead of typing authenticator codes. The login page has "Sign in with a passkey"; the new Profile page (top-right menu) has a Passkeys box to add one per device (Windows Hello on a PC, Google Password Manager or iCloud Keychain on a phone), see when each was last used, and remove it. A passkey needs the device's fingerprint, face or PIN, so it skips the password and the authenticator code. Password + code still work as the backup. Built on Laravel's own `laravel/passkeys` (MIT) through `marcelweidum/filament-passkeys` (MIT). Passkeys are saved under `formsandpages.com`, so they work on `admin.formsandpages.com` and `formsandpages.com/admin` alike. 8 new tests, including a full signed sign-in (173 in all), and checked in a real browser with a virtual authenticator.

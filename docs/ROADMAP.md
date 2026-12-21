@@ -18,6 +18,7 @@
 - **Update 14:** all 17 Fluent Forms checked from the WordPress admin; the Grounded Happiness survey and the stress quiz copied in; the copies use placeholders, button wording, hidden values and long lists; `--refresh` for untouched drafts.
 
 - Update 19: paid order forms (business match, invitation codes, Stripe embedded checkout, orders sent to Martin's Leads).
+- Update 22: passkey sign-in for the admin (fingerprint, face or PIN on a PC or phone instead of password + authenticator code).
 
 ## Next
 
@@ -42,6 +43,8 @@
 - Selling accounts to others (workspaces are already separate).
 
 ## Needs Martin
+
+- Once Update 22 is live: sign in as usual, open Profile (top right), type a name such as "Office PC" and press Add, then do the same on the phone. Next time press "Sign in with a passkey".
 
 - After Update 11 is live: make a key under Settings > "New key for the brain" and paste it into the brain's Connections > Forms and Pages.
 
