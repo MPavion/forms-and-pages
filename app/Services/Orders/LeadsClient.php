@@ -35,7 +35,10 @@ class LeadsClient
                 throw new RuntimeException('Martin\'s Leads did not answer the business search ('.$r->status().').');
             }
 
-            return ['matches' => array_values(array_filter((array) $r->json('matches', []), 'is_array')), 'unavailable' => (array) $r->json('unavailable', [])];
+            // Leads answers with `candidates` (best first).
+            $found = $r->json('candidates', $r->json('matches', []));
+
+            return ['matches' => array_values(array_filter((array) $found, 'is_array')), 'unavailable' => (array) $r->json('unavailable', [])];
         });
     }
 
