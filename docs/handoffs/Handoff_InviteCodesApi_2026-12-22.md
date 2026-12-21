@@ -1,7 +1,7 @@
 # Handoff: invitation codes for Martin's Leads (2026-12-22)
 
 ## Summary
-Martin asked (2026-12-21) for Martin's Leads to create invitation codes itself and put one in every email it sends. Forms and Pages now makes the codes on request through its API. Leads asks for one per business and adds the link to its emails (Leads update in the same session).
+Martin asked (2026-12-21) for Martin's Leads to create invitation codes itself: after someone says yes to a report, the next email carries their own code. Forms and Pages now makes the codes on request through its API, one per business.
 
 ## Technical details
 - `POST /api/v1/forms/{slug}/invite-codes` in `Api\LinkController::inviteCode`, with the workspace API key (Bearer).
