@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 // A plain page so the domain looks credible to anyone who checks it.
 Route::view('/', 'home')->name('home');
+// Stripe's message that an order was paid (under /f/ so it reaches this app on the form domain; CSRF-exempt there).
+Route::post('f/stripe/webhook', [FormController::class, 'stripeWebhook'])->middleware('throttle:120,1')->name('stripe.webhook');
 
 // Public forms. Private per-person links; throttled because they are public.
 Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->controller(FormController::class)->group(function () {
@@ -17,6 +19,9 @@ Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->contro
     Route::get('companies', 'companies')->middleware('throttle:40,1')->name('forms.companies');
     Route::get('address', 'address')->middleware('throttle:60,1')->name('forms.address');
     Route::get('postcode', 'postcode')->middleware('throttle:40,1')->name('forms.postcode');
+    Route::get('premises', 'premises')->middleware('throttle:40,1')->name('forms.premises');
+    Route::post('{token}/code', 'code')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.code');
+    Route::get('{token}/paid', 'paid')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('forms.paid');
     Route::get('{token}', 'show')->where('token', '[A-Za-z0-9]{40}')->name('forms.show');
     Route::get('{token}/report.pdf', 'reportPdf')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('forms.report_pdf');
     Route::post('{token}/save', 'save')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('forms.save');

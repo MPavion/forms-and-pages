@@ -41,6 +41,13 @@
         .trust { display: flex; gap: 12px; background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 18px; border: 1px solid #e3e8ee; font-size: .9rem; color: #3e4c59; }
         .trust svg { flex: none; width: 28px; height: 28px; color: var(--brand); }
         .trust ul { margin: 6px 0 0; padding-left: 18px; }
+        .fap-note { margin-top: 8px; font-size: .92rem; color: #3e4c59; background: #f3f6ff; border-radius: 8px; padding: 8px 12px; }
+        .fap-total { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
+        .fap-total s { color: #7b8794; font-weight: 400; margin-right: 6px; }
+        .linkish { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: #52606d; text-decoration: underline; cursor: pointer; }
+        .pay { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e3e8ee; }
+        .pay[hidden] { display: none; }
+        .pay h2 { margin-top: 0; } .pay-note { color: #52606d; font-size: .9rem; }
         body.embed { background: transparent; }
         body.embed main { padding: 0 0 16px; max-width: none; }
         body.embed footer { padding-bottom: 8px; }
@@ -70,7 +77,7 @@
             @endforeach
             <p class="intro">This page is private to you. Keep the link if you want to come back to your results.</p>
         @else
-            <div class="done"><h2>Thank you</h2><p>{{ $form->thank_you ?: 'We have your details and will be in touch shortly.' }}</p></div>
+            <div class="done"><h2>Thank you</h2><p>{{ \App\Services\Orders\OrderDesk::thanks($entry, $form->thank_you ?: 'We have your details and will be in touch shortly.') }}</p></div>
         @endif
         @if ($report ?? null)@include('forms.partials.report', ['report' => $report])@endif
     @else
@@ -80,6 +87,7 @@
         <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website_hp" tabindex="-1" autocomplete="off"></label></div>
         <div id="fap-welcome" class="welcome" role="status" hidden><span id="fap-welcome-text"></span><button type="button" id="fap-not-you">Not you?</button></div>
         <div id="form"></div>
+        <div id="fap-pay" class="pay" hidden><h2>Payment</h2><p class="pay-note">Pay securely by card. Your card details go straight to Stripe and never reach us.</p><div id="fap-pay-box"></div><button type="button" id="fap-pay-back" class="linkish">Back to the form</button></div>
         <div id="fap-captcha"></div><p id="fap-captcha-msg" class="captcha-msg" role="alert" hidden></p>
         <div class="trust" role="note">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -273,6 +281,103 @@
         input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
     });
 
+    // Paid order forms: "Is this your business?", the price as they choose, and the invitation code box.
+    // The server prices the order again and checks the business and code; this only shows people where they stand.
+    const O = cfg.order;
+    let manual = false, codeOk = false;
+    const money = p => '£' + (p / 100).toFixed(2);
+    const showTotal = () => {
+        if (!O) return;
+        const chosen = survey.getValue(O.key) || [];
+        const full = O.base.price_pence + O.options.filter(o => chosen.includes(o.value)).reduce((a, o) => a + o.price_pence, 0);
+        const el = document.getElementById('fap-total');
+        if (el) {
+            if (manual) el.textContent = 'You pay nothing now. We will check your premises by hand first.';
+            else if (codeOk) { el.innerHTML = '<s></s><span></span>'; el.firstChild.textContent = money(full); el.lastChild.textContent = 'Your invitation covers it: £0.00'; }
+            else el.textContent = 'Total: ' + money(full) + ', one payment';
+        }
+        survey.completeText = manual || codeOk ? 'Send my order' : 'Pay ' + money(full);
+    };
+    if (O) {
+        survey.onAfterRenderQuestion.add((s, opt) => {
+            const name = opt.question.name;
+            if (name === O.key && !document.getElementById('fap-total')) {
+                const t = document.createElement('div'); t.id = 'fap-total'; t.className = 'fap-total'; t.setAttribute('aria-live', 'polite'); opt.htmlElement.appendChild(t); showTotal();
+            }
+            if (O.premises && name === O.premises.key && !document.getElementById('fap-premises-note')) {
+                const n = document.createElement('div'); n.id = 'fap-premises-note'; n.className = 'fap-note'; n.hidden = true; n.setAttribute('aria-live', 'polite'); opt.htmlElement.appendChild(n); lookup();
+            }
+            if (O.code && name === O.code.key && !opt.htmlElement.dataset.code) {
+                opt.htmlElement.dataset.code = '1';
+                const input = opt.htmlElement.querySelector('input');
+                const msg = document.createElement('div'); msg.className = 'fap-note'; msg.hidden = true; opt.htmlElement.appendChild(msg);
+                const body = opt.htmlElement.querySelector('.sd-question__content') || input?.parentElement;
+                if (O.code.invited) { // arrived with ?code=: never show the code itself
+                    if (body) body.hidden = true; const h = opt.htmlElement.querySelector('.sd-question__header'); if (h) h.hidden = true;
+                    msg.textContent = 'Your invitation has been applied.'; msg.hidden = false; codeOk = true; showTotal();
+                    return;
+                }
+                if (body && !survey.getValue(name)) {
+                    body.hidden = true; const h = opt.htmlElement.querySelector('.sd-question__header'); if (h) h.hidden = true;
+                    const link = document.createElement('button'); link.type = 'button'; link.className = 'linkish'; link.textContent = 'Have a coupon code?';
+                    link.addEventListener('click', () => { body.hidden = false; if (h) h.hidden = false; link.remove(); input && input.focus(); });
+                    opt.htmlElement.prepend(link);
+                }
+                let t = null;
+                const check = () => { clearTimeout(t); const v = (survey.getValue(name) || '').trim(); codeOk = false; msg.hidden = true; showTotal();
+                    if (v.length < 4) return;
+                    t = setTimeout(() => post(O.code.url, { code: v }).then(r => r.json()).then(j => { codeOk = !!j.valid; msg.textContent = codeOk ? 'Code accepted.' : 'That code is not valid, or it has already been used.'; msg.hidden = false; showTotal(); }).catch(() => {}), 500); };
+                survey.onValueChanged.add((s2, o2) => { if (o2.name === name) check(); });
+                if (survey.getValue(name)) check();
+            }
+        });
+        // "Is this your business?": matches from Martin's Leads for the name and postcode, with the records we hold.
+        let lt = null, reportable = {};
+        const lookup = () => {
+            if (!O.premises) return;
+            const q = survey.getQuestionByName(O.premises.key); if (!q) return;
+            const name = (survey.getValue(O.premises.name) || '').trim(), pc = (survey.getValue(O.premises.postcode) || '').trim();
+            clearTimeout(lt);
+            if (name.length < 2 || pc.length < 5) return;
+            lt = setTimeout(() => fetch(O.premises.url + '?name=' + encodeURIComponent(name) + '&postcode=' + encodeURIComponent(pc)).then(r => r.json()).then(j => {
+                reportable = {};
+                const choices = (j.matches || []).map(m => { reportable[m.ref] = m.reportable;
+                    return { value: m.ref, text: m.name + (m.address ? ', ' + m.address : '') + (m.records && m.records.length ? ' (' + m.records.join(', ') + ')' : '') }; });
+                q.choices = choices.concat([{ value: 'none', text: O.premises.none }]);
+                const v = survey.getValue(O.premises.key); if (v && v !== 'none' && !(v in reportable)) survey.clearValue(O.premises.key);
+                if (!choices.length) survey.setValue(O.premises.key, 'none');
+                premisesNote();
+                tellHost({ type: 'height', height: document.documentElement.scrollHeight });
+            }).catch(() => {}), 600);
+        };
+        const premisesNote = () => {
+            const v = survey.getValue(O.premises.key), n = document.getElementById('fap-premises-note');
+            manual = !!v && (v === 'none' || reportable[v] === false);
+            if (n) { n.hidden = !manual; n.textContent = 'We could not find public records for these premises yet. Send your order anyway: we will check by hand and contact you before you pay anything.'; }
+            showTotal();
+        };
+        survey.onValueChanged.add((s, o) => {
+            if (O.premises && (o.name === O.premises.name || o.name === O.premises.postcode)) lookup();
+            if (O.premises && o.name === O.premises.key) premisesNote();
+            if (o.name === O.key) showTotal();
+        });
+        showTotal();
+    }
+
+    // Stripe's checkout, inside the form. The card details go to Stripe, never to us.
+    let checkout = null;
+    const pay = p => {
+        const box = document.getElementById('fap-pay'), form = document.getElementById('form');
+        const open = () => window.Stripe(p.key).initEmbeddedCheckout({ fetchClientSecret: () => Promise.resolve(p.client_secret) })
+            .then(c => { checkout = c; form.hidden = true; box.hidden = false; c.mount('#fap-pay-box'); tellHost({ type: 'height', height: document.documentElement.scrollHeight }); });
+        if (window.Stripe) return open();
+        const sc = document.createElement('script'); sc.src = 'https://js.stripe.com/v3/'; sc.onload = open; document.head.appendChild(sc);
+    };
+    document.getElementById('fap-pay-back')?.addEventListener('click', () => {
+        if (checkout) { checkout.destroy(); checkout = null; }
+        document.getElementById('fap-pay').hidden = true; document.getElementById('form').hidden = false;
+    });
+
     // Cloudflare Turnstile: usually invisible, it only asks people to tick a box when it is unsure.
     let capId = null;
     const capMsg = document.getElementById('fap-captcha-msg');
@@ -294,8 +399,9 @@
         if (finished) return;
         opt.allow = false;
         const remember = !!(R && !recalled && (survey.data[TICK] || []).length);
-        captchaToken().then(captcha => post(cfg.urls.complete, { answers: plain(), website_hp: hp(), captcha, remember })).then(async r => {
+        captchaToken().then(captcha => post(cfg.urls.complete, { answers: plain(), website_hp: hp(), captcha, remember, embed: cfg.embed })).then(async r => {
             const j = await r.json().catch(() => ({}));
+            if (j.pay) { pay(j.pay); return; }
             if (j.captcha) {
                 capMsg.textContent = j.captcha; capMsg.hidden = false;
                 if (window.turnstile && capId !== null) turnstile.reset(capId);

@@ -1,0 +1,42 @@
+{
+    "name": "Cut My Utility Bills: report order",
+    "slug": "cut-my-utility-bills-report",
+    "website": "cutmyutilitybills.com",
+    "category": "administrative",
+    "headline": "Start your report",
+    "intro": "Tell us about your business. We check public records for your premises as you type.",
+    "thank_you": "Thank you for your order. We will email you a link to your report as soon as it is ready.",
+    "button_texts": {"next": "Next", "back": "Back", "submit": "Pay"},
+    "source": {"plugin": "claude", "id": "cmub-order", "page": "https://cutmyutilitybills.com/"},
+    "steps": [
+        {"title": "About you", "fields": [
+            {"key": "first_name", "type": "text", "label": "First name", "required": true, "prefill": "first_name", "width": "half"},
+            {"key": "last_name", "type": "text", "label": "Last name", "required": true, "prefill": "last_name", "width": "half"},
+            {"key": "email", "type": "email", "label": "Email address", "required": true, "prefill": "email", "help": "We send your report to this address."},
+            {"key": "mobile", "type": "uk_mobile", "label": "Mobile number", "required": true, "prefill": "mobile", "help": "We use it only if we need to ask you about your premises."}
+        ]},
+        {"title": "Your business", "fields": [
+            {"key": "business", "type": "text", "label": "Business name", "required": true, "prefill": "company_name", "max_length": 120},
+            {"key": "postcode", "type": "uk_postcode", "label": "Postcode of your premises", "required": true, "prefill": "site_postcode"},
+            {"key": "premises", "type": "premises", "label": "Is this your business?", "required": true, "name_field": "business", "postcode_field": "postcode",
+                "help": "We search public records for the name and postcode above."},
+            {"key": "decision_maker", "type": "checkbox", "label": "Your role", "required": true,
+                "options": [{"value": "yes", "label": "I am responsible for the utility bills of this business"}]}
+        ]},
+        {"title": "Your order", "fields": [
+            {"key": "order", "type": "order", "label": "Your order", "report_type": "costs-check",
+                "base": {"label": "Business costs report", "price_pence": 2999},
+                "options": [
+                    {"value": "contract_check", "label": "Contract Check: we read up to 5 of your contracts or bills for terms worth questioning", "price_pence": 1999},
+                    {"value": "specialist_help", "label": "Specialist help: at least 30 minutes with a broker or specialist who suits your business", "price_pence": 2999}
+                ]},
+            {"key": "contracts", "type": "file", "label": "Your contracts or bills (up to 5)", "max_files": 5,
+                "visible_if": {"field": "order", "contains": "contract_check"},
+                "help": "PDF or photos. If you do not have them to hand, leave this empty: we will email you a private link to upload them later."},
+            {"key": "opt_in", "type": "checkbox", "label": "Emails about your report",
+                "options": [{"value": "yes", "label": "Send me a few short emails that explain my report, one part at a time"}]},
+            {"key": "invite_code", "type": "invite_code", "label": "Coupon code"},
+            {"key": "refund", "type": "info", "label": "If you are not happy with your order, ask us within 30 days for a full refund. No questions asked."}
+        ]}
+    ]
+}

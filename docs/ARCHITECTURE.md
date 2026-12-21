@@ -45,6 +45,14 @@ The admin's drag-and-drop builder (below) and Claude both edit these steps; the 
 
 `Form::duplicate()` copies a form as a draft (sites and a switched-off report guide included). New forms start blank or as a copy; `FormTemplates` is no longer offered in the admin but still holds ready-made forms (utility bills comparison, simple enquiry, self-assessment with scored results).
 
+### Paid orders (`app/Services/Orders`)
+
+- `premises`, `order` and `invite_code` question types: one of each per form. `order` has `base` {label, price_pence}, `options` with `price_pence` and `report_type` (the Leads report type's slug). `premises` names its `name_field` and `postcode_field`.
+- `OrderDesk` prices the order from the published form, re-checks the chosen business with Leads, checks the code, and picks the way: `pay`, `free` (code) or `manual` (no records). Kept on the entry as `meta.order`.
+- `StripeCheckout` (embedded checkout sessions, session lookup, webhook signature), `LeadsClient` (premises lookup, report request, documents), `InviteCode` model, `SendOrderToLeads` job (remembers `meta.leads_report_id` and `meta.leads_files_sent`).
+- Routes: `GET f/{slug}/premises`, `POST f/{slug}/{token}/code`, `GET f/{slug}/{token}/paid`, `POST f/stripe/webhook` (outside the slug group). The builder does not edit order questions: use the code view.
+- formsandpages.com's nginx file serves only `/`, `/f/`, `/u/` and `/vendor/surveyjs/`, so the webhook under `/f/` needs no change.
+
 ## The builder
 
 `Filament/Resources/Forms/Pages/BuildForm` (`/admin/forms/{id}/build`, view `filament/forms/build.blade.php`) is a full-width page whose work happens in the browser: `resources/builder/form-builder.js` (an Alpine component, `window.fapFormBuilder`) with SortableJS 1.15 (MIT, `public/vendor/sortablejs`) for drag and drop, styled by `resources/builder/form-builder.css`. Fields are added from `.fb-bar`, a sticky icon bar across the top (groups from `FormBuilder::GROUPS`; `pagebreak` is builder-only and splits a step). The page hands it `builderConfig()` (draft steps, keys already answered under, types in groups, limits) and saves with `saveDraft($json)` and `publishDraft($json)` (Livewire, renderless, steps sent as JSON text). The middle column is drawn by `render()` from the data, not by Alpine, so SortableJS can move elements freely; after each drag the data changes and the list is drawn again. The builder's own notes on fields (`_uid`, `_autoKey`, `_auto`) start with `_` and are never saved. Undo keeps up to 100 copies of the steps; the clipboard is in the browser's localStorage so questions can be pasted into another form.

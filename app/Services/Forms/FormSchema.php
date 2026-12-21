@@ -26,7 +26,14 @@ class FormSchema
         'signature' => 'Signature', 'phone' => 'Phone (any country)',
         'heading' => 'Headline', 'divider' => 'Separator line', 'image' => 'Image',
         'country' => 'Country', 'address' => 'Address (with lookup)', 'hidden' => 'Hidden or live value',
+        'premises' => 'Is this your business? (Martin\'s Leads)', 'order' => 'Order and payment', 'invite_code' => 'Invitation code',
     ];
+
+    /** Types used by paid order forms (OrderDesk): at most one of each per form. */
+    public const ORDER_TYPES = ['premises', 'order', 'invite_code'];
+
+    /** Most money a single order item can cost, in pence. */
+    public const MAX_PRICE_PENCE = 100000;
 
     /**
      * Where a hidden field's value comes from, filled in when the form is opened (Martin, 2026-12-18). The person never
@@ -82,11 +89,15 @@ class FormSchema
 
     public const MAX_FILES = 3;
 
+    /** A file question may allow more, up to this (e.g. the five contracts of a Contract Check). */
+    public const MAX_FILES_LIMIT = 5;
+
     /** Cleans whatever the AI or an editor gave us into a safe set of steps. */
     public static function clean(mixed $steps): array
     {
         $out = [];
         $seen = [];
+        $orderTypes = [];
         foreach (is_array($steps) ? array_slice($steps, 0, self::MAX_STEPS) : [] as $step) {
             $fields = [];
             foreach (array_slice((array) ($step['fields'] ?? []), 0, self::MAX_FIELDS_PER_STEP) as $f) {
@@ -94,6 +105,9 @@ class FormSchema
                 $key = self::key($f['key'] ?? '');
                 if (! isset(self::TYPES[$type]) || $key === '' || isset($seen[$key]) || str_starts_with($key, '_')) {
                     continue;
+                }
+                if (in_array($type, self::ORDER_TYPES, true) && isset($orderTypes[$type])) {
+                    continue; // one business match, one order and one code box per form
                 }
                 $field = ['key' => $key, 'type' => $type, 'label' => Str::limit(trim((string) ($f['label'] ?? Str::headline($key))), 300, '')];
                 if (! empty($f['help'])) {
@@ -129,6 +143,33 @@ class FormSchema
                     if (! $field['options']) {
                         continue;
                     }
+                }
+                if ($type === 'file' && is_numeric($f['max_files'] ?? null)) {
+                    $field['max_files'] = (int) max(1, min(self::MAX_FILES_LIMIT, (int) $f['max_files']));
+                }
+                if ($type === 'premises') { // the business name and postcode questions it searches with, asked before it
+                    foreach (['name_field', 'postcode_field'] as $k) {
+                        $other = self::key($f[$k] ?? '');
+                        if ($other === '' || ! isset($seen[$other])) {
+                            continue 2;
+                        }
+                        $field[$k] = $other;
+                    }
+                }
+                if ($type === 'order') { // the main item, optional extras with prices, and the report it orders
+                    $price = fn ($v) => is_numeric($v) ? (int) max(0, min(self::MAX_PRICE_PENCE, (int) $v)) : null;
+                    $base = is_array($f['base'] ?? null) ? $f['base'] : [];
+                    if ($price($base['price_pence'] ?? null) === null || blank($base['label'] ?? null)) {
+                        continue;
+                    }
+                    $field['base'] = ['label' => Str::limit(trim((string) $base['label']), 200, ''), 'price_pence' => $price($base['price_pence'])];
+                    $field['options'] = collect(self::options($f['options'] ?? [], false, 10))
+                        ->map(function ($o) use ($f, $price) {
+                            $raw = collect((array) ($f['options'] ?? []))->first(fn ($r) => is_array($r) && self::key($r['value'] ?? $r['label'] ?? '') === $o['value']);
+
+                            return ($p = $price($raw['price_pence'] ?? null)) === null ? null : ['value' => $o['value'], 'label' => $o['label'], 'price_pence' => $p];
+                        })->filter()->values()->all();
+                    $field['report_type'] = preg_match('/^[a-z0-9-]{1,60}$/', (string) ($f['report_type'] ?? '')) ? $f['report_type'] : null;
                 }
                 if ($type === 'grid') {
                     $field['rows'] = self::options($f['rows'] ?? [], false);
@@ -171,6 +212,9 @@ class FormSchema
                     }
                 }
                 $seen[$key] = true;
+                if (in_array($type, self::ORDER_TYPES, true)) {
+                    $orderTypes[$type] = true;
+                }
                 $fields[] = $field;
             }
             if ($fields) {
@@ -605,6 +649,11 @@ class FormSchema
             'phone' => ['type' => 'text', 'inputType' => 'tel', 'autocomplete' => 'tel', 'placeholder' => 'e.g. 07123 456789 or +33 6 12 34 56 78',
                 'validators' => [['type' => 'regex', 'regex' => '^\\s*\\+?[\\d\\s().\\-]{7,24}\\s*$', 'text' => 'Please enter a phone number, with the country code if outside the UK.']]],
             'info' => ['type' => 'html', 'html' => self::richText($f['label']).(! empty($f['help']) ? self::richText($f['help']) : '')],
+            'premises' => ['type' => 'radiogroup', 'choices' => [['value' => 'none', 'text' => self::PREMISES_NONE]], 'x_premises' => true],
+            'order' => ['type' => 'checkbox', 'colCount' => 1, 'x_order' => true,
+                'description' => trim(($f['help'] ?? '').' Included: '.$f['base']['label'].', '.self::money($f['base']['price_pence']).'.'),
+                'choices' => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label'].' (+'.self::money($o['price_pence']).')'], $f['options'])],
+            'invite_code' => ['type' => 'text', 'autocomplete' => 'off', 'placeholder' => 'Your code', 'maxLength' => 40, 'x_invite' => true],
             'country' => ['type' => 'dropdown', 'choices' => Countries::ordered(), 'placeholder' => 'Choose a country…', 'searchEnabled' => true, 'autocomplete' => 'country-name'],
             'address' => ['type' => 'comment', 'rows' => 3, 'autoGrow' => true, 'autocomplete' => 'street-address',
                 'placeholder' => 'Start typing your address or postcode'],
@@ -620,6 +669,14 @@ class FormSchema
         }
 
         return array_merge($el, $checks);
+    }
+
+    public const PREMISES_NONE = 'None of these, or I am not sure';
+
+    /** £29.99 from 2999. */
+    public static function money(int $pence): string
+    {
+        return '£'.number_format($pence / 100, 2);
     }
 
     /** The same answer checks as FormDesk::check(), for the browser, so people see them as they type. */

@@ -37,10 +37,10 @@ class SettingsPage extends Page implements HasSchemas
 
     protected static ?int $navigationSort = 9;
 
-    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key', 'turnstile_secret'];
+    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key', 'turnstile_secret', 'leads_report_key', 'stripe_secret_key', 'stripe_webhook_secret'];
 
     public const PLAIN_KEYS = ['mail_from_email', 'mail_from_name', 'public_domain', 'operator_details', 'ai_default_provider', 'ai_monthly_cap_gbp', 'brain_url',
-        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field', 'turnstile_site_key'];
+        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field', 'turnstile_site_key', 'leads_url', 'stripe_publishable_key'];
 
     public ?array $data = [];
 
@@ -53,6 +53,7 @@ class SettingsPage extends Page implements HasSchemas
             'brain_url' => Setting::get('brain_url'), 'notifuse_url' => Setting::get('notifuse_url'),
             'notifuse_workspace_id' => Setting::get('notifuse_workspace_id'), 'notifuse_field' => NotifuseClient::field(),
             'pdf_enabled' => (bool) Setting::get('pdf_enabled'), 'turnstile_site_key' => Setting::get('turnstile_site_key'),
+            'leads_url' => Setting::get('leads_url'), 'stripe_publishable_key' => Setting::get('stripe_publishable_key'),
         ]);
     }
 
@@ -101,6 +102,19 @@ class SettingsPage extends Page implements HasSchemas
                     TextInput::make('notifuse_api_key')->label('API key')->password()->revealable()->helperText($saved('notifuse_api_key')),
                     Select::make('notifuse_field')->label('Contact field for the surveys')->options(array_combine(NotifuseClient::FIELDS, NotifuseClient::FIELDS))
                         ->required()->helperText('A JSON field not used for anything else.'),
+                ]),
+            Section::make('Order forms (Martin\'s Leads and Stripe)')->columns(2)
+                ->description('For forms with an "Order and payment" question, such as the Cut My Utility Bills report. Leads finds "Is this your business?" matches and makes the report; Stripe takes the card payment inside the form.')
+                ->components([
+                    TextInput::make('leads_url')->label('Martin\'s Leads address')->url()->placeholder('https://v2.martinsleads.com'),
+                    TextInput::make('leads_report_key')->label('Leads report request key')->password()->revealable()
+                        ->helperText('In Leads: Reports > Report types > "Key for Forms and Pages". '.$saved('leads_report_key')),
+                    TextInput::make('stripe_publishable_key')->label('Stripe publishable key')->placeholder('pk_live_...')
+                        ->rule('regex:/^pk_(live|test)_[A-Za-z0-9]+$/'),
+                    TextInput::make('stripe_secret_key')->label('Stripe secret key')->password()->revealable()
+                        ->helperText('A restricted key with write access to Checkout Sessions is enough. '.$saved('stripe_secret_key')),
+                    TextInput::make('stripe_webhook_secret')->label('Stripe webhook signing secret')->password()->revealable()->columnSpanFull()
+                        ->helperText('Stripe > Developers > Webhooks: add https://formsandpages.com/f/stripe/webhook with the event checkout.session.completed, then paste its signing secret (whsec_...). '.$saved('stripe_webhook_secret')),
                 ]),
             Section::make('Public pages')->columns(2)->components([
                 TextInput::make('public_domain')->label('Form domain')->placeholder('formsandpages.com')->helperText('Form links and embed scripts use this address.'),

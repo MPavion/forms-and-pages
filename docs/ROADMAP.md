@@ -17,6 +17,8 @@
 - **Update 17:** pop-up forms in the embed script (click, delay, exit, scroll; quiet period; loads only when opened), and Astro components for spiritualjourneywork.com.
 - **Update 14:** all 17 Fluent Forms checked from the WordPress admin; the Grounded Happiness survey and the stress quiz copied in; the copies use placeholders, button wording, hidden values and long lists; `--refresh` for untouched drafts.
 
+- Update 19: paid order forms (business match, invitation codes, Stripe embedded checkout, orders sent to Martin's Leads).
+
 ## Next
 
 1. **Builder update 2, logic and quizzes:** point-and-click show-only-if rules (all or any), scoring totals and result bands edited in the builder with rich text, a "try it" panel showing which result appears, warnings before publish.
@@ -54,4 +56,5 @@
 - Deploying Update 5 (AI reports) needs `composer install` and `php artisan migrate` on the server.
 - PDF reports: say yes to installing Node, Puppeteer and Chrome on the server (see SERVER.md, "PDF reports"), then switch "PDF reports" on under Settings.
 - Notifuse: run its setup wizard, add a sending domain, make an API key, and create a list per survey; enter the address, workspace id and key under Settings > Newsletter, press "Check Notifuse". Each form needs a newsletter tick box, chosen on its report guide.
+- Order form (Update 19): under Settings > "Order forms", enter Martin's Leads' address (https://martinsleads.com) and its report key, the Stripe publishable and secret keys, and the webhook signing secret (Stripe > Developers > Webhooks: add https://formsandpages.com/f/stripe/webhook for checkout.session.completed). Import `database/imports/orders/cut-my-utility-bills-report.json` with `forms:import-files`, check it in the preview and publish. Make invitation codes under Admin > Invitation codes.
 - Forms with follow-up emails need a tick box such as "Send me a few emails to help me use my report", chosen on the report guide.
