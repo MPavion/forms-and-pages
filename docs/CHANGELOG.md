@@ -113,3 +113,13 @@ The embed script can now show a form in a pop-up as well as inside the page. Add
 ## Update 18 — "Remember me" for returning visitors (2026-12-18)
 
 Forms can offer a "Remember me" tick box (form setting, off by default). After someone ticks it and finishes, other forms on the same website fill in and hide their name and email, show "Welcome back, Jane" and a "Not you?" link. Works on forms in a page, in pop-ups and on their own page (each website remembers separately). The browser keeps only a random key; the server keeps its hash with the email and names for 12 months from last use, deleted daily once expired or forgotten. Finished entries are linked to the remembered person, and results reach the same Notifuse contact. Privacy notice explains it. 10 new tests.
+
+## Update 19 — paid order forms: business match, invitation codes, Stripe (2026-12-21)
+
+For the Cut My Utility Bills report order (Martin, 2026-12-21). Three new question types: **premises** ("Is this your business?", matches from Martin's Leads for the name and postcode typed, plus "None of these"), **order** (the report at a fixed price plus optional extras, priced on the server from the published form, never the browser) and **invite_code** (a discreet "Have a coupon code?" box). File questions can take up to 5 files (`max_files`).
+- **Invitation codes** (Admin > Invitation codes): a valid code makes the whole order free. Stored encrypted with a hash for lookup, matched without dashes, spaces or case, with uses, expiry and an optional single form. A code in the link (`?code=`, or the host page's link when embedded) is applied on the server and never put on the page; they see "Your invitation has been applied."
+- **Stripe embedded checkout** inside the form (no Stripe library: plain HTTPS). The form finishes only when Stripe confirms this entry's session, paid in full, in pounds: on the return page or through the signed webhook `POST /f/stripe/webhook` (checkout.session.completed), whichever comes first.
+- **No public records found** (or "None of these"): nothing is charged; the order is taken for Martin to check by hand. The form asks for email and mobile so he can ask them.
+- Finished orders go to Martin's Leads' report API by a background job (`SendOrderToLeads`), once, then any contracts uploaded for the Contract Check.
+- Settings: new section "Order forms (Martin's Leads and Stripe)". The order form itself is `database/imports/orders/cut-my-utility-bills-report.json`.
+- 11 new tests (165 in all).

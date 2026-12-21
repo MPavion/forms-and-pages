@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Entry;
+use App\Models\InviteCode;
 use App\Models\EntryReport;
 use App\Models\Form;
 use App\Models\RememberedPerson;
@@ -14,6 +15,9 @@ use App\Services\Forms\CompaniesHouse;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormLinks;
 use App\Services\Forms\FormSchema;
+use App\Services\Orders\LeadsClient;
+use App\Services\Orders\OrderDesk;
+use App\Services\Orders\StripeCheckout;
 use App\Services\Reports\PdfMaker;
 use App\Support\Turnstile;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +30,73 @@ use Throwable;
 /** The public forms at /f/{slug}. No login: a private token in the link identifies each person. */
 class FormController extends Controller
 {
-    public function __construct(private readonly FormDesk $desk) {}
+    public function __construct(private readonly FormDesk $desk, private readonly OrderDesk $orders) {}
+
+    /** "Is this your business?" for an order form: matches from Martin's Leads for the name and postcode typed. */
+    public function premises(Request $request, string $slug): JsonResponse
+    {
+        $this->formOrFail($slug);
+        $name = trim((string) $request->query('name'));
+        $postcode = FormSchema::normalisePostcode((string) $request->query('postcode'));
+        if (mb_strlen($name) < 2 || ! $postcode || ! LeadsClient::ready()) {
+            return response()->json(['matches' => []]);
+        }
+        try {
+            $found = app(LeadsClient::class)->premises(mb_substr($name, 0, 120), $postcode);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['matches' => [], 'down' => true]);
+        }
+
+        // Only what the page shows: never more than the person could see in public records.
+        return response()->json(['matches' => array_map(fn ($m) => [
+            'ref' => (string) ($m['ref'] ?? ''), 'name' => (string) ($m['name'] ?? ''), 'address' => (string) ($m['address'] ?? ''),
+            'records' => array_values(array_map('strval', (array) ($m['records'] ?? []))), 'reportable' => (bool) ($m['reportable'] ?? false),
+        ], array_slice($found['matches'], 0, 5))]);
+    }
+
+    /** Checks an invitation code as they type it in. Says only whether it works, never anything about the code. */
+    public function code(Request $request, string $slug, string $token): JsonResponse
+    {
+        [$form, $entry] = $this->resolveOrFail($slug, $token);
+        $ok = OrderDesk::isOrder($entry) && InviteCode::usable($form, (string) $request->input('code')) !== null;
+
+        return response()->json(['valid' => $ok]);
+    }
+
+    /** Stripe brings them back here after paying (inside the form's frame). Finishes the form once the payment is confirmed. */
+    public function paid(Request $request, string $slug, string $token)
+    {
+        [, $entry] = $this->resolveOrFail($slug, $token);
+        $session = (string) $request->query('session_id');
+        if (! $entry->isDone() && $session !== '') {
+            try {
+                $this->orders->confirmPayment($entry, $session);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return redirect()->to($entry->url().($request->boolean('embed') ? '?embed=1' : ''));
+    }
+
+    /** Stripe's own message that a payment went through, in case they closed the page before coming back. */
+    public function stripeWebhook(Request $request): JsonResponse
+    {
+        $event = StripeCheckout::verifiedEvent($request->getContent(), $request->header('Stripe-Signature'));
+        abort_unless($event, 400);
+        if (($event['type'] ?? null) === 'checkout.session.completed') {
+            $s = (array) ($event['data']['object'] ?? []);
+            $entry = Entry::with('form')->find((int) ($s['client_reference_id'] ?? 0));
+            if ($entry && ($entry->meta['order']['session'] ?? null) === ($s['id'] ?? null)) {
+                $entry->brandedForm();
+                $this->orders->confirmPayment($entry, (string) $s['id']);
+            }
+        }
+
+        return response()->json(['ok' => true]);
+    }
 
     /** The open link (e.g. on a website): starts a new private copy and moves to its link so it can be resumed. */
     public function start(Request $request, string $slug)
@@ -37,7 +107,7 @@ class FormController extends Controller
         }
         $meta = $this->meta($request);
         $site = $this->siteUsed($form, $request);
-        $entry = $this->desk->start($form, $meta, $this->hiddenValues($form, $request, $meta, $site), site: $site);
+        $entry = $this->desk->start($form, $meta, $this->hiddenValues($form, $request, $meta, $site) + $this->inviteFromLink($form, $request), site: $site);
 
         $vw = (int) $request->query('vw'); // the host page's screen width, for the phone, tablet or desktop layout
 
@@ -80,6 +150,9 @@ class FormController extends Controller
             $steps = $files ? [['title' => 'Upload your documents', 'fields' => $files]] : [];
         }
         $prefill = $entry->prefill ?? [];
+        if ($inviteField = OrderDesk::field($entry, 'invite_code')) {
+            unset($prefill[$inviteField['key']]); // an invitation from the link is applied on the server, never put on the page
+        }
         $survey = FormSchema::toSurvey($steps, $uploadOnly ? [] : FormSchema::skippedSteps($steps, $prefill));
         $answers = FormSchema::startingAnswers($allSteps, $prefill, $entry->answers ?? []);
         $fields = collect($entry->fields());
@@ -95,6 +168,7 @@ class FormController extends Controller
             'buildingKey' => $fields->firstWhere('prefill', 'building')['key'] ?? null,
             'postcodeFields' => $fields->where('type', 'uk_postcode')->pluck('key')->values(),
             'addressFields' => $fields->where('type', 'address')->pluck('key')->values(),
+            'order' => $uploadOnly || $entry->isDone() ? null : $this->orderCfg($form, $entry),
             'urls' => ['save' => route('forms.save', [$form->slug, $entry->token]), 'upload' => route('forms.upload', [$form->slug, $entry->token]),
                 'complete' => route('forms.complete', [$form->slug, $entry->token]), 'companies' => route('forms.companies', $form->slug),
                 'postcode' => route('forms.postcode', $form->slug), 'address' => route('forms.address', $form->slug)],
@@ -123,7 +197,7 @@ class FormController extends Controller
         [, $entry] = $this->resolveOrFail($slug, $token);
         $request->validate([
             'field' => ['required', 'string', 'max:60'],
-            'files' => ['required', 'array', 'max:'.FormSchema::MAX_FILES],
+            'files' => ['required', 'array', 'max:'.FormSchema::MAX_FILES_LIMIT],
             'files.*' => ['file', 'mimes:'.implode(',', FormSchema::FILE_TYPES), 'max:10240'],
         ]);
         $stored = $this->desk->upload($entry, $request->string('field'), $request->file('files'));
@@ -145,11 +219,42 @@ class FormController extends Controller
         if ($recalled) { // the questions it answered were hidden: take their answers from what is remembered, not the browser
             $answers = array_merge($answers, $recalled->answersFor($entry));
         }
+        $order = null;
+        if (OrderDesk::isOrder($entry) && ! $entry->isDone()) {
+            $inviteField = OrderDesk::field($entry, 'invite_code');
+            if ($inviteField && blank($answers[$inviteField['key']] ?? null) && filled($fromLink = $entry->prefill[$inviteField['key']] ?? null)) {
+                $answers[$inviteField['key']] = $fromLink; // the invitation in their link
+            }
+            // A paid order: check the answers, price the order and check the business and code before anything else.
+            $errors = $this->desk->validate($entry, $answers);
+            if (! $errors) {
+                [$errors, $order] = $this->orders->quote($entry, $answers);
+            }
+            if ($errors) {
+                return response()->json(['ok' => false, 'errors' => $errors], 422);
+            }
+            if ($order['way'] === 'pay') {
+                if (! StripeCheckout::ready()) {
+                    return response()->json(['ok' => false, 'errors' => [OrderDesk::field($entry, 'order')['key'] => 'Sorry, payments are not switched on yet. Please try again later.']], 422);
+                }
+                try {
+                    return response()->json(['ok' => false, 'pay' => $this->orders->startPayment($entry, $answers, $order, $request->boolean('embed'))]);
+                } catch (Throwable $e) {
+                    report($e);
+
+                    return response()->json(['ok' => false, 'errors' => [OrderDesk::field($entry, 'order')['key'] => 'Sorry, we could not start the payment. Please try again in a minute.']], 422);
+                }
+            }
+            $this->orders->keep($entry, $order);
+        }
         $errors = $this->desk->complete($entry, $answers);
         if ($errors) {
             return response()->json(['ok' => false, 'errors' => $errors], 422);
         }
         $entry->refresh();
+        if ($order) {
+            $this->orders->finished($entry);
+        }
         $key = null;
         if ($recalled) {
             $recalled->used($entry);
@@ -160,7 +265,7 @@ class FormController extends Controller
             }
         }
 
-        return response()->json(['ok' => true, 'message' => $form->thank_you ?: 'Thank you. We will be in touch shortly.',
+        return response()->json(['ok' => true, 'message' => OrderDesk::thanks($entry, $form->thank_you ?: 'Thank you. We will be in touch shortly.'),
             'missing' => $this->desk->missingDocuments($entry), 'results' => $entry->hasResults(), 'remember' => $key]);
     }
 
@@ -199,6 +304,25 @@ class FormController extends Controller
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /** What the page needs for a paid order form (business match, prices, code box), or null. */
+    private function orderCfg(Form $form, Entry $entry): ?array
+    {
+        $order = OrderDesk::field($entry, 'order');
+        if (! $order) {
+            return null;
+        }
+        $premises = OrderDesk::field($entry, 'premises');
+        $code = OrderDesk::field($entry, 'invite_code');
+
+        return [
+            'key' => $order['key'], 'base' => $order['base'], 'options' => $order['options'],
+            'premises' => $premises ? ['key' => $premises['key'], 'name' => $premises['name_field'], 'postcode' => $premises['postcode_field'],
+                'url' => route('forms.premises', $form->slug), 'none' => FormSchema::PREMISES_NONE] : null,
+            'code' => $code ? ['key' => $code['key'], 'url' => route('forms.code', [$form->slug, $entry->token]),
+                'invited' => filled($entry->prefill[$code['key']] ?? null)] : null,
+        ];
     }
 
     /** What the page needs for "Remember me", or null when the form does not offer it here. */
@@ -381,6 +505,25 @@ class FormController extends Controller
         }
 
         return $form->site;
+    }
+
+    /**
+     * An invitation code in the link (?code=, or the host page's link when embedded) for an order form's code box.
+     * It is applied for them and never shown on the page.
+     */
+    private function inviteFromLink(Form $form, Request $request): array
+    {
+        $field = collect($form->publishedVersion?->steps ?? [])->flatMap(fn ($s) => $s['fields'] ?? [])->firstWhere('type', 'invite_code');
+        if (! $field) {
+            return [];
+        }
+        $code = $request->query('code');
+        if ($request->boolean('embed') && is_string($request->query('hq'))) {
+            parse_str(ltrim(mb_substr($request->query('hq'), 0, 1000), '?'), $host);
+            $code = $host['code'] ?? $code;
+        }
+
+        return is_string($code) && preg_match('/^[A-Za-z0-9\-]{4,40}$/', trim($code)) ? [$field['key'] => trim($code)] : [];
     }
 
     /** The hidden "website" box is invisible to people; bots fill it in. */

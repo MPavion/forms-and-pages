@@ -10,6 +10,7 @@ use App\Models\Form;
 use App\Models\FormEvent;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\Orders\OrderDesk;
 use App\Services\Reports\ReportDesk;
 use App\Support\Countries;
 use Filament\Actions\Action;
@@ -93,7 +94,7 @@ class FormDesk
         if (! $def || $def['type'] !== 'file') {
             return [];
         }
-        $room = FormSchema::MAX_FILES - $entry->files()->where('field', $field)->whereNull('deleted_at')->count();
+        $room = ($def['max_files'] ?? FormSchema::MAX_FILES) - $entry->files()->where('field', $field)->whereNull('deleted_at')->count();
         $stored = [];
         foreach (array_slice($files, 0, max(0, $room)) as $file) {
             /** @var UploadedFile $file */
@@ -108,10 +109,23 @@ class FormDesk
                 $entry->update(['status' => 'completed']);
                 $this->tellTeam($entry, 'Documents received');
                 $this->webhook($entry, 'form.documents_received');
+                if (OrderDesk::isOrder($entry)) {
+                    \App\Jobs\SendOrderToLeads::dispatch($entry->id); // the Contract Check documents they sent later
+                }
             }
         }
 
         return $stored;
+    }
+
+    /**
+     * The server's checks on a set of answers, without finishing the form (an order checks them before payment).
+     *
+     * @return array<string, string> errors by field
+     */
+    public function validate(Entry $entry, array $answers): array
+    {
+        return $this->check($entry, array_merge($entry->answers ?? [], $this->onlyFormFields($entry, $answers)));
     }
 
     /**
@@ -398,6 +412,9 @@ class FormDesk
                 'signature' => FormSchema::validSignature($v) ? null : 'Please sign again.',
                 'checkbox', 'choice_images' => array_diff(array_map('strval', (array) $v), array_column($f['options'], 'value')) ? 'Please choose from the options.' : null,
                 'yes_no' => in_array((string) $v, ['yes', 'no'], true) ? null : 'Please choose yes or no.',
+                'order' => array_diff(array_map('strval', (array) $v), array_column($f['options'], 'value')) ? 'Please choose from the options.' : null,
+                'premises' => $v === 'none' || preg_match(OrderDesk::REF, (string) $v) ? null : 'Please choose your business, or "None of these".',
+                'invite_code' => mb_strlen(trim((string) $v)) <= 40 ? null : 'That code is too long.',
                 'number' => is_numeric(trim((string) $v)) ? null : 'Please enter a number.',
                 'date' => self::isDate((string) $v) ? null : 'Please enter a date.',
                 default => null,
