@@ -10,8 +10,10 @@ use App\Models\InviteCode;
 use App\Models\Workspace;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormWebhook;
+use App\Support\WorkingDays;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -49,17 +51,22 @@ class LinkController extends Controller
             'label' => ['nullable', 'string', 'max:120'],
             'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'expires_in_days' => ['nullable', 'integer', 'min:1', 'max:730'],
+            'expires_at' => ['nullable', 'date', 'after:now', 'before:+2 years'],
         ]);
+        // Without either, a code lasts 3 working days (Martin, 2026-12-21).
+        $expires = isset($data['expires_at']) ? Carbon::parse($data['expires_at'])
+            : (isset($data['expires_in_days']) ? now()->addDays($data['expires_in_days'])->endOfDay() : WorkingDays::endAfter(now(), InviteCode::DEFAULT_WORKING_DAYS));
 
         $code = InviteCode::where('workspace_id', $form->workspace_id)->where('form_id', $form->id)
             ->where('external_ref', $data['external_ref'])->first();
         $made = false;
         if (! $code) {
-            $code = InviteCode::make($form->workspace_id, $data['label'] ?? 'Leads: '.$data['external_ref'], null, $data['max_uses'] ?? 1, $form->id,
-                isset($data['expires_in_days']) ? now()->addDays($data['expires_in_days'])->endOfDay() : null);
+            $code = InviteCode::make($form->workspace_id, $data['label'] ?? 'Leads: '.$data['external_ref'], null, $data['max_uses'] ?? 1, $form->id, $expires);
             $code->update(['external_ref' => $data['external_ref']]);
             $code->refresh(); // picks up the defaults the database filled in (active, uses)
             $made = true;
+        } elseif ($code->expires_at && $code->expires_at->isPast() && $code->uses === 0 && $expires->isFuture()) {
+            $code->update(['expires_at' => $expires]); // asked again after it ran out, unused: the same code gets a new end date
         }
 
         return response()->json([

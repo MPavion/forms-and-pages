@@ -6,6 +6,7 @@ use App\Filament\Resources\InviteCodes\Pages\ManageInviteCodes;
 use App\Models\Form;
 use App\Models\InviteCode;
 use App\Support\CurrentWorkspace;
+use App\Support\WorkingDays;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -65,7 +66,9 @@ class InviteCodeResource extends Resource
             Select::make('form_id')->label('Order form')->options(fn () => self::orderForms())->placeholder('Any order form'),
             TextInput::make('max_uses')->label('How many times it can be used')->numeric()->minValue(1)->maxValue(100000)->default(1)
                 ->helperText('1 for a personal code. Empty for no limit.'),
-            DateTimePicker::make('expires_at')->label('Stops working on')->seconds(false),
+            DateTimePicker::make('expires_at')->label('Stops working on')->seconds(false)
+                ->default(fn () => WorkingDays::endAfter(now(), InviteCode::DEFAULT_WORKING_DAYS)->setTimezone(config('app.timezone')))
+                ->helperText('Normally 3 working days (weekends and bank holidays skipped). Empty for no end.'),
             Toggle::make('active')->label('Works')->default(true),
         ]);
     }

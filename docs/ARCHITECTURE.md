@@ -103,7 +103,7 @@ Unknown slugs, and tokens this service has never seen, redirect to `FORMS_LEGACY
 API (`routes/api.php`), with the workspace key as a Bearer token (made under Admin > Settings > "New API key for Leads"):
 
 - `POST /api/v1/forms/{slug}/links` `{external_ref, prefill}` → `{id, url, upload_url, status, ...}`. 201 the first time, 200 with the same link after.
-- `POST /api/v1/forms/{slug}/invite-codes` `{external_ref, label?, max_uses? (1), expires_in_days?}` → `{code, url, usable, uses, max_uses, expires_at}`. Only for forms with an `invite_code` question. One code per form and `external_ref` (201 first, 200 after). Orders paid with such a code send `order.invite_ref` (the `external_ref`) to Leads.
+- `POST /api/v1/forms/{slug}/invite-codes` `{external_ref, label?, max_uses? (1), expires_at? or expires_in_days?}` (neither: 3 working days, `App\Support\WorkingDays`; an expired unused code asked for again gets the new end date) → `{code, url, usable, uses, max_uses, expires_at}`. Only for forms with an `invite_code` question. One code per form and `external_ref` (201 first, 200 after). Orders paid with such a code send `order.invite_ref` (the `external_ref`) to Leads.
 - `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 

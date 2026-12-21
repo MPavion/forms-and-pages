@@ -5,7 +5,7 @@ Martin asked (2026-12-21) for Martin's Leads to create invitation codes itself: 
 
 ## Technical details
 - `POST /api/v1/forms/{slug}/invite-codes` in `Api\LinkController::inviteCode`, with the workspace API key (Bearer).
-- Body: `external_ref` (required, e.g. `lead:123`), `label`, `max_uses` (default 1), `expires_in_days`.
+- Body: `external_ref` (required, e.g. `lead:123`), `label`, `max_uses` (default 1), `expires_at` or `expires_in_days`. Without either, 3 working days (Martin, 2026-12-21), via `App\Support\WorkingDays` (bank holidays to 2029; add more each year). An expired, unused code asked for again gets the new end date.
 - Only for forms whose published version has an `invite_code` question (else 422).
 - Asking again with the same `external_ref` returns the same code (200), so retries never make a second one.
 - Answer: `code`, `url` (the form with `?code=`), `usable`, `uses`, `max_uses`, `expires_at`.

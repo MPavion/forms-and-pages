@@ -287,6 +287,26 @@ class OrderFormTest extends TestCase
         $this->assertTrue(InviteCode::first()->expires_at->between(now()->addDays(59), now()->addDays(61)));
     }
 
+    public function test_a_code_lasts_three_working_days_unless_leads_says_otherwise(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-24 15:00', 'Europe/London'));
+        $form = $this->orderForm();
+        $key = \App\Models\Workspace::main()->newApiKey();
+
+        $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:1'])->assertCreated();
+        $this->assertSame('2026-12-31', InviteCode::where('external_ref', 'lead:1')->first()->expires_at->setTimezone('Europe/London')->toDateString()); // Christmas skipped
+
+        $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:2', 'expires_at' => '2027-01-08T23:59:59+00:00'])->assertCreated();
+        $this->assertSame('2027-01-08', InviteCode::where('external_ref', 'lead:2')->first()->expires_at->toDateString());
+
+        // Asked again after it ran out and was never used: the same code, with a new end date.
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2027-01-11 10:00', 'Europe/London'));
+        $res = $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:2', 'expires_at' => '2027-01-14T23:59:59+00:00'])->assertOk();
+        $this->assertTrue($res->json('usable'));
+        $this->assertSame('2027-01-14', InviteCode::where('external_ref', 'lead:2')->first()->expires_at->toDateString());
+        $this->assertSame(2, InviteCode::count());
+    }
+
     public function test_codes_need_a_key_and_an_order_form(): void
     {
         $form = $this->orderForm();

@@ -25,6 +25,9 @@ class InviteCode extends Model
         return $this->belongsTo(Form::class);
     }
 
+    /** How long a new code lasts unless changed: 3 working days (Martin, 2026-12-21). */
+    public const DEFAULT_WORKING_DAYS = 3;
+
     public static function hash(string $code): string
     {
         return hash('sha256', self::normalise($code));
