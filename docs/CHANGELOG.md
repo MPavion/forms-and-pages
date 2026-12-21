@@ -132,3 +132,9 @@ Leads answers the business search with `candidates`, not `matches`, so the live 
 
 Martin's Leads can ask for a personal invitation code for each business it emails: `POST /api/v1/forms/{slug}/invite-codes` with the workspace key. One code per business (`external_ref`, e.g. `lead:123`), single use, with an optional expiry; asking again returns the same code. The answer includes the form link with the code applied. When an order uses one of these codes, the order sent to Leads carries `order.invite_ref`, so Leads knows which business it emailed. New column `invite_codes.external_ref`. Codes last 3 working days by default (Martin, 2026-12-21), skipping weekends and England and Wales bank holidays (`App\Support\WorkingDays`); Leads can send its own `expires_at`, and an expired, unused code asked for again gets the new end date. New codes made in the admin also default to 3 working days.
 
+
+## Update 23 — order form: emails note and ended invitations (2026-12-21)
+
+- Someone who uses a personal invitation from Martin's Leads (`external_ref` starting `lead:`) now reads that a few short emails explaining their report will follow, in place of the tick box. General codes keep the tick box.
+- An invitation link that has run out or been used says so, instead of "Your invitation has been applied". If it runs out while the page is open, the order is refused with the reason and nothing is charged.
+- Fixed: the button said "Pay £29.99" for people whose invitation covered the order. Notes on the order form now wrap and line up.

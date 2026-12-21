@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Entry;
-use App\Models\InviteCode;
 use App\Models\EntryReport;
 use App\Models\Form;
-use App\Models\RememberedPerson;
 use App\Models\FormEvent;
+use App\Models\InviteCode;
+use App\Models\RememberedPerson;
 use App\Models\Site;
 use App\Models\Suppression;
 use App\Services\Forms\AddressLookup;
@@ -60,9 +60,9 @@ class FormController extends Controller
     public function code(Request $request, string $slug, string $token): JsonResponse
     {
         [$form, $entry] = $this->resolveOrFail($slug, $token);
-        $ok = OrderDesk::isOrder($entry) && InviteCode::usable($form, (string) $request->input('code')) !== null;
+        $code = OrderDesk::isOrder($entry) ? InviteCode::usable($form, (string) $request->input('code')) : null;
 
-        return response()->json(['valid' => $ok]);
+        return response()->json(['valid' => $code !== null, 'personal' => (bool) $code?->isPersonal()]);
     }
 
     /** Stripe brings them back here after paying (inside the form's frame). Finishes the form once the payment is confirmed. */
@@ -149,6 +149,7 @@ class FormController extends Controller
             $files = collect($entry->fields())->filter(fn ($f) => $f['type'] === 'file' && FormSchema::visible($f, $entry->answers ?? []))->values()->all();
             $steps = $files ? [['title' => 'Upload your documents', 'fields' => $files]] : [];
         }
+        $this->dropDeadInvite($form, $entry);
         $prefill = $entry->prefill ?? [];
         if ($inviteField = OrderDesk::field($entry, 'invite_code')) {
             unset($prefill[$inviteField['key']]); // an invitation from the link is applied on the server, never put on the page
@@ -223,6 +224,9 @@ class FormController extends Controller
         if (OrderDesk::isOrder($entry) && ! $entry->isDone()) {
             $inviteField = OrderDesk::field($entry, 'invite_code');
             if ($inviteField && blank($answers[$inviteField['key']] ?? null) && filled($fromLink = $entry->prefill[$inviteField['key']] ?? null)) {
+                if (! InviteCode::usable($form, $fromLink)) { // it ran out, or was used, while the page was open: never charge them by surprise
+                    return response()->json(['ok' => false, 'errors' => [OrderDesk::field($entry, 'order')['key'] => 'Your invitation has just ended, or it has already been used, so your order was not sent. Reply to the email it came in and we will send you a new one, or reload this page to pay by card.']], 422);
+                }
                 $answers[$inviteField['key']] = $fromLink; // the invitation in their link
             }
             // A paid order: check the answers, price the order and check the business and code before anything else.
@@ -315,13 +319,17 @@ class FormController extends Controller
         }
         $premises = OrderDesk::field($entry, 'premises');
         $code = OrderDesk::field($entry, 'invite_code');
+        $fromLink = $code ? ($entry->prefill[$code['key']] ?? null) : null;
 
         return [
             'key' => $order['key'], 'base' => $order['base'], 'options' => $order['options'],
             'premises' => $premises ? ['key' => $premises['key'], 'name' => $premises['name_field'], 'postcode' => $premises['postcode_field'],
                 'url' => route('forms.premises', $form->slug), 'none' => FormSchema::PREMISES_NONE] : null,
             'code' => $code ? ['key' => $code['key'], 'url' => route('forms.code', [$form->slug, $entry->token]),
-                'invited' => filled($entry->prefill[$code['key']] ?? null)] : null,
+                'invited' => filled($fromLink), 'personal' => filled($fromLink) && InviteCode::usable($form, $fromLink)?->isPersonal(),
+                'ended' => (bool) ($entry->meta['invite_ended'] ?? false)] : null,
+            // The tick box for the emails about the report. A personal invitation already says they follow, so it is replaced by a note.
+            'emails' => collect($entry->fields())->firstWhere('key', 'opt_in')['key'] ?? null,
         ];
     }
 
@@ -524,6 +532,17 @@ class FormController extends Controller
         }
 
         return is_string($code) && preg_match('/^[A-Za-z0-9\-]{4,40}$/', trim($code)) ? [$field['key'] => trim($code)] : [];
+    }
+
+    /** An invitation link that has run out or been used: forget it, so the page can say so and nothing claims to be applied. */
+    private function dropDeadInvite(Form $form, Entry $entry): void
+    {
+        $field = $entry->isDone() ? null : OrderDesk::field($entry, 'invite_code');
+        $code = $field ? ($entry->prefill[$field['key']] ?? null) : null;
+        if (blank($code) || InviteCode::usable($form, $code)) {
+            return;
+        }
+        $entry->update(['prefill' => array_diff_key($entry->prefill, [$field['key'] => 1]), 'meta' => array_merge($entry->meta ?? [], ['invite_ended' => true])]);
     }
 
     /** The hidden "website" box is invisible to people; bots fill it in. */

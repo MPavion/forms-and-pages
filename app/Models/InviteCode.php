@@ -70,6 +70,12 @@ class InviteCode extends Model
         return $c && $c->canBeUsedOn($form) ? $c : null;
     }
 
+    /** Made by Martin's Leads for one business it emailed, not a general code. */
+    public function isPersonal(): bool
+    {
+        return str_starts_with((string) $this->external_ref, 'lead:');
+    }
+
     public function canBeUsedOn(Form $form): bool
     {
         return $this->active && $this->workspace_id === $form->workspace_id && (! $this->form_id || $this->form_id === $form->id)

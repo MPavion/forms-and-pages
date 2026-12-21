@@ -18,6 +18,7 @@
 - **Update 14:** all 17 Fluent Forms checked from the WordPress admin; the Grounded Happiness survey and the stress quiz copied in; the copies use placeholders, button wording, hidden values and long lists; `--refresh` for untouched drafts.
 
 - Update 19: paid order forms (business match, invitation codes, Stripe embedded checkout, orders sent to Martin's Leads).
+- Update 23: personal invitations explain the emails that follow; ended invitations say so.
 
 ## Next
 

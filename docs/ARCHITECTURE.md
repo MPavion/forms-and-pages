@@ -49,6 +49,7 @@ The admin's drag-and-drop builder (below) and Claude both edit these steps; the 
 
 - `premises`, `order` and `invite_code` question types: one of each per form. `order` has `base` {label, price_pence}, `options` with `price_pence` and `report_type` (the Leads report type's slug). `premises` names its `name_field` and `postcode_field`.
 - `OrderDesk` prices the order from the published form, re-checks the chosen business with Leads, checks the code, and picks the way: `pay`, `free` (code) or `manual` (no records). Kept on the entry as `meta.order`.
+- `InviteCode::isPersonal()` marks codes Martin's Leads made for one business. `FormController::dropDeadInvite()` forgets a link's code once it cannot be used (`meta.invite_ended`).
 - `StripeCheckout` (embedded checkout sessions, session lookup, webhook signature), `LeadsClient` (premises lookup, report request, documents), `InviteCode` model, `SendOrderToLeads` job (remembers `meta.leads_report_id` and `meta.leads_files_sent`).
 - Routes: `GET f/{slug}/premises`, `POST f/{slug}/{token}/code`, `GET f/{slug}/{token}/paid`, `POST f/stripe/webhook` (outside the slug group). The builder does not edit order questions: use the code view.
 - formsandpages.com's nginx file serves only `/`, `/f/`, `/u/` and `/vendor/surveyjs/`, so the webhook under `/f/` needs no change.

@@ -41,8 +41,8 @@
         .trust { display: flex; gap: 12px; background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 18px; border: 1px solid #e3e8ee; font-size: .9rem; color: #3e4c59; }
         .trust svg { flex: none; width: 28px; height: 28px; color: var(--brand); }
         .trust ul { margin: 6px 0 0; padding-left: 18px; }
-        .fap-note { margin-top: 8px; font-size: .92rem; color: #3e4c59; background: #f3f6ff; border-radius: 8px; padding: 8px 12px; }
-        .fap-total { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
+        .fap-note { margin: 8px var(--sd-base-padding, 16px) 16px; white-space: normal; font-size: .92rem; color: #3e4c59; background: #f3f6ff; border-radius: 8px; padding: 8px 12px; }
+        .fap-total { margin: 8px var(--sd-base-padding, 16px) 16px; font-weight: 700; font-size: 1.05rem; }
         .fap-total s { color: #7b8794; font-weight: 400; margin-right: 6px; }
         .linkish { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: #52606d; text-decoration: underline; cursor: pointer; }
         .pay { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e3e8ee; }
@@ -284,7 +284,7 @@
     // Paid order forms: "Is this your business?", the price as they choose, and the invitation code box.
     // The server prices the order again and checks the business and code; this only shows people where they stand.
     const O = cfg.order;
-    let manual = false, codeOk = false;
+    let manual = false, codeOk = !!(O && O.code && O.code.invited), personal = !!(O && O.code && O.code.personal), emailsBox = null;
     const money = p => '£' + (p / 100).toFixed(2);
     const showTotal = () => {
         if (!O) return;
@@ -298,9 +298,19 @@
         }
         survey.completeText = manual || codeOk ? 'Send my order' : 'Pay ' + money(full);
     };
+    // A personal invitation already tells them the emails about their report follow, so the tick box becomes a note.
+    const showEmails = () => {
+        if (!emailsBox) return;
+        const on = personal && codeOk;
+        emailsBox.querySelectorAll('.sd-question__header, .sd-question__content').forEach(x => { x.hidden = on; });
+        let n = emailsBox.querySelector('.fap-emails-note');
+        if (!n) { n = document.createElement('div'); n.className = 'fap-note fap-emails-note'; n.textContent = 'After your report, we will send you a few short emails that explain it, one part at a time. You can stop them at any time.'; emailsBox.appendChild(n); }
+        n.hidden = !on;
+    };
     if (O) {
         survey.onAfterRenderQuestion.add((s, opt) => {
             const name = opt.question.name;
+            if (O.emails && name === O.emails) { emailsBox = opt.htmlElement; showEmails(); }
             if (name === O.key && !document.getElementById('fap-total')) {
                 const t = document.createElement('div'); t.id = 'fap-total'; t.className = 'fap-total'; t.setAttribute('aria-live', 'polite'); opt.htmlElement.appendChild(t); showTotal();
             }
@@ -314,8 +324,12 @@
                 const body = opt.htmlElement.querySelector('.sd-question__content') || input?.parentElement;
                 if (O.code.invited) { // arrived with ?code=: never show the code itself
                     if (body) body.hidden = true; const h = opt.htmlElement.querySelector('.sd-question__header'); if (h) h.hidden = true;
-                    msg.textContent = 'Your invitation has been applied.'; msg.hidden = false; codeOk = true; showTotal();
+                    msg.textContent = 'Your invitation has been applied.'; msg.hidden = false; showTotal();
                     return;
+                }
+                if (O.code.ended) { // the invitation in their link has run out or been used
+                    const n = document.createElement('div'); n.className = 'fap-note'; n.textContent = 'Your invitation has ended or has already been used. Reply to the email it came in and we will send you a new one.';
+                    opt.htmlElement.prepend(n);
                 }
                 if (body && !survey.getValue(name)) {
                     body.hidden = true; const h = opt.htmlElement.querySelector('.sd-question__header'); if (h) h.hidden = true;
@@ -324,9 +338,9 @@
                     opt.htmlElement.prepend(link);
                 }
                 let t = null;
-                const check = () => { clearTimeout(t); const v = (survey.getValue(name) || '').trim(); codeOk = false; msg.hidden = true; showTotal();
+                const check = () => { clearTimeout(t); const v = (survey.getValue(name) || '').trim(); codeOk = false; msg.hidden = true; showTotal(); showEmails();
                     if (v.length < 4) return;
-                    t = setTimeout(() => post(O.code.url, { code: v }).then(r => r.json()).then(j => { codeOk = !!j.valid; msg.textContent = codeOk ? 'Code accepted.' : 'That code is not valid, or it has already been used.'; msg.hidden = false; showTotal(); }).catch(() => {}), 500); };
+                    t = setTimeout(() => post(O.code.url, { code: v }).then(r => r.json()).then(j => { codeOk = !!j.valid; personal = !!j.personal; showEmails(); msg.textContent = codeOk ? 'Code accepted.' : 'That code is not valid, or it has already been used.'; msg.hidden = false; showTotal(); }).catch(() => {}), 500); };
                 survey.onValueChanged.add((s2, o2) => { if (o2.name === name) check(); });
                 if (survey.getValue(name)) check();
             }
