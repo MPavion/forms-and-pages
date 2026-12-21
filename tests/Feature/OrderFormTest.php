@@ -267,4 +267,46 @@ class OrderFormTest extends TestCase
         $this->assertSame(['report', 'specialist_help'], $body['order']['items']);
         $this->assertSame(77, $entry->fresh()->meta['leads_report_id']);
     }
+
+    public function test_leads_can_ask_for_one_personal_code_per_business(): void
+    {
+        $form = $this->orderForm();
+        $key = \App\Models\Workspace::main()->newApiKey();
+
+        $res = $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:42', 'label' => 'Leads: Corner Cafe', 'expires_in_days' => 60]);
+        $res->assertCreated()->assertJsonPath('external_ref', 'lead:42')->assertJsonPath('usable', true)->assertJsonPath('max_uses', 1);
+        $code = $res->json('code');
+        $this->assertMatchesRegularExpression('/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/', $code);
+        $this->assertStringEndsWith("/f/{$form->slug}?code={$code}", $res->json('url'));
+
+        // Asking again gives the same code, so a retried request never makes a second one.
+        $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:42'])->assertOk()->assertJsonPath('code', $code);
+        $this->assertSame(1, InviteCode::count());
+        $this->assertSame($form->id, InviteCode::first()->form_id);
+        $this->assertNotNull(InviteCode::usable($form, $code));
+        $this->assertTrue(InviteCode::first()->expires_at->between(now()->addDays(59), now()->addDays(61)));
+    }
+
+    public function test_codes_need_a_key_and_an_order_form(): void
+    {
+        $form = $this->orderForm();
+        $this->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:1'])->assertUnauthorized();
+
+        $plain = Form::create(['name' => 'Plain', 'headline' => 'Plain', 'steps' => [['title' => 'One', 'fields' => [['key' => 'email', 'label' => 'Email', 'type' => 'email']]]]]);
+        $plain->publish();
+        $key = \App\Models\Workspace::main()->newApiKey();
+        $this->withToken($key)->postJson("/api/v1/forms/{$plain->slug}/invite-codes", ['external_ref' => 'lead:1'])->assertStatus(422);
+        $this->assertSame(0, InviteCode::count());
+    }
+
+    public function test_the_order_tells_leads_which_business_its_code_was_for(): void
+    {
+        $form = $this->orderForm();
+        $code = InviteCode::make($form->workspace_id, 'Leads: Corner Cafe', null, 1, $form->id);
+        $code->update(['external_ref' => 'lead:42']);
+        $payload = SendOrderToLeads::payload(Entry::create(['form_id' => $form->id, 'token' => str_repeat('c', 40), 'email' => 'sam@cornercafe.co.uk']),
+            ['items' => [['value' => 'report']], 'paid_pence' => 0, 'way' => 'free', 'code_label' => $code->label, 'code_ref' => $code->external_ref, 'business' => []]);
+        $this->assertSame('lead:42', $payload['order']['invite_ref']);
+        $this->assertSame('Leads: Corner Cafe', $payload['order']['code']);
+    }
 }

@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  */
 class InviteCode extends Model
 {
-    protected $fillable = ['workspace_id', 'form_id', 'label', 'code', 'code_hash', 'max_uses', 'uses', 'expires_at', 'active'];
+    protected $fillable = ['workspace_id', 'form_id', 'label', 'external_ref', 'code', 'code_hash', 'max_uses', 'uses', 'expires_at', 'active'];
 
     protected function casts(): array
     {

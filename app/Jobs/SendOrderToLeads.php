@@ -80,6 +80,7 @@ class SendOrderToLeads implements ShouldQueue
                 'paid_pence' => (int) ($order['paid_pence'] ?? 0),
                 'way' => $order['way'],
                 'code' => $order['code_label'] ?? null,
+                'invite_ref' => $order['code_ref'] ?? null, // the Leads reference of the code, so Leads knows which business it emailed
                 'manual_check' => $order['way'] === 'manual',
             ],
         ], fn ($v) => $v !== null && $v !== '');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Entry;
 use App\Models\EntryFile;
 use App\Models\Form;
+use App\Models\InviteCode;
 use App\Models\Workspace;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormWebhook;
@@ -32,6 +33,44 @@ class LinkController extends Controller
         $entry = $this->desk->linkFor($form, $data['external_ref'], $prefill);
 
         return response()->json($this->summary($entry->setRelation('form', $form)), $entry->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /**
+     * A personal invitation code for an order form, for Martin's Leads to put in its emails (Martin, 2026-12-21).
+     * One code per external_ref: asking again returns the same code, so a retried request never makes a second one.
+     */
+    public function inviteCode(Request $request, string $slug): JsonResponse
+    {
+        $form = $this->form($request, $slug);
+        abort_unless(collect($form->publishedVersion?->steps ?? [])->flatMap(fn ($s) => $s['fields'] ?? [])->contains('type', 'invite_code'),
+            422, 'This form does not take invitation codes.');
+        $data = $request->validate([
+            'external_ref' => ['required', 'string', 'max:100'],
+            'label' => ['nullable', 'string', 'max:120'],
+            'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'expires_in_days' => ['nullable', 'integer', 'min:1', 'max:730'],
+        ]);
+
+        $code = InviteCode::where('workspace_id', $form->workspace_id)->where('form_id', $form->id)
+            ->where('external_ref', $data['external_ref'])->first();
+        $made = false;
+        if (! $code) {
+            $code = InviteCode::make($form->workspace_id, $data['label'] ?? 'Leads: '.$data['external_ref'], null, $data['max_uses'] ?? 1, $form->id,
+                isset($data['expires_in_days']) ? now()->addDays($data['expires_in_days'])->endOfDay() : null);
+            $code->update(['external_ref' => $data['external_ref']]);
+            $code->refresh(); // picks up the defaults the database filled in (active, uses)
+            $made = true;
+        }
+
+        return response()->json([
+            'code' => $code->code,
+            'external_ref' => $code->external_ref,
+            'url' => route('forms.start', $form->slug).'?code='.rawurlencode($code->code),
+            'usable' => $code->canBeUsedOn($form),
+            'uses' => $code->uses,
+            'max_uses' => $code->max_uses,
+            'expires_at' => $code->expires_at?->toIso8601String(),
+        ], $made ? 201 : 200);
     }
 
     public function entry(Request $request, int $id): JsonResponse

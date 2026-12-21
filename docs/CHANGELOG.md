@@ -127,3 +127,8 @@ For the Cut My Utility Bills report order (Martin, 2026-12-21). Three new questi
 ## Update 21 — fix: read Martin's Leads' business matches (2026-12-21)
 
 Leads answers the business search with `candidates`, not `matches`, so the live form found no businesses. Forms and Pages now reads `candidates`. The test now uses Leads' real answer.
+
+## Update 22 — invitation codes for Martin's Leads (2026-12-22)
+
+Martin's Leads can ask for a personal invitation code for each business it emails: `POST /api/v1/forms/{slug}/invite-codes` with the workspace key. One code per business (`external_ref`, e.g. `lead:123`), single use, with an optional expiry; asking again returns the same code. The answer includes the form link with the code applied. When an order uses one of these codes, the order sent to Leads carries `order.invite_ref`, so Leads knows which business it emailed. New column `invite_codes.external_ref`.
+
