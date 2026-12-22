@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Forms\FormScoring;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -85,5 +86,20 @@ class QuizLookTest extends TestCase
                 $this->assertFileExists(public_path("forms/pictures/{$name}.webp"));
             }
         }
+    }
+
+    public function test_results_shown_to_everyone_survive_being_saved_again(): void
+    {
+        $once = FormScoring::clean(['results' => [
+            ['min' => 0, 'title' => 'Result', 'text' => 'x'],
+            ['section' => 'note', 'always' => true, 'title' => 'Please note', 'text' => 'y'],
+        ]]);
+        $this->assertSame($once, FormScoring::clean($once));
+
+        // Saved before `always` was kept.
+        $old = $once;
+        unset($old['results'][1]['always']);
+        $this->assertSame(['Result', 'Please note'], array_column(FormScoring::clean($old)['results'], 'title'));
+        $this->assertNull(FormScoring::clean(['results' => [['title' => 'No rule']]]));
     }
 }
