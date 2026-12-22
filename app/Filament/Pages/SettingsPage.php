@@ -178,6 +178,12 @@ class SettingsPage extends Page implements HasSchemas
                     $key = Workspace::findOrFail(CurrentWorkspace::id())->newBrainKey();
                     Notification::make()->success()->title('New brain key')->body($key)->persistent()->send();
                 }),
+            Action::make('plannerKey')->label('New key for YEUK Marketing')->icon(Heroicon::OutlinedKey)->color('gray')
+                ->requiresConfirmation()->modalDescription('Makes a new key for YEUK Marketing and stops the old one working. Paste it into YEUK under Settings straight away; it is shown only once. With it YEUK can draft forms and landing pages and see how many people started and finished. It can never publish, or see names, emails or answers.')
+                ->action(function () {
+                    $key = Workspace::findOrFail(CurrentWorkspace::id())->newPlannerKey();
+                    Notification::make()->success()->title('New YEUK Marketing key')->body($key)->persistent()->send();
+                }),
             Action::make('apiKey')->label('New API key for Leads')->icon(Heroicon::OutlinedKey)->color('gray')
                 ->requiresConfirmation()->modalDescription('Makes a new key and stops the old one working. Paste the new key into Martin\'s Leads straight away; it is shown only once.')
                 ->action(function () {

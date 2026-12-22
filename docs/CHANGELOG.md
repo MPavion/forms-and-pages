@@ -141,6 +141,13 @@ Martin's Leads can ask for a personal invitation code for each business it email
 - An invitation link that has run out or been used says so, instead of "Your invitation has been applied". If it runs out while the page is open, the order is refused with the reason and nothing is charged.
 - Fixed: the button said "Pay £29.99" for people whose invitation covered the order. Notes on the order form now wrap and line up.
 
-## Update 24 — passkey sign-in for the admin (2026-12-21)
+## Update 24 — landing pages, a key for YEUK Marketing, and a newsletter per website (2026-12-22)
+
+- **Landing pages.** Each form can have one page that introduces it: headline, who it is for, what people get, questions, disclaimer and an optional picture, in the website's own look. It opens at `/f/{form}/about`, and the form appears in place when someone presses the button. Edit, preview, publish and take offline under Admin > Landing pages. A page cannot go live without a live form, with a note such as "MARTIN:" still in the page or the form, or (for a self-assessment) without a disclaimer.
+- **YEUK Marketing's own key** (Settings > "New key for YEUK Marketing"). With it YEUK drafts forms and landing pages and reads totals per campaign: started, finished and newsletter sign-ups. It cannot publish, and it never sees names, emails or answers.
+- **A Notifuse workspace per website** (Websites > a website > Newsletter). People join the newsletter of the website they used. Blank keeps the workspace under Settings.
+- **Forms on other websites fit better.** The frame around a form now gets shorter as well as taller, and results come into view after Submit instead of sitting above the screen on a phone.
+- 13 new tests (190 in all).
+## Update 25 — passkey sign-in for the admin (2026-12-21)
 
 Martin asked to sign in with a passkey saved on his PC and phone instead of typing authenticator codes. The login page has "Sign in with a passkey"; the new Profile page (top-right menu) has a Passkeys box to add one per device (Windows Hello on a PC, Google Password Manager or iCloud Keychain on a phone), see when each was last used, and remove it. A passkey needs the device's fingerprint, face or PIN, so it skips the password and the authenticator code. Password + code still work as the backup. Built on Laravel's own `laravel/passkeys` (MIT) through `marcelweidum/filament-passkeys` (MIT). Passkeys are saved under `formsandpages.com`, so they work on `admin.formsandpages.com` and `formsandpages.com/admin` alike. 8 new tests, including a full signed sign-in, and checked in a real browser with a virtual authenticator.
