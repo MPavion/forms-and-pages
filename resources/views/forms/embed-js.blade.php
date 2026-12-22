@@ -76,6 +76,7 @@
             if (e.data.type === 'escape' && hooks.escape) hooks.escape();
             if (e.data.type === 'complete') {
                 if (hooks.complete) hooks.complete();
+                else if (frame.getBoundingClientRect().top < 0) frame.scrollIntoView({ behavior: 'smooth', block: 'start' }); // the results replace the form, above where they pressed Submit
                 box.dispatchEvent(new CustomEvent('formsandpages:complete', { bubbles: true, detail: { missing: !!e.data.missing } }));
                 var to = me.getAttribute('data-redirect');
                 if (to && /^(https?:)?\//.test(to)) location.href = to;

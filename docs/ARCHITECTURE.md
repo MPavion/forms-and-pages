@@ -93,6 +93,7 @@ The admin look: `resources/builder/admin-theme.css`, added to every admin page b
 Public (`routes/web.php`), all throttled, no login (the token is the key):
 
 - `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link. The website used is `?site={short-name}` if it is one of the form's websites, else (embedded) the website whose domain matches the page address `src`, else the main website.
+- `GET /f/{slug}/about` the form's landing page (`App\Models\LandingPage`, published copy only, 404 unless the form is live too; `?site=` picks the website's look). It makes no entry: the embed script is added only when the button is pressed, and it reads the utm tags from the page's address. Words are plain text cleaned by `App\Services\Forms\LandingContent`, which also holds the rules for what stops a page going live.
 - `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`. With `data-popup` it shows the form in a pop-up instead (triggers `click`, `delay:N`, `exit`, `scroll:N`; `data-button`; `data-popup-days`; any `[data-fap-open=slug]` opens it; `window.FormsAndPages.open/close(slug)`). The frame is only made on first opening; `localStorage['fap-popup:'+slug]` keeps `closed` (time) and `done`. The form page posts `{fap:1,type:'escape'}` to its parent when Esc is pressed outside a field.
 - `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
 - `GET /f/{slug}/{token}/report.pdf` their report as a PDF (only when PDF reports are on and the report is shown; otherwise back to their page).
@@ -118,6 +119,14 @@ Brain API (`App\Http\Controllers\Api\BrainController`), with the workspace's **b
 - `PATCH /api/v1/brain/forms/{slug}` → changes the draft only; `warnings` when a live question's key is missing.
 - `PUT /api/v1/brain/forms/{slug}/criteria` `{brain_items: [ids]}` → sets the report guide's brain items (a new guide starts switched off).
 - `GET /api/v1/brain/forms/{slug}/entries?status=done|...&since=&q=&limit=&page=` → response cards; `GET /api/v1/brain/entries/{id}` → full answers (webhook shape), logged.
+
+Planner API (`App\Http\Controllers\Api\PlannerController`, extends BrainController), for YEUK Marketing with the workspace's **planner key** (`Workspace::newPlannerKey()` / `forPlannerKey()`, hash in `workspaces.planner_key_hash`). Drafts and totals only. Never add a route here that returns entries:
+
+- `GET /api/v1/planner/format`, `POST /forms`, `GET|PATCH /forms/{slug}` as in the brain API, plus `page` (state, live, url when live, content, problems, preview_url, admin_url) on every form. A tick box with the key `newsletter` is set as the form's newsletter box on its report guide (which stays switched off) unless one is chosen already.
+- `PUT /api/v1/planner/forms/{slug}/page` `{headline, subhead?, for_who?, bullets?, cta?, about?, faq?, disclaimer?, image_url?, image_alt?}` → saves the landing page's draft.
+- `GET /api/v1/planner/forms/{slug}/totals?campaign=` → `{totals: [{campaign, source, medium, started, finished, signups}]}` from the utm tags kept on entries.
+
+Newsletter: `NotifuseClient::account()` uses the workspace and key of the website the person used (`sites.notifuse_workspace_id`, encrypted `notifuse_api_key`), else the ones under Settings.
 
 Forms list (`ListForms::getTabs()`): a tab per website (badge = form count) plus a Type of form filter shown above the table.
 

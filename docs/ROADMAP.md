@@ -19,6 +19,7 @@
 
 - Update 19: paid order forms (business match, invitation codes, Stripe embedded checkout, orders sent to Martin's Leads).
 - Update 23: booking form (bills first, then a time); the order form explains the emails that follow; ended invitations say so.
+- Update 24: landing pages (one per form), YEUK Marketing's draft-only key with campaign totals, and a Notifuse workspace per website.
 
 ## Next
 
@@ -43,6 +44,9 @@
 - Selling accounts to others (workspaces are already separate).
 
 ## Needs Martin
+
+- **YEUK Marketing (once Update 24 is live):** press Settings > "New key for YEUK Marketing" and paste the key into YEUK's Settings.
+- **Newsletters:** once Notifuse is set up, enter each website's workspace id and key under Websites > Newsletter (Notifuse), save, and press "Check Notifuse".
 
 - **Booking form (once Update 23 is live):** in Easy!Appointments (bookings.pavion.net) make a service for these appointments and copy the API token (Settings > Integrations > API). Enter the address and token here under Settings > "Booking calendar", save, press "Check booking calendar" and enter the service and person numbers it shows. Claude loads the form with `php artisan forms:import-files database/imports/orders/cut-my-utility-bills-appointment.json`; Martin checks it, sets its webhook to `https://martinsleads.com/forms-service/webhook`, and publishes it.
 - After Update 11 is live: make a key under Settings > "New key for the brain" and paste it into the brain's Connections > Forms and Pages.

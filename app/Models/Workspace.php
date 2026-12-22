@@ -49,6 +49,20 @@ class Workspace extends Model
         return $key ? self::where('brain_key_hash', hash('sha256', $key))->first() : null;
     }
 
+    /** YEUK Marketing's key: drafts and totals only, never anyone's answers. Returned once; only its hash is kept. */
+    public function newPlannerKey(): string
+    {
+        $key = 'fapy_'.Str::random(40);
+        $this->forceFill(['planner_key_hash' => hash('sha256', $key)])->save();
+
+        return $key;
+    }
+
+    public static function forPlannerKey(?string $key): ?self
+    {
+        return $key ? self::where('planner_key_hash', hash('sha256', $key))->first() : null;
+    }
+
     public static function forApiKey(?string $key): ?self
     {
         return $key ? self::where('api_key_hash', hash('sha256', $key))->first() : null;
