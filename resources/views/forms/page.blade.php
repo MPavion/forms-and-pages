@@ -61,7 +61,7 @@
     </style>
     @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ route('forms.style', [$form->slug, 'sketch.css']) }}">@endif
 </head>
-<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain', 'motion-'.$form->motion() => true])>
+<body @class(['embed' => $embed, 'look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain', 'look-quiz' => $form->isQuiz(), 'motion-'.$form->motion() => true])>
 @unless ($embed)
 <header><div class="bar">
     @if ($form->logo())<img src="{{ $form->logo() }}" alt="{{ $form->brandName() }}" referrerpolicy="no-referrer" onerror="this.remove()">@endif
@@ -71,6 +71,7 @@
 <main>
     @if ($done)
         @if ($entry->hasResults())
+            @if ($cover = $form->coverPicture($entry->steps()))<figure class="fap-image fap-cover"><img src="{{ $cover }}" alt="" referrerpolicy="no-referrer"></figure>@endif
             <h1>{{ $form->headline }}</h1>
             <p class="intro">{{ $form->thank_you ?: 'Thank you for completing it. Here are your results.' }}</p>
             @foreach ($entry->scores['results'] as $r)

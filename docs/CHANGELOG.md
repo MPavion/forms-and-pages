@@ -132,7 +132,6 @@ Leads answers the business search with `candidates`, not `matches`, so the live 
 
 Martin's Leads can ask for a personal invitation code for each business it emails: `POST /api/v1/forms/{slug}/invite-codes` with the workspace key. One code per business (`external_ref`, e.g. `lead:123`), single use, with an optional expiry; asking again returns the same code. The answer includes the form link with the code applied. When an order uses one of these codes, the order sent to Leads carries `order.invite_ref`, so Leads knows which business it emailed. New column `invite_codes.external_ref`. Codes last 3 working days by default (Martin, 2026-12-21), skipping weekends and England and Wales bank holidays (`App\Support\WorkingDays`); Leads can send its own `expires_at`, and an expired, unused code asked for again gets the new end date. New codes made in the admin also default to 3 working days.
 
-
 ## Update 23 — booking form, order form emails note and ended invitations (2026-12-21)
 
 - New question type "Appointment time (your booking calendar)" and a ready-made form, "Cut My Utility Bills: book an appointment". People upload their recent utility bills first; only then does the form show free times from bookings.pavion.net. The booking goes into the calendar, and Martin's Leads is told.
@@ -148,6 +147,11 @@ Martin's Leads can ask for a personal invitation code for each business it email
 - **A Notifuse workspace per website** (Websites > a website > Newsletter). People join the newsletter of the website they used. Blank keeps the workspace under Settings.
 - **Forms on other websites fit better.** The frame around a form now gets shorter as well as taller, and results come into view after Submit instead of sitting above the screen on a phone.
 - 13 new tests (190 in all).
-## Update 25 — passkey sign-in for the admin (2026-12-21)
+
+## Update 25 — quizzes look fun, with pictures (2026-12-22)
+
+Martin wants every quiz and self-assessment to look fun and include pictures. Any form with results (`Form::isQuiz()`) now shows its answers as big rounded cards, uses the Lively animation unless the form or its website chose another, and repeats its first picture above the results. This also changes the quizzes that are already live. Martin found emoji pictures too childish, so the 93 pictures are our own drawn scenes (`tools/quiz-pictures.cjs`) in each website's colours, served at `/f/pictures/{name}.webp`. A migration puts them into the 30 new sign-up quizzes, drafts only. 5 new tests.
+
+## Update 26 — passkey sign-in for the admin (2026-12-21)
 
 Martin asked to sign in with a passkey saved on his PC and phone instead of typing authenticator codes. The login page has "Sign in with a passkey"; the new Profile page (top-right menu) has a Passkeys box to add one per device (Windows Hello on a PC, Google Password Manager or iCloud Keychain on a phone), see when each was last used, and remove it. A passkey needs the device's fingerprint, face or PIN, so it skips the password and the authenticator code. Password + code still work as the backup. Built on Laravel's own `laravel/passkeys` (MIT) through `marcelweidum/filament-passkeys` (MIT). Passkeys are saved under `formsandpages.com`, so they work on `admin.formsandpages.com` and `formsandpages.com/admin` alike. 8 new tests, including a full signed sign-in, and checked in a real browser with a virtual authenticator.

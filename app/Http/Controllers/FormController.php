@@ -477,6 +477,15 @@ class FormController extends Controller
     }
 
     /** The files of the optional sketch style, next to the form so they load wherever the form does. */
+    /** One of the quiz pictures that come with the app. */
+    public function picture(string $name)
+    {
+        $path = public_path("forms/pictures/{$name}.webp");
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Content-Type' => 'image/webp', 'Cache-Control' => 'public, max-age=604800']);
+    }
+
     public function style(string $slug, string $name)
     {
         return app(FormBuilderController::class)->asset($name);

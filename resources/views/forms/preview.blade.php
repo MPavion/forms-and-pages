@@ -28,7 +28,7 @@
     </style>
     @if ($form->style() === 'sketch')<link rel="stylesheet" href="{{ \App\Http\Controllers\FormBuilderController::assetUrl('sketch.css') }}">@endif
 </head>
-<body @class(['look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain', 'motion-'.$form->motion() => true])>
+<body @class(['look-sketch' => $form->style() === 'sketch', 'look-plain' => $form->style() === 'plain', 'look-quiz' => filled($form->scoring), 'motion-'.$form->motion() => true])>
 <div class="pv" role="note">
     <span><strong>Preview</strong> of your saved draft. Nothing you type here is kept.</span>
     <span><label>Go to <select id="goto" aria-label="Go to a step"></select></label>
