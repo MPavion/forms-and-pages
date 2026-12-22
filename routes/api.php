@@ -30,6 +30,7 @@ Route::prefix('v1/brain')->middleware('throttle:120,1')->controller(BrainControl
 // No route here publishes, deletes, or returns a name, an email or an answer. Keep it that way.
 Route::prefix('v1/planner')->middleware('throttle:120,1')->controller(PlannerController::class)->group(function () {
     Route::get('format', 'format');
+    Route::get('forms', 'forms');
     Route::post('forms', 'create');
     Route::get('forms/{slug}', 'form');
     Route::patch('forms/{slug}', 'update');
