@@ -27,10 +27,11 @@ class FormSchema
         'heading' => 'Headline', 'divider' => 'Separator line', 'image' => 'Image',
         'country' => 'Country', 'address' => 'Address (with lookup)', 'hidden' => 'Hidden or live value',
         'premises' => 'Is this your business? (Martin\'s Leads)', 'order' => 'Order and payment', 'invite_code' => 'Invitation code',
+        'appointment' => 'Appointment time (your booking calendar)',
     ];
 
-    /** Types used by paid order forms (OrderDesk): at most one of each per form. */
-    public const ORDER_TYPES = ['premises', 'order', 'invite_code'];
+    /** Types used by paid order forms (OrderDesk) and booking forms (Bookings): at most one of each per form. */
+    public const ORDER_TYPES = ['premises', 'order', 'invite_code', 'appointment'];
 
     /** Most money a single order item can cost, in pence. */
     public const MAX_PRICE_PENCE = 100000;
@@ -107,7 +108,7 @@ class FormSchema
                     continue;
                 }
                 if (in_array($type, self::ORDER_TYPES, true) && isset($orderTypes[$type])) {
-                    continue; // one business match, one order and one code box per form
+                    continue; // one business match, one order, one code box and one appointment per form
                 }
                 $field = ['key' => $key, 'type' => $type, 'label' => Str::limit(trim((string) ($f['label'] ?? Str::headline($key))), 300, '')];
                 if (! empty($f['help'])) {
@@ -654,6 +655,7 @@ class FormSchema
                 'description' => trim(($f['help'] ?? '').' Included: '.$f['base']['label'].', '.self::money($f['base']['price_pence']).'.'),
                 'choices' => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label'].' (+'.self::money($o['price_pence']).')'], $f['options'])],
             'invite_code' => ['type' => 'text', 'autocomplete' => 'off', 'placeholder' => 'Your code', 'maxLength' => 40, 'x_invite' => true],
+            'appointment' => ['type' => 'text', 'readOnly' => true, 'placeholder' => 'Free times appear here once your documents are uploaded', 'x_appointment' => true],
             'country' => ['type' => 'dropdown', 'choices' => Countries::ordered(), 'placeholder' => 'Choose a country…', 'searchEnabled' => true, 'autocomplete' => 'country-name'],
             'address' => ['type' => 'comment', 'rows' => 3, 'autoGrow' => true, 'autocomplete' => 'street-address',
                 'placeholder' => 'Start typing your address or postcode'],

@@ -11,6 +11,7 @@ use App\Models\RememberedPerson;
 use App\Models\Site;
 use App\Models\Suppression;
 use App\Services\Forms\AddressLookup;
+use App\Services\Forms\Bookings;
 use App\Services\Forms\CompaniesHouse;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormLinks;
@@ -22,6 +23,7 @@ use App\Services\Reports\PdfMaker;
 use App\Support\Turnstile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -62,7 +64,59 @@ class FormController extends Controller
         [$form, $entry] = $this->resolveOrFail($slug, $token);
         $code = OrderDesk::isOrder($entry) ? InviteCode::usable($form, (string) $request->input('code')) : null;
 
-        return response()->json(['valid' => $code !== null, 'personal' => (bool) $code?->isPersonal()]);
+        return response()->json(['valid' => $code !== null]);
+    }
+
+    /** Free times for a booking form, only once every document it must have is here (Martin, 2026-12-21: recent bills first). */
+    public function times(string $slug, string $token): JsonResponse
+    {
+        [, $entry] = $this->resolveOrFail($slug, $token);
+        abort_unless(Bookings::field($entry) && ! $entry->isDone(), 404);
+        if ($this->documentsNeeded($entry)) {
+            return response()->json(['needs' => 'Please upload your documents first. Then you can choose a time.', 'days' => []]);
+        }
+        try {
+            return response()->json(['days' => app(Bookings::class)->times()]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['needs' => 'Sorry, we cannot show our free times just now. Please try again in a few minutes. We have kept your answers.', 'days' => []]);
+        }
+    }
+
+    /** Books the chosen time, once. Returns an error for the person, or null when it is booked. */
+    private function bookAppointment(Entry $entry, array $answers, array $field): ?string
+    {
+        // One booking at a time, so two people (or a double click) cannot take the same slot.
+        return Cache::lock('bookings-book', 60)->block(30, function () use ($entry, $answers, $field) {
+            $entry->refresh();
+            $when = (string) ($answers[$field['key']] ?? '');
+            if ($when === '' || isset($entry->meta['appointment'])) {
+                return null;
+            }
+            try {
+                if (! app(Bookings::class)->isFree($when)) {
+                    Cache::forget('bookings-times');
+
+                    return 'Sorry, that time has just been taken. Please choose another.';
+                }
+                $entry->update(['meta' => array_merge($entry->meta ?? [], ['appointment' => app(Bookings::class)->book($entry, $answers, $when)])]);
+            } catch (Throwable $e) {
+                report($e);
+
+                return 'Sorry, we could not book that time. Please try again in a few minutes. We have kept your answers.';
+            }
+
+            return null;
+        });
+    }
+
+    private function documentsNeeded(Entry $entry): bool
+    {
+        $have = $entry->files()->whereNull('deleted_at')->pluck('field');
+
+        return collect($entry->fields())->contains(fn ($f) => $f['type'] === 'file' && ! empty($f['required'])
+            && FormSchema::visible($f, $entry->answers ?? []) && ! $have->contains($f['key']));
     }
 
     /** Stripe brings them back here after paying (inside the form's frame). Finishes the form once the payment is confirmed. */
@@ -170,6 +224,7 @@ class FormController extends Controller
             'postcodeFields' => $fields->where('type', 'uk_postcode')->pluck('key')->values(),
             'addressFields' => $fields->where('type', 'address')->pluck('key')->values(),
             'order' => $uploadOnly || $entry->isDone() ? null : $this->orderCfg($form, $entry),
+            'appointment' => ! $uploadOnly && ! $entry->isDone() && ($slot = Bookings::field($entry)) ? ['key' => $slot['key'], 'url' => route('forms.times', [$form->slug, $entry->token])] : null,
             'urls' => ['save' => route('forms.save', [$form->slug, $entry->token]), 'upload' => route('forms.upload', [$form->slug, $entry->token]),
                 'complete' => route('forms.complete', [$form->slug, $entry->token]), 'companies' => route('forms.companies', $form->slug),
                 'postcode' => route('forms.postcode', $form->slug), 'address' => route('forms.address', $form->slug)],
@@ -251,6 +306,15 @@ class FormController extends Controller
             }
             $this->orders->keep($entry, $order);
         }
+        if (($slot = Bookings::field($entry)) && ! $entry->isDone()) {
+            $errors = $this->desk->validate($entry, $answers); // the required documents included
+            if (! $errors && ($problem = $this->bookAppointment($entry, $answers, $slot))) {
+                $errors = [$slot['key'] => $problem];
+            }
+            if ($errors) {
+                return response()->json(['ok' => false, 'errors' => $errors], 422);
+            }
+        }
         $errors = $this->desk->complete($entry, $answers);
         if ($errors) {
             return response()->json(['ok' => false, 'errors' => $errors], 422);
@@ -269,7 +333,9 @@ class FormController extends Controller
             }
         }
 
-        return response()->json(['ok' => true, 'message' => OrderDesk::thanks($entry, $form->thank_you ?: 'Thank you. We will be in touch shortly.'),
+        $booked = $entry->meta['appointment']['starts_at'] ?? null;
+
+        return response()->json(['ok' => true, 'message' => OrderDesk::thanks($entry, $form->thank_you ?: 'Thank you. We will be in touch shortly.').($booked ? ' Your appointment: '.Bookings::label($booked).' (UK time).' : ''),
             'missing' => $this->desk->missingDocuments($entry), 'results' => $entry->hasResults(), 'remember' => $key]);
     }
 
@@ -326,9 +392,8 @@ class FormController extends Controller
             'premises' => $premises ? ['key' => $premises['key'], 'name' => $premises['name_field'], 'postcode' => $premises['postcode_field'],
                 'url' => route('forms.premises', $form->slug), 'none' => FormSchema::PREMISES_NONE] : null,
             'code' => $code ? ['key' => $code['key'], 'url' => route('forms.code', [$form->slug, $entry->token]),
-                'invited' => filled($fromLink), 'personal' => filled($fromLink) && InviteCode::usable($form, $fromLink)?->isPersonal(),
-                'ended' => (bool) ($entry->meta['invite_ended'] ?? false)] : null,
-            // The tick box for the emails about the report. A personal invitation already says they follow, so it is replaced by a note.
+                'invited' => filled($fromLink), 'ended' => (bool) ($entry->meta['invite_ended'] ?? false)] : null,
+            // Everyone who orders gets the emails about their report, so this older tick box is shown as a note instead.
             'emails' => collect($entry->fields())->firstWhere('key', 'opt_in')['key'] ?? null,
         ];
     }

@@ -339,20 +339,20 @@ class OrderFormTest extends TestCase
     {
         $html = $this->get($entry->url())->assertOk()->getContent();
 
-        return ['ended' => str_contains($html, '"ended":true'), 'personal' => str_contains($html, '"personal":true'), 'invited' => str_contains($html, '"invited":true')];
+        return ['ended' => str_contains($html, '"ended":true'), 'invited' => str_contains($html, '"invited":true')];
     }
 
-    public function test_a_personal_invitation_is_told_about_the_emails_and_a_general_code_is_not(): void
+    public function test_personal_and_general_codes_both_work_from_the_link_or_typed(): void
     {
         $form = $this->orderForm();
         $code = InviteCode::make($form->workspace_id, 'Leads: Corner Cafe', 'LEAD-1234-ABCD', 1, $form->id, now()->addDays(3));
         $code->update(['external_ref' => 'lead:42']);
         InviteCode::make($form->workspace_id, 'LinkedIn', 'POST-1234', 5);
 
-        $this->assertSame(['ended' => false, 'personal' => true, 'invited' => true], $this->pageOrder($this->start($form, '?code=LEAD-1234-ABCD')));
-        $this->assertSame(['ended' => false, 'personal' => false, 'invited' => true], $this->pageOrder($entry = $this->start($form, '?code=POST-1234')));
-        $this->postJson(route('forms.code', [$form->slug, $entry->token]), ['code' => 'LEAD-1234-ABCD'])->assertJson(['valid' => true, 'personal' => true]);
-        $this->postJson(route('forms.code', [$form->slug, $entry->token]), ['code' => 'POST-1234'])->assertJson(['valid' => true, 'personal' => false]);
+        $this->assertSame(['ended' => false, 'invited' => true], $this->pageOrder($this->start($form, '?code=LEAD-1234-ABCD')));
+        $this->assertSame(['ended' => false, 'invited' => true], $this->pageOrder($entry = $this->start($form, '?code=POST-1234')));
+        $this->postJson(route('forms.code', [$form->slug, $entry->token]), ['code' => 'LEAD-1234-ABCD'])->assertJson(['valid' => true]);
+        $this->postJson(route('forms.code', [$form->slug, $entry->token]), ['code' => 'POST-1234'])->assertJson(['valid' => true]);
     }
 
     public function test_an_invitation_that_ran_out_says_so_and_never_claims_to_be_applied(): void
@@ -369,7 +369,7 @@ class OrderFormTest extends TestCase
             ->assertStatus(422)->assertJsonPath('errors.order', fn ($m) => str_contains($m, 'invitation has just ended'));
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'stripe.com'));
 
-        $this->assertSame(['ended' => true, 'personal' => false, 'invited' => false], $this->pageOrder($open));
-        $this->assertSame(['ended' => true, 'personal' => false, 'invited' => false], $this->pageOrder($this->start($form, '?code=LEAD-1234-ABCD')));
+        $this->assertSame(['ended' => true, 'invited' => false], $this->pageOrder($open));
+        $this->assertSame(['ended' => true, 'invited' => false], $this->pageOrder($this->start($form, '?code=LEAD-1234-ABCD')));
     }
 }
