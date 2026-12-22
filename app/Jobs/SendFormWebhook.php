@@ -27,7 +27,7 @@ class SendFormWebhook implements ShouldQueue
     public function handle(FormWebhook $webhook): void
     {
         $entry = Entry::with('form', 'version')->find($this->entryId);
-        if (! $entry || ! $entry->form?->webhook_url) {
+        if (! $entry || ! $entry->form?->webhook_url || $entry->form->private_answers) {
             return;
         }
         try {

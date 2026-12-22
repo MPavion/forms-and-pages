@@ -26,6 +26,9 @@ use Illuminate\Support\Str;
  * Authenticated with the brain key (Admin > Settings), not the Leads key. The brain can read forms and every
  * response, and make or change DRAFTS. Nothing here publishes, deletes or changes an answer: Martin publishes
  * in the admin.
+ *
+ * Private forms (Martin, 2026-12-22) are the exception: an AI sees their questions and how many entries there are,
+ * never who filled them in or what they said.
  */
 class BrainController extends Controller
 {
@@ -155,6 +158,10 @@ class BrainController extends Controller
     public function entries(Request $request, string $slug): JsonResponse
     {
         $form = $this->formFor($request, $slug);
+        if ($form->private_answers) {
+            return response()->json(['form' => $form->slug, 'private' => true, 'total' => $form->entries()->count(), 'page' => 1, 'entries' => [],
+                'message' => 'This form is private. Its entries can only be read by Martin in the Forms and Pages admin.']);
+        }
         $data = $request->validate(['status' => ['nullable', 'string'], 'since' => ['nullable', 'date'], 'q' => ['nullable', 'string', 'max:100'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);
         $q = Entry::where('form_id', $form->id);
@@ -186,6 +193,7 @@ class BrainController extends Controller
     {
         $ws = $this->workspace($request);
         $entry = Entry::with('form', 'version')->whereHas('form', fn ($q) => $q->where('workspace_id', $ws->id))->findOrFail($id);
+        abort_if($entry->form->private_answers, 403, 'This form is private. Its entries can only be read by Martin in the Forms and Pages admin.');
         Log::info('Brain read an entry', ['entry' => $entry->id, 'form' => $entry->form_id, 'ai' => $this->client($request)]);
 
         return response()->json(['id' => $entry->id, 'name' => $this->name($entry)] + FormWebhook::payload($entry, 'entry'));
@@ -196,7 +204,7 @@ class BrainController extends Controller
         return [
             'slug' => $f->slug, 'name' => $f->name, 'headline' => $f->headline, 'category' => $f->category,
             'site' => $f->site?->slug, 'state' => ! $f->active ? 'off' : (! $f->isPublished() ? 'draft' : ($f->hasUnpublishedChanges() ? 'live, draft changes waiting' : 'live')),
-            'made_by_ai' => $f->made_by_ai, 'brain_item_id' => $f->brain_item_id, 'entries' => $f->entries_count ?? $f->entries()->count(),
+            'private' => $f->private_answers, 'made_by_ai' => $f->made_by_ai, 'brain_item_id' => $f->brain_item_id, 'entries' => $f->entries_count ?? $f->entries()->count(),
             'completed' => $f->completed_count ?? $f->entries()->whereIn('status', ['completed', 'awaiting_documents'])->count(),
             'link' => $f->isPublished() ? $f->publicUrl() : null,
             'admin_url' => FormResource::getUrl('build', ['record' => $f], panel: 'admin'),

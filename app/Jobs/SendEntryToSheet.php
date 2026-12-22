@@ -56,7 +56,7 @@ class SendEntryToSheet implements ShouldQueue
     {
         $entry = Entry::with('form', 'files', 'site')->find($this->entryId);
         $url = trim((string) $entry?->form?->sheet_url);
-        if (! $entry || ! preg_match(self::URL_PATTERN, $url)) {
+        if (! $entry || $entry->form->private_answers || ! preg_match(self::URL_PATTERN, $url)) {
             return;
         }
         try {

@@ -53,7 +53,7 @@ class FormWebhook
     {
         $form = $entry->form;
         $url = trim((string) $form->webhook_url);
-        if ($url === '') {
+        if ($url === '' || $form->private_answers) {
             return;
         }
         PublicUrl::assert($url);

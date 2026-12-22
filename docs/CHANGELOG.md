@@ -156,3 +156,7 @@ Martin wants every quiz and self-assessment to look fun and include pictures. An
 ## Update 26 — fix: notes and answers no longer vanish when a quiz is saved (2026-12-22)
 
 Results shown to everyone (health notes, quiz answers, "what next") were dropped without warning when a form's settings page was saved, because the saved copy no longer said they were for everyone. They are now kept, including on quizzes saved before this fix. 1 new test.
+
+## Update 27 — private forms for health answers (2026-12-22)
+
+A form can be marked **Private** (form settings > Private answers), for the client agreement and questionnaire. Its answers, email address and source details are encrypted in the database, including entries it already had. They never go to an AI (the brain sees only how many entries there are), Martin's Leads, a webhook, a Google Sheet, Notifuse or an AI report, "Remember me" is off, and the email about a new entry holds only a link. Once finished, the person's link no longer shows or changes the answers. Entries are deleted a set number of months after the **last session date** (set on the entry, and on the same person's other private entries at once), or after the form was finished if no date is set; unfinished ones go within a year. Admins get 7 days' notice by the bell, can put an entry on hold with a reason and review date, or delete it by hand. Deletions and failures are recorded without contents. The privacy notice says how long answers are kept. Off for every existing form. 21 new tests.

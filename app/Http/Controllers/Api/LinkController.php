@@ -84,6 +84,8 @@ class LinkController extends Controller
     {
         $entry = $this->entryFor($request, $id);
 
+        abort_if($entry->form->private_answers, 403, 'This form is private. Its answers can only be read in the admin.');
+
         // The same shape as the webhook, so a receiver can check a webhook by fetching the entry itself.
         return response()->json($this->summary($entry) + FormWebhook::payload($entry, 'entry'));
     }
@@ -91,6 +93,7 @@ class LinkController extends Controller
     public function file(Request $request, int $id, int $file)
     {
         $entry = $this->entryFor($request, $id);
+        abort_if($entry->form->private_answers, 403, 'This form is private. Its documents can only be opened in the admin.');
         $f = EntryFile::where('entry_id', $entry->id)->whereNull('deleted_at')->findOrFail($file);
         abort_unless(Storage::disk('local')->exists($f->path), 404);
 

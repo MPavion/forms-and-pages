@@ -68,6 +68,9 @@ class NotifuseClient
         if (! $guide || ! $guide->newsletter_field) {
             return 'No newsletter box is chosen on this form\'s report guide.';
         }
+        if ($entry->form->private_answers) {
+            return 'This form is private.';
+        }
         if (! $entry->isDone()) {
             return 'They have not finished.';
         }

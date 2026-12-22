@@ -45,6 +45,9 @@
 
 ## Needs Martin
 
+- **Client forms (once Update 27 is live):** the client questionnaire (form 46, 24 months) and client agreement (form 45, 36 months) need Private switched on before they are published.
+- **Backups:** check that the server's backups of this app are deleted after 35 days (his records policy) and that `APP_KEY` is kept somewhere apart from them.
+
 - **YEUK Marketing (once Update 24 is live):** press Settings > "New key for YEUK Marketing" and paste the key into YEUK's Settings.
 - **Newsletters:** once Notifuse is set up, enter each website's workspace id and key under Websites > Newsletter (Notifuse), save, and press "Check Notifuse".
 
