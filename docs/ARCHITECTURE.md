@@ -11,6 +11,7 @@
 | | `Form::CATEGORIES` (`forms.category`: administrative, self_assessment, other) is the type used by the forms list filter; `Form::scopeOnSite($id)` = forms whose main website is that one or that are also on it. |
 | `FormVersion` | A published copy of the steps and scoring, numbered per form. |
 | `Entry` | One person's copy of a form, with a private 40-character `token` in its link. Status: sent, opened, started, awaiting_documents, completed. `site_id` is the website the person used (null on older entries: the main website); `brandedForm()` returns the form set to that website, used by the page, emails and unsubscribe. Keeps `prefill` (what another system knew), `answers`, `scores` (quiz totals and results, fixed when they finish), `meta` (tracking details and the agreement ticked), `email` (captured as soon as typed), reminder and webhook state. `external_ref` is the other system's id (for example `lead:42`). |
+| `EntryDeletion` | A record that a private entry was deleted, or could not be: ids, form name, file count, reason (schedule, empty, admin), who. Never contents. No foreign keys, so it outlives the entry. |
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
 | `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe, remembered, recalled. For drop-off reports. |
 | `RememberedPerson` | "Remember me" (table `remembered_people`): per workspace, `key_hash` (sha256 of the 48-character key kept in the browser's `localStorage['fap-remember']`), `email`, `first_name`, `last_name`, `expires_at` (12 months from last use), `forgotten_at`. `fieldsFor($fields)` maps the first email question and text questions with prefill/key `first_name`/`last_name`. Only for forms with `remember_me`. |
@@ -74,6 +75,7 @@ The admin look: `resources/builder/admin-theme.css`, added to every admin page b
 - `FormWebhook` + `App\Jobs\SendFormWebhook` — signed webhooks, 4 tries (backoff 1, 5, 30 minutes). Header `X-Forms-Signature: sha256=` + HMAC-SHA256 of the body with the form's `webhook_secret`; `X-Forms-Event` names the event: `form.completed`, `form.awaiting_documents`, `form.documents_received`, `form.abandoned` (only when `webhook_on_abandon`). Payload: event, form, submission (id, status, external_ref, email, link, dates), answers, labels, files, missing_documents, results, consent, source.
 - `FormLinks` — builds public links on the public domain.
 - `CompaniesHouse` — business name lookup for `company_search` fields.
+- `EntryRetention` — deletes private forms' entries when due: `dueOn()`, `run()` (notice, then deletion 7 days later), `delete()`, `setLastSession()`, `hold()`, `release()`. See "Private forms".
 - `EntryExport` — CSV download, protected against spreadsheet formula injection.
 
 ## AI reports (`app/Services/Ai`, `app/Services/Reports`, `config/reports.php`)
@@ -139,6 +141,7 @@ Passkeys (`laravel/passkeys`, routes added by the package, `config/passkeys.php`
 
 - `forms:remind` every 15 minutes — abandoned-form reminders and document reminders.
 - `forms:tidy-files` daily 03:10 UK time — deletes documents past the form's keep-for days.
+- `forms:delete-old-entries` daily 03:30 UK time — gives notice of, then deletes, private forms' entries whose time is up.
 - `forms:tidy-remembered` daily 03:20 UK time — deletes "Remember me" details that ran out or were forgotten.
 - `reports:catch-up` every 15 minutes — emails ready reports held overnight, sends due follow-up emails, then writes reports paused by the monthly limit once there is room.
 - `forms:make-admin {email} {--name}` — makes or resets an admin.
@@ -157,6 +160,15 @@ Passkeys (`laravel/passkeys`, routes added by the package, `config/passkeys.php`
 - `tests/Unit` is kept with a `.gitkeep` so `php artisan test` finds both test folders.
 - The Anthropic library sends the key as `Authorization: Bearer`, not `x-api-key`. It also reads `ANTHROPIC_BASE_URL` from the environment if set.
 - `Form::forSite()` changes the model in memory only. Entries loaded together can share one Form instance, so anything that shows or emails a form for an entry must call `$entry->brandedForm()` first rather than reuse `$entry->form` as it was left.
+
+## Private forms
+
+`forms.private_answers` and `forms.delete_entries_after_months`. `Entry::PRIVATE_COLUMNS` (prefill, answers, scores, meta, email) use the `App\Casts\PrivateValue` cast, which reads plain values and `enc:` + ciphertext; `Entry` encrypts them in its `saving` event when its form is private. So:
+
+- Never search or sort those columns in SQL, and never write them with a query-builder `update()`: it would skip the encryption.
+- They are encrypted with `APP_KEY`. Lose the key and the answers are gone; keep a copy of it apart from the database backup.
+- Anything new that sends answers out of the app must check `$form->private_answers` first. Today: `FormDesk` (owner email, webhook, sheet), `FormWebhook`, `SendFormWebhook`, `SendEntryToSheet`, `SendOrderToLeads`, `NotifuseClient::why()`, `ReportDesk`, `LinkController`, `BrainController`.
+- Uploaded documents are not encrypted. CSV and zip downloads by an admin are plain copies that the schedule can't delete.
 
 ## Remember me
 

@@ -215,7 +215,8 @@ class FormController extends Controller
         $embed = $request->boolean('embed');
 
         $cfg = [
-            'survey' => $form->withButtons($survey), 'answers' => (object) $answers, 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed, 'redirect' => $uploadOnly ? null : $form->redirectTo(),
+            // A finished private form never sends its answers back to a browser: the link may be in someone else's hands by then.
+            'survey' => $form->withButtons($survey), 'answers' => (object) ($form->private_answers && $entry->isDone() ? [] : $answers), 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed, 'redirect' => $uploadOnly ? null : $form->redirectTo(),
             'captcha' => $form->captcha && ! $uploadOnly && ! $entry->isDone() ? Turnstile::siteKey() : null,
             'remember' => $this->rememberCfg($form, $entry, $uploadOnly),
             'startPage' => $uploadOnly ? 0 : min(max(0, $entry->page_reached - 1), max(0, count($steps) - 1)),
@@ -327,7 +328,7 @@ class FormController extends Controller
         $key = null;
         if ($recalled) {
             $recalled->used($entry);
-        } elseif ($form->remember_me && $request->boolean('remember')) {
+        } elseif ($form->remembersPeople() && $request->boolean('remember')) {
             $key = RememberedPerson::remember($entry);
             if ($key) {
                 FormEvent::log($entry, 'remembered');
@@ -347,7 +348,7 @@ class FormController extends Controller
     public function recall(Request $request, string $slug, string $token): JsonResponse
     {
         [$form, $entry] = $this->resolveOrFail($slug, $token);
-        $person = $form->remember_me && ! $entry->isDone() ? RememberedPerson::findByKey($request->input('key'), $form->workspace_id) : null;
+        $person = $form->remembersPeople() && ! $entry->isDone() ? RememberedPerson::findByKey($request->input('key'), $form->workspace_id) : null;
         $values = $person?->answersFor($entry) ?? [];
         if (! $person || ! in_array('email', RememberedPerson::fieldsFor($entry->fields()), true)) {
             return response()->json(['ok' => false]);
@@ -405,7 +406,7 @@ class FormController extends Controller
         $fields = RememberedPerson::fieldsFor($entry->fields());
         $recalled = $this->recalledPerson($form, $entry);
         // A link that already carries their email (for example from Martin's Leads) has nothing to remember.
-        if (! $form->remember_me || $uploadOnly || $entry->isDone() || ! $fields || (! $recalled && filled($entry->prefill['email'] ?? null))) {
+        if (! $form->remembersPeople() || $uploadOnly || $entry->isDone() || ! $fields || (! $recalled && filled($entry->prefill['email'] ?? null))) {
             return null;
         }
 
@@ -418,7 +419,7 @@ class FormController extends Controller
     {
         $id = $entry->meta['remembered_id'] ?? null;
 
-        return $id && $form->remember_me ? RememberedPerson::where('id', $id)->where('workspace_id', $form->workspace_id)->whereNull('forgotten_at')->first() : null;
+        return $id && $form->remembersPeople() ? RememberedPerson::where('id', $id)->where('workspace_id', $form->workspace_id)->whereNull('forgotten_at')->first() : null;
     }
 
     /** The link at the bottom of every reminder. GET shows a button (so mail scanners do not unsubscribe people); POST does it. */

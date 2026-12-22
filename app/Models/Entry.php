@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PrivateValue;
 use App\Services\Forms\FormLinks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,13 +22,19 @@ class Entry extends Model
 
     protected $fillable = ['form_id', 'form_version_id', 'site_id', 'token', 'external_ref', 'prefill', 'answers', 'scores', 'meta', 'page_reached', 'status', 'email',
         'opened_at', 'started_at', 'last_activity_at', 'abandoned_at', 'completed_at', 'reminders_sent', 'last_reminded_at', 'upload_link_sent_at',
-        'unsubscribed_at', 'files_deleted_at', 'webhook_sent_at', 'webhook_error', 'sheet_sent_at', 'sheet_error'];
+        'unsubscribed_at', 'files_deleted_at', 'webhook_sent_at', 'webhook_error', 'sheet_sent_at', 'sheet_error',
+        'last_session_on', 'hold_reason', 'hold_until', 'hold_reminded_at', 'deletion_notice_at'];
+
+    /** Encrypted in the database when the form is private. */
+    public const PRIVATE_COLUMNS = ['prefill', 'answers', 'scores', 'meta', 'email'];
 
     protected $attributes = ['status' => 'sent', 'page_reached' => 0, 'reminders_sent' => 0];
 
     protected function casts(): array
     {
-        return ['prefill' => 'array', 'answers' => 'array', 'scores' => 'array', 'meta' => 'array', 'opened_at' => 'datetime', 'started_at' => 'datetime',
+        return ['prefill' => PrivateValue::class, 'answers' => PrivateValue::class, 'scores' => PrivateValue::class, 'meta' => PrivateValue::class,
+            'email' => PrivateValue::class.':string', 'last_session_on' => 'date', 'hold_reason' => 'encrypted', 'hold_until' => 'date',
+            'hold_reminded_at' => 'datetime', 'deletion_notice_at' => 'datetime', 'opened_at' => 'datetime', 'started_at' => 'datetime',
             'last_activity_at' => 'datetime', 'abandoned_at' => 'datetime', 'completed_at' => 'datetime', 'last_reminded_at' => 'datetime',
             'upload_link_sent_at' => 'datetime', 'unsubscribed_at' => 'datetime', 'files_deleted_at' => 'datetime', 'webhook_sent_at' => 'datetime', 'sheet_sent_at' => 'datetime'];
     }
@@ -35,6 +42,25 @@ class Entry extends Model
     protected static function booted(): void
     {
         static::creating(fn (Entry $e) => $e->token ??= Str::random(40));
+        static::saving(fn (Entry $e) => $e->encryptIfPrivate());
+    }
+
+    /** On a private form, encrypts whatever is still plain just before it is saved. */
+    private function encryptIfPrivate(): void
+    {
+        $plain = array_filter(array_intersect_key($this->attributes, array_flip(self::PRIVATE_COLUMNS)), fn ($v) => $v !== null && ! PrivateValue::isEncrypted($v));
+        if ($plain && $this->form?->private_answers) {
+            foreach ($plain as $column => $value) {
+                $this->attributes[$column] = PrivateValue::encrypt($value);
+            }
+        }
+    }
+
+    /** Encrypts an entry made before its form was private, without changing when it was last updated. */
+    public function encryptExisting(): void
+    {
+        $this->encryptIfPrivate();
+        self::withoutTimestamps(fn () => $this->saveQuietly());
     }
 
     public function form(): BelongsTo

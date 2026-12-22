@@ -66,6 +66,9 @@ class FormDesk
     /** Saves answers as they go. Only fields on the form are kept. The email is kept as soon as it is valid, for reminders. */
     public function progress(Entry $entry, array $answers, int $page): void
     {
+        if ($entry->isDone() && $entry->form->private_answers) {
+            return; // what they signed stays as they signed it
+        }
         $answers = $this->onlyFormFields($entry, $answers);
         $merged = array_merge($entry->answers ?? [], $answers);
         $changes = ['answers' => $merged, 'last_activity_at' => now()];
@@ -136,6 +139,9 @@ class FormDesk
      */
     public function complete(Entry $entry, array $answers): array
     {
+        if ($entry->isDone() && $entry->form->private_answers) {
+            return [];
+        }
         $answers = array_merge($entry->answers ?? [], $this->onlyFormFields($entry, $answers));
         $errors = $this->check($entry, $answers);
         if ($errors) {
@@ -173,7 +179,7 @@ class FormDesk
 
         $form = $entry->form;
         $thanks = $form->thank_you ?: 'Thank you. We have your details and will be in touch shortly.';
-        if ($entry->hasResults() && ! empty($entry->scoring()['email'])) {
+        if ($entry->hasResults() && ! empty($entry->scoring()['email']) && ! $form->private_answers) {
             $this->email($entry, 'Your results', $thanks."\n\n".FormScoring::text($entry->scores)
                 ."\n\nYou can see your results again at any time here (the link is private to you):\n{$entry->url()}");
         } else {
@@ -185,7 +191,7 @@ class FormDesk
         $this->tellTeam($entry, $missing ? 'Form completed, documents to come' : 'Form completed');
         $this->notifyOwner($entry, $missing);
         $this->webhook($entry, $missing ? 'form.awaiting_documents' : 'form.completed');
-        if (preg_match(SendEntryToSheet::URL_PATTERN, trim((string) $form->sheet_url))) {
+        if (! $form->private_answers && preg_match(SendEntryToSheet::URL_PATTERN, trim((string) $form->sheet_url))) {
             SendEntryToSheet::dispatch($entry->id);
         }
         app(ReportDesk::class)->queue($entry); // an AI report, when the form has a report guide switched on
@@ -193,10 +199,10 @@ class FormDesk
         return [];
     }
 
-    /** Tells the form's webhook address, if it has one, in the background. */
+    /** Tells the form's webhook address, if it has one, in the background. Never for a private form. */
     public function webhook(Entry $entry, string $event): void
     {
-        if (filled($entry->form?->webhook_url)) {
+        if (filled($entry->form?->webhook_url) && ! $entry->form->private_answers) {
             SendFormWebhook::dispatch($entry->id, $event);
         }
     }
@@ -560,6 +566,13 @@ class FormDesk
         if (! $to) {
             return;
         }
+        if ($form->private_answers) { // a private form's email says only that one arrived
+            foreach ($to as $address) {
+                $this->mailer->send($entry, $address, 'New entry: '.$form->name, "A new entry on {$form->name}.\n\nOpen it in the admin: ".url('/admin/entries/'.$entry->id));
+            }
+
+            return;
+        }
         $who = $entry->email ? ' from '.$entry->email : '';
         $body = "A new entry{$who} on {$form->name}.\n\nOpen it in the admin: ".url('/admin/entries/'.$entry->id)
             .($missing ? "\n\nDocuments still to come: ".implode(', ', $missing) : '')."\n\n".$this->answersText($entry);
@@ -571,7 +584,7 @@ class FormDesk
     /** A bell notification for the admins. */
     private function tellTeam(Entry $entry, string $what): void
     {
-        $company = $entry->answers['company'] ?? $entry->answers['company_name_manual'] ?? null;
+        $company = $entry->form->private_answers ? null : $entry->answers['company'] ?? $entry->answers['company_name_manual'] ?? null;
         Notification::make()->success()->title($what.($company ? ': '.Str::limit((string) $company, 50) : ''))
             ->body('Form: '.$entry->form->name)
             ->actions([Action::make('view')->label('Open entry')->url(url('/admin/entries/'.$entry->id))->markAsRead()])

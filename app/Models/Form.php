@@ -39,16 +39,17 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon', 'redirect_url', 'notify_emails', 'sheet_url', 'captcha',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai', 'remember_me'];
+        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai', 'remember_me',
+        'private_answers', 'delete_entries_after_months'];
 
     // brain_item_id, brain_synced_at, brain_error: set by FormBrainItem only.
 
     protected $attributes = ['steps' => '[]', 'look' => 'site', 'motion' => 'site', 'font' => 'system', 'first_reminder_after_hours' => 1, 'reminder_every_days' => 2,
-        'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false];
+        'max_reminders' => 2, 'delete_files_after_days' => 90, 'active' => true, 'webhook_on_abandon' => false, 'private_answers' => false];
 
     protected function casts(): array
     {
-        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'remember_me' => 'boolean', 'webhook_secret' => 'encrypted'];
+        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'remember_me' => 'boolean', 'private_answers' => 'boolean', 'webhook_secret' => 'encrypted'];
     }
 
     protected static function booted(): void
@@ -59,6 +60,14 @@ class Form extends Model
                 $f->slug = (Str::slug(Str::limit($f->name ?: 'form', 40, '')) ?: 'form').'-'.Str::lower(Str::random(5));
             }
             $f->webhook_secret ??= Str::random(40);
+        });
+        static::updated(function (Form $f) {
+            if ($f->wasChanged('delete_entries_after_months')) {
+                $f->entries()->whereNotNull('deletion_notice_at')->update(['deletion_notice_at' => null]); // the date moved: give fresh notice
+            }
+            if ($f->wasChanged('private_answers') && $f->private_answers) { // entries from before are encrypted too
+                $f->entries()->eachById(fn (Entry $e) => $e->setRelation('form', $f)->encryptExisting());
+            }
         });
     }
 
@@ -270,6 +279,21 @@ class Form extends Model
         $u = trim((string) $this->redirect_url);
 
         return preg_match('#^https://[^\s<>"]+$#', $u) ? $u : null;
+    }
+
+    /** How long a private form's entries are kept, in words: "2 years", "18 months". */
+    public function keptFor(): string
+    {
+        $m = (int) $this->delete_entries_after_months;
+        [$n, $unit] = $m % 12 === 0 ? [intdiv($m, 12), 'year'] : [$m, 'month'];
+
+        return $n.' '.Str::plural($unit, $n);
+    }
+
+    /** "Remember me" keeps a name and email outside the entry, so a private form never offers it. */
+    public function remembersPeople(): bool
+    {
+        return $this->remember_me && ! $this->private_answers;
     }
 
     /** The addresses told about each new entry (up to 5). */

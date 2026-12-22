@@ -18,7 +18,7 @@
         @if ($form->privacyContact()) You can contact us about your information at <a href="mailto:{{ $form->privacyContact() }}">{{ $form->privacyContact() }}</a>.@endif</p>
     <h2>What we collect and why</h2>
     <p>The details you enter, your answers, and any documents you upload. Your answers are saved as you type, so you can come back to the form later; if you give us your email address and stop part way, we may send you up to {{ $form->max_reminders }} reminder{{ $form->max_reminders === 1 ? '' : 's' }} with a link back to it, each with a way to stop them. To save you typing, some answers may already be filled in from what you have told us before or from public records such as Companies House. We use all of this only to deal with your enquiry: to prepare what you asked for and to contact you about it. Our lawful basis is your request (taking steps at your request) and, where we pass your details on, your agreement.</p>
-    @if ($form->remember_me)
+    @if ($form->remembersPeople())
     <p>If you tick "Remember me", your browser keeps a random key for this website, and we keep your name and email with it, so other forms here can fill them in for you. It lasts {{ \App\Models\RememberedPerson::MONTHS }} months from when you last use it. Press "Not you?" on any form to forget it straight away.</p>
     @endif
     <h2>Who we share it with</h2>
@@ -29,7 +29,7 @@
     @endif
     <p>We never sell your information. Our service providers (hosting, email delivery) process it only on our instructions and under strict confidentiality.</p>
     <h2>How we keep it safe and for how long</h2>
-    <p>Everything is sent over an encrypted connection and stored privately. Documents you upload are permanently deleted {{ $form->delete_files_after_days }} days after you send them. Your other details are kept only as long as needed for your enquiry and any resulting service.</p>
+    <p>Everything is sent over an encrypted connection and stored privately. Documents you upload are permanently deleted {{ $form->delete_files_after_days }} days after you send them. @if ($form->private_answers && $form->delete_entries_after_months)Your answers are also encrypted where we store them, and only we can open them. They are permanently deleted {{ $form->keptFor() }} after your last session with us, unless we have to keep them longer, for example because of a complaint or a legal claim. If you never finish the form, they are deleted within a year.@else Your other details are kept only as long as needed for your enquiry and any resulting service.@endif</p>
     <h2>Your rights</h2>
     <p>You can ask to see, correct or delete your information, or object to how we use it, at any time{{ $form->privacyContact() ? ' by emailing '.$form->privacyContact() : '' }}. You can also complain to the Information Commissioner's Office (ico.org.uk).</p>
 </div></main></body>

@@ -33,7 +33,7 @@ class SendOrderToLeads implements ShouldQueue
     {
         $entry = Entry::with('form', 'version')->find($this->entryId);
         $order = $entry?->meta['order'] ?? null;
-        if (! $entry || ! $entry->isDone() || ! $order || ! in_array($order['status'] ?? null, ['paid', 'free', 'manual'], true)) {
+        if (! $entry || $entry->form->private_answers || ! $entry->isDone() || ! $order || ! in_array($order['status'] ?? null, ['paid', 'free', 'manual'], true)) {
             return;
         }
         try {
