@@ -6,6 +6,7 @@ use App\Models\AiUsage;
 use App\Models\ReportGuide;
 use App\Models\Setting;
 use App\Models\Workspace;
+use App\Services\Forms\Bookings;
 use App\Services\Reports\NotifuseClient;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
@@ -37,10 +38,10 @@ class SettingsPage extends Page implements HasSchemas
 
     protected static ?int $navigationSort = 9;
 
-    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key', 'turnstile_secret', 'leads_report_key', 'stripe_secret_key', 'stripe_webhook_secret'];
+    public const SECRET_KEYS = ['resend_api_key', 'companies_house_key', 'anthropic_api_key', 'gemini_api_key', 'openai_api_key', 'brain_token', 'notifuse_api_key', 'turnstile_secret', 'leads_report_key', 'stripe_secret_key', 'stripe_webhook_secret', 'bookings_token'];
 
     public const PLAIN_KEYS = ['mail_from_email', 'mail_from_name', 'public_domain', 'operator_details', 'ai_default_provider', 'ai_monthly_cap_gbp', 'brain_url',
-        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field', 'turnstile_site_key', 'leads_url', 'stripe_publishable_key'];
+        'notifuse_url', 'notifuse_workspace_id', 'notifuse_field', 'turnstile_site_key', 'leads_url', 'stripe_publishable_key', 'bookings_url', 'bookings_service_id', 'bookings_provider_id'];
 
     public ?array $data = [];
 
@@ -54,6 +55,7 @@ class SettingsPage extends Page implements HasSchemas
             'notifuse_workspace_id' => Setting::get('notifuse_workspace_id'), 'notifuse_field' => NotifuseClient::field(),
             'pdf_enabled' => (bool) Setting::get('pdf_enabled'), 'turnstile_site_key' => Setting::get('turnstile_site_key'),
             'leads_url' => Setting::get('leads_url'), 'stripe_publishable_key' => Setting::get('stripe_publishable_key'),
+            'bookings_url' => Setting::get('bookings_url'), 'bookings_service_id' => Setting::get('bookings_service_id'), 'bookings_provider_id' => Setting::get('bookings_provider_id'),
         ]);
     }
 
@@ -116,6 +118,15 @@ class SettingsPage extends Page implements HasSchemas
                     TextInput::make('stripe_webhook_secret')->label('Stripe webhook signing secret')->password()->revealable()->columnSpanFull()
                         ->helperText('Stripe > Developers > Webhooks: add https://formsandpages.com/f/stripe/webhook with the event checkout.session.completed, then paste its signing secret (whsec_...). '.$saved('stripe_webhook_secret')),
                 ]),
+            Section::make('Booking calendar (Easy!Appointments)')->columns(2)
+                ->description('For forms with an "Appointment time" question. People upload their documents, then choose a free time, and the booking goes straight into your calendar. Save the address and token first, then press "Check booking calendar" to see the numbers to enter.')
+                ->components([
+                    TextInput::make('bookings_url')->label('Booking calendar address')->url()->placeholder('https://bookings.pavion.net'),
+                    TextInput::make('bookings_token')->label('API token')->password()->revealable()
+                        ->helperText('In Easy!Appointments: Settings > Integrations > API. '.$saved('bookings_token')),
+                    TextInput::make('bookings_service_id')->label('Service number')->integer()->minValue(1),
+                    TextInput::make('bookings_provider_id')->label('Person number')->integer()->minValue(1)->helperText('Whose calendar it goes in.'),
+                ]),
             Section::make('Public pages')->columns(2)->components([
                 TextInput::make('public_domain')->label('Form domain')->placeholder('formsandpages.com')->helperText('Form links and embed scripts use this address.'),
                 Textarea::make('operator_details')->label('Company line on the front page')->rows(2)
@@ -150,6 +161,15 @@ class SettingsPage extends Page implements HasSchemas
                         Notification::make()->success()->title(app(NotifuseClient::class)->check())->send();
                     } catch (\Throwable $e) {
                         Notification::make()->danger()->title('Notifuse did not answer')->body($e->getMessage())->send();
+                    }
+                }),
+            Action::make('checkBookings')->label('Check booking calendar')->icon(Heroicon::OutlinedCalendarDays)->color('gray')
+                ->visible(fn () => filled(Setting::get('bookings_url')) && filled(Setting::get('bookings_token')))
+                ->action(function () {
+                    try {
+                        Notification::make()->success()->title('The booking calendar answered')->body(app(Bookings::class)->check())->persistent()->send();
+                    } catch (\Throwable $e) {
+                        Notification::make()->danger()->title('The booking calendar did not answer')->body($e->getMessage())->send();
                     }
                 }),
             Action::make('brainKey')->label('New key for the brain')->icon(Heroicon::OutlinedKey)->color('gray')

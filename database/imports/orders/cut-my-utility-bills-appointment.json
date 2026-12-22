@@ -1,0 +1,30 @@
+{
+    "name": "Cut My Utility Bills: book an appointment",
+    "slug": "cut-my-utility-bills-appointment",
+    "website": "cutmyutilitybills.com",
+    "category": "administrative",
+    "headline": "Book an appointment",
+    "intro": "Send us your recent utility bills, then choose a time. We need your bills first, because a broker cannot advise you without them.",
+    "thank_you": "Thank you. We have your bills and your appointment is booked. We will email you to confirm it.",
+    "button_texts": {"next": "Next", "back": "Back", "submit": "Book my appointment"},
+    "delete_files_after_days": 30,
+    "source": {"plugin": "claude", "id": "cmub-appointment", "page": "https://cutmyutilitybills.com/"},
+    "steps": [
+        {"title": "About you", "fields": [
+            {"key": "email", "type": "email", "label": "Email address", "required": true, "prefill": "email", "help": "We send your appointment details to this address."},
+            {"key": "first_name", "type": "text", "label": "First name", "required": true, "prefill": "first_name", "width": "half"},
+            {"key": "last_name", "type": "text", "label": "Last name", "required": true, "prefill": "last_name", "width": "half"},
+            {"key": "business", "type": "text", "label": "Business name", "required": true, "prefill": "company_name", "max_length": 120},
+            {"key": "mobile", "type": "uk_mobile", "label": "Mobile number", "required": true, "prefill": "mobile"}
+        ]},
+        {"title": "Your recent bills", "fields": [
+            {"key": "bills", "type": "file", "label": "Your most recent utility bills (up to 5)", "required": true, "max_files": 5,
+                "help": "Add your latest bill for each service you want to talk about, such as electricity, gas, water, waste or phones. PDF files or clear photos, up to 10 MB each. We delete them after 30 days."},
+            {"key": "consent", "type": "checkbox", "label": "Sharing with a broker",
+                "options": [{"value": "yes", "label": "You may share my details and these bills with one of the brokers you work with, so that they can advise me. Tell me who it is before you share anything."}]}
+        ]},
+        {"title": "Choose a time", "fields": [
+            {"key": "appointment", "type": "appointment", "label": "When would you like your appointment?", "required": true, "help": "All times are UK time."}
+        ]}
+    ]
+}
