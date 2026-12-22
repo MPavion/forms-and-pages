@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\BrainController;
 use App\Http\Controllers\Api\LinkController;
+use App\Http\Controllers\Api\PlannerController;
 use Illuminate\Support\Facades\Route;
 
 // For Martin's Leads and other systems, with the workspace key as a Bearer token.
@@ -23,4 +24,15 @@ Route::prefix('v1/brain')->middleware('throttle:120,1')->controller(BrainControl
     Route::put('forms/{slug}/criteria', 'criteria');
     Route::get('forms/{slug}/entries', 'entries');
     Route::get('entries/{id}', 'entry')->whereNumber('id');
+});
+
+// For YEUK Marketing, with its own key (Admin > Settings). Drafts of forms and landing pages, and totals per campaign.
+// No route here publishes, deletes, or returns a name, an email or an answer. Keep it that way.
+Route::prefix('v1/planner')->middleware('throttle:120,1')->controller(PlannerController::class)->group(function () {
+    Route::get('format', 'format');
+    Route::post('forms', 'create');
+    Route::get('forms/{slug}', 'form');
+    Route::patch('forms/{slug}', 'update');
+    Route::put('forms/{slug}/page', 'savePage');
+    Route::get('forms/{slug}/totals', 'totals');
 });

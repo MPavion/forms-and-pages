@@ -57,4 +57,33 @@ class QuizLookTest extends TestCase
         $this->get("/f/{$quiz->slug}/{$entry->token}")->assertOk()->assertSee('A worrier')
             ->assertSee('fap-cover', false)->assertSee('/f/pictures/worrier-1.webp', false);
     }
+
+    public function test_the_sign_up_quiz_drafts_get_a_picture_on_every_step(): void
+    {
+        $steps = [
+            ['title' => 'One', 'fields' => [['key' => 'pic1', 'type' => 'image', 'label' => 'Old', 'src' => 'https://formsandpages.com/f/pictures/old.webp'], ['key' => 'a', 'type' => 'text', 'label' => 'A']]],
+            ['title' => 'Two', 'fields' => [['key' => 'b', 'type' => 'text', 'label' => 'B']]],
+            ['title' => 'Last', 'fields' => [['key' => 'email', 'type' => 'email', 'label' => 'Email']]],
+        ];
+        $published = $this->makeForm(['slug' => 'are-you-an-old-soul-ksjbb', 'steps' => $steps]);
+        $draft = $this->makeForm(['slug' => 'what-kind-of-worrier-are-you-z1klu', 'steps' => $steps]);
+        $draft->forceFill(['published_version_id' => null])->save();
+
+        $migration = require database_path('migrations/2026_12_22_000400_put_pictures_in_the_quiz_drafts.php');
+        $migration->up();
+        $migration->up(); // running it twice adds nothing
+
+        $fields = array_column($draft->fresh()->steps, 'fields');
+        $this->assertSame([2, 2, 2], array_map('count', $fields));
+        $this->assertStringEndsWith('/worrier-1.webp', $fields[0][0]['src']);
+        $this->assertStringEndsWith('/worrier-2.webp', $fields[1][0]['src']);
+        $this->assertStringEndsWith('/ready-mp.webp', $fields[2][0]['src']);
+        $this->assertSame('a', $fields[0][1]['key']);
+        $this->assertSame($steps, $published->fresh()->steps);
+        foreach ($migration::QUIZZES as [$picture, $site]) {
+            foreach (["{$picture}-1", "{$picture}-2", "{$picture}-3", "ready-{$site}"] as $name) {
+                $this->assertFileExists(public_path("forms/pictures/{$name}.webp"));
+            }
+        }
+    }
 }

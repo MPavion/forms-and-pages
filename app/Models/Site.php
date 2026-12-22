@@ -26,11 +26,14 @@ class Site extends Model
     public const LOOKS = ['standard' => 'Standard', 'plain' => 'Plain (no boxes around questions)', 'sketch' => 'Hand-drawn sketch'];
 
     protected $fillable = ['workspace_id', 'name', 'slug', 'domains', 'from_name', 'from_email', 'reply_to', 'controller_name', 'controller_details',
-        'privacy_email', 'logo_url', 'brand_colour', 'font', 'look', 'motion', 'brain_item_id', 'brain_brand', 'brain_synced_at', 'brain_error'];
+        'privacy_email', 'logo_url', 'brand_colour', 'font', 'look', 'motion', 'brain_item_id', 'brain_brand', 'brain_synced_at', 'brain_error',
+        'notifuse_workspace_id', 'notifuse_api_key'];
+
+    protected $hidden = ['notifuse_api_key'];
 
     protected function casts(): array
     {
-        return ['brain_brand' => 'array', 'brain_synced_at' => 'datetime'];
+        return ['brain_brand' => 'array', 'brain_synced_at' => 'datetime', 'notifuse_api_key' => 'encrypted'];
     }
 
     /** The colour to use: typed on the website, else from its brain brand item. */

@@ -191,7 +191,7 @@ class BrainController extends Controller
         return response()->json(['id' => $entry->id, 'name' => $this->name($entry)] + FormWebhook::payload($entry, 'entry'));
     }
 
-    private function card(Form $f): array
+    protected function card(Form $f): array
     {
         return [
             'slug' => $f->slug, 'name' => $f->name, 'headline' => $f->headline, 'category' => $f->category,
@@ -221,7 +221,8 @@ class BrainController extends Controller
         ]);
     }
 
-    private function workspace(Request $request): Workspace
+    /** Whose key it is. PlannerController swaps this for YEUK's own key. */
+    protected function workspace(Request $request): Workspace
     {
         $ws = Workspace::forBrainKey($request->bearerToken());
         abort_unless($ws, 401, 'A valid brain key is needed.');
@@ -229,7 +230,7 @@ class BrainController extends Controller
         return $ws;
     }
 
-    private function formFor(Request $request, string $slug): Form
+    protected function formFor(Request $request, string $slug): Form
     {
         return Form::where('workspace_id', $this->workspace($request)->id)->where('slug', $slug)->firstOrFail();
     }
@@ -246,7 +247,7 @@ class BrainController extends Controller
     }
 
     /** Which AI asked, as the brain says (X-Brain-Client), for the "Made by AI" mark and the log. */
-    private function client(Request $request): string
+    protected function client(Request $request): string
     {
         return Str::limit(preg_replace('/[^\w .\-]/u', '', (string) $request->header('X-Brain-Client')) ?: 'AI', 40, '');
     }

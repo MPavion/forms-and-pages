@@ -95,7 +95,7 @@ class ReportGuideResource extends Resource
                 ->schema([
                     Select::make('newsletter_field')->label('Only if they ticked')->placeholder('Do not send to Notifuse')
                         ->options(fn ($get) => ReportGuide::tickFields(Form::find($get('form_id')))),
-                    TextInput::make('notifuse_list')->label('Notifuse list id')->maxLength(120)->helperText('The list for this survey, from Notifuse.'),
+                    TextInput::make('notifuse_list')->label('Notifuse list id')->maxLength(120)->helperText('The list for this survey, from Notifuse. If the form is on several websites with their own workspaces, make a list with this id in each.'),
                     TextInput::make('notifuse_key')->label('Name for this survey')->maxLength(60)->alphaDash()
                         ->placeholder(fn (?ReportGuide $record) => $record?->notifuseKey() ?? 'the form\'s web name')
                         ->helperText('Its section in the contact\'s surveys field, e.g. personality.'),

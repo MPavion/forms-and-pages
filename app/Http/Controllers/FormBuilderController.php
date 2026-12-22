@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Form;
+use App\Models\LandingPage;
 use App\Services\Forms\FormSchema;
+use App\Services\Forms\LandingContent;
 use Illuminate\Http\Request;
 
 /**
@@ -36,6 +38,20 @@ class FormBuilderController extends Controller
             'form' => $form, 'layoutSteps' => $steps,
             'cfg' => ['survey' => $form->withButtons(FormSchema::toSurvey($steps)), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
+    }
+
+    /** A landing page's saved draft as people will see it. The start button does nothing here. */
+    public function pagePreview(Request $request, LandingPage $page)
+    {
+        $form = $page->form;
+        $user = $request->user();
+        abort_unless($user?->is_admin && $user->workspace_id === $form->workspace_id, 403);
+        $site = $form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null);
+        $form->forSite($site);
+
+        return response()->view('forms.landing', ['form' => $form, 'c' => LandingContent::clean($page->content), 'preview' => true,
+            'site' => $site, 'startUrl' => '#assessment', 'pageUrl' => $page->url($site)])
+            ->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 
     public function asset(string $name)

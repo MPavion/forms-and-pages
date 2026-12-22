@@ -1,4 +1,4 @@
-Quiz pictures. Composed from Microsoft's Fluent Emoji 3D artwork (MIT licence, https://github.com/microsoft/fluentui-emoji),
-packed by `@lobehub/fluent-emoji-3d` (MIT). Free to use and change, no credit needed on the page.
+Quiz pictures: our own drawings, made by `tools/quiz-pictures.cjs` (1200 x 400). One scene per quiz in three colourings
+(`-1`, `-2`, `-3`, for the first three steps) and one per website for the last step (`ready-…`).
 
-Used in a form step as `{"type": "image", "src": "https://formsandpages.com/f/pictures/{name}.webp"}`.
+Used in a form step as `{"type": "image", "label": "", "src": "https://formsandpages.com/f/pictures/{name}.webp"}`.

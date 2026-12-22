@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Models\Entry;
 use App\Models\ReportGuide;
 use App\Models\Setting;
+use App\Models\Site;
 use App\Support\PublicUrl;
 use Closure;
 use Illuminate\Http\Client\Response;
@@ -27,9 +28,31 @@ class NotifuseClient
 
     public const FIELDS = ['custom_json_1', 'custom_json_2', 'custom_json_3', 'custom_json_4', 'custom_json_5'];
 
-    public static function ready(): bool
+    /** Whether a website's newsletter (or, with none given, the one under Settings) can be reached. */
+    public static function ready(?Site $site = null): bool
     {
-        return self::$fake !== null || (filled(Setting::get('notifuse_api_key')) && filled(Setting::get('notifuse_workspace_id')) && filled(Setting::get('notifuse_url')));
+        [$workspace, $key] = self::account($site);
+
+        return self::$fake !== null || (filled($key) && filled($workspace) && filled(Setting::get('notifuse_url')));
+    }
+
+    /**
+     * The workspace and key to use: the website's own workspace, else the one under Settings. A website with a
+     * workspace but no key uses the key under Settings (one Notifuse key can open several workspaces).
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private static function account(?Site $site): array
+    {
+        return filled($site?->notifuse_workspace_id)
+            ? [trim($site->notifuse_workspace_id), $site->notifuse_api_key ?: Setting::get('notifuse_api_key')]
+            : [Setting::get('notifuse_workspace_id'), Setting::get('notifuse_api_key')];
+    }
+
+    /** The website the person used, whose newsletter they agreed to. */
+    private static function siteOf(Entry $entry): ?Site
+    {
+        return $entry->site ?? $entry->form->site;
     }
 
     public static function field(): string
@@ -58,8 +81,8 @@ class NotifuseClient
         if ($entry->form->workspace->suppresses($email)) {
             return 'Their address is on the do-not-email list.';
         }
-        if (! self::ready()) {
-            return 'Notifuse is not connected. Add its address, workspace and API key under Settings.';
+        if (! self::ready(self::siteOf($entry))) {
+            return 'Notifuse is not connected. Add its address, workspace and API key under Settings, or a workspace on the website.';
         }
 
         return null;
@@ -94,10 +117,11 @@ class NotifuseClient
             throw new RuntimeException($why);
         }
         $email = (string) app(ReportDesk::class)->typedEmail($entry);
-        $workspace = (string) (Setting::get('notifuse_workspace_id') ?: 'test');
+        [$workspace, $key] = self::account(self::siteOf($entry));
+        $workspace = (string) ($workspace ?: 'test');
         $field = self::field();
 
-        $existing = $this->request('GET', 'contacts.getByEmail', ['workspace_id' => $workspace, 'email' => $email]);
+        $existing = $this->request('GET', 'contacts.getByEmail', ['workspace_id' => $workspace, 'email' => $email], $key);
         $assessments = $existing['contact'][$field] ?? [];
         if (is_string($assessments)) {
             $assessments = json_decode($assessments, true) ?: [];
@@ -107,30 +131,31 @@ class NotifuseClient
 
         $contact = array_filter(['email' => $email, 'first_name' => app(ReportDesk::class)->firstName($entry) ?: null]);
         $contact[$field] = $assessments;
-        $this->request('POST', 'contacts.upsert', ['workspace_id' => $workspace, 'contact' => $contact]);
+        $this->request('POST', 'contacts.upsert', ['workspace_id' => $workspace, 'contact' => $contact], $key);
         if ($guide->notifuse_list) {
-            $this->request('POST', 'lists.subscribe', ['workspace_id' => $workspace, 'contact' => ['email' => $email], 'list_ids' => [trim($guide->notifuse_list)]]);
+            $this->request('POST', 'lists.subscribe', ['workspace_id' => $workspace, 'contact' => ['email' => $email], 'list_ids' => [trim($guide->notifuse_list)]], $key);
         }
     }
 
-    /** Checks the connection under Settings: reads the workspace's lists. */
-    public function check(): string
+    /** Checks a website's connection, or the one under Settings: reads the workspace's lists. */
+    public function check(?Site $site = null): string
     {
-        $r = $this->request('GET', 'lists.list', ['workspace_id' => (string) Setting::get('notifuse_workspace_id')]);
+        [$workspace, $key] = self::account($site);
+        $r = $this->request('GET', 'lists.list', ['workspace_id' => (string) $workspace], $key);
         $lists = collect($r['lists'] ?? [])->map(fn ($l) => ($l['name'] ?? '?').' ('.($l['id'] ?? '?').')');
 
         return $lists->isEmpty() ? 'Connected. The workspace has no lists yet.' : 'Connected. Lists: '.$lists->implode(', ');
     }
 
     /** @return array|null null when Notifuse says not found */
-    private function request(string $method, string $path, array $data): ?array
+    private function request(string $method, string $path, array $data, ?string $key): ?array
     {
         if (self::$fake) {
-            return (self::$fake)($method, $path, $data);
+            return (self::$fake)($method, $path, $data, $key);
         }
         $url = rtrim((string) Setting::get('notifuse_url'), '/').'/api/'.$path;
         PublicUrl::assert($url);
-        $http = Http::timeout(30)->withToken((string) Setting::get('notifuse_api_key'))->acceptJson()->withOptions(['allow_redirects' => false]);
+        $http = Http::timeout(30)->withToken((string) $key)->acceptJson()->withOptions(['allow_redirects' => false]);
         /** @var Response $response */
         $response = $method === 'GET' ? $http->get($url, $data) : $http->post($url, $data);
         if ($response->status() === 404 && $method === 'GET') {

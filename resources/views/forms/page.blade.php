@@ -153,7 +153,7 @@
         if (bg) { theme['--sjs-general-backcolor-dim'] = bg; }
         if (t) { theme['--sjs-general-forecolor'] = t; document.body.style.color = t; }
         survey.applyTheme({ cssVariables: theme });
-        tellHost({ type: 'height', height: document.documentElement.scrollHeight });
+        tellHost({ type: 'height', height: document.body.scrollHeight });
     });
     survey.data = cfg.answers;
     if (cfg.startPage > 0 && survey.visiblePages[cfg.startPage]) survey.currentPage = survey.visiblePages[cfg.startPage];
@@ -191,7 +191,7 @@
             if (survey.currentPage && !survey.currentPage.isVisible && survey.visiblePages[0]) survey.currentPage = survey.visiblePages[0];
             document.getElementById('fap-welcome-text').textContent = recalled.name ? 'Welcome back, ' + recalled.name + '. We\'ll use your saved details.' : 'Welcome back. We\'ll use your saved details.';
             box.hidden = false;
-            tellHost({ type: 'height', height: document.documentElement.scrollHeight });
+            tellHost({ type: 'height', height: document.body.scrollHeight });
         };
         document.getElementById('fap-not-you').addEventListener('click', () => {
             const key = storedKey(); keepKey(null);
@@ -367,7 +367,7 @@
                 const v = survey.getValue(O.premises.key); if (v && v !== 'none' && !(v in reportable)) survey.clearValue(O.premises.key);
                 if (!choices.length) survey.setValue(O.premises.key, 'none');
                 premisesNote();
-                tellHost({ type: 'height', height: document.documentElement.scrollHeight });
+                tellHost({ type: 'height', height: document.body.scrollHeight });
             }).catch(() => {}), 600);
         };
         const premisesNote = () => {
@@ -407,7 +407,7 @@
                         b.addEventListener('click', () => { survey.setValue(A.key, v); grid.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); });
                         grid.appendChild(b);
                     });
-                    tellHost({ type: 'height', height: document.documentElement.scrollHeight }); };
+                    tellHost({ type: 'height', height: document.body.scrollHeight }); };
                 sel.addEventListener('change', () => { survey.clearValue(A.key); slots(); });
                 box.append(sel, grid); slots();
             };
@@ -426,7 +426,7 @@
     const pay = p => {
         const box = document.getElementById('fap-pay'), form = document.getElementById('form');
         const open = () => window.Stripe(p.key).initEmbeddedCheckout({ fetchClientSecret: () => Promise.resolve(p.client_secret) })
-            .then(c => { checkout = c; form.hidden = true; box.hidden = false; c.mount('#fap-pay-box'); tellHost({ type: 'height', height: document.documentElement.scrollHeight }); });
+            .then(c => { checkout = c; form.hidden = true; box.hidden = false; c.mount('#fap-pay-box'); tellHost({ type: 'height', height: document.body.scrollHeight }); });
         if (window.Stripe) return open();
         const sc = document.createElement('script'); sc.src = 'https://js.stripe.com/v3/'; sc.onload = open; document.head.appendChild(sc);
     };
@@ -495,11 +495,12 @@
 @endunless
 @if ($embed)
 <script>
-// Inside another website: tell it how tall the form is so its frame fits without scrollbars.
+// Inside another website: tell it how tall the form is so its frame fits without scrollbars. The body is measured, not
+// the document, because a document is never shorter than its frame and the frame could then only grow.
 (function () {
     if (window.parent === window) return;
     let last = 0;
-    const send = () => { const h = document.documentElement.scrollHeight; if (Math.abs(h - last) > 2) { last = h; window.parent.postMessage({ fap: 1, type: 'height', height: h }, '*'); } };
+    const send = () => { const h = document.body.scrollHeight; if (Math.abs(h - last) > 2) { last = h; window.parent.postMessage({ fap: 1, type: 'height', height: h }, '*'); } };
     new ResizeObserver(send).observe(document.body);
     window.addEventListener('load', send); send();
 })();

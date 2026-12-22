@@ -8,6 +8,7 @@ use App\Filament\Resources\Sites\Pages\ListSites;
 use App\Models\Form;
 use App\Models\Site;
 use App\Services\Forms\SiteBranding;
+use App\Services\Reports\NotifuseClient;
 use App\Support\CurrentWorkspace;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -88,6 +89,23 @@ class SiteResource extends Resource
                     ->helperText('Must be on a domain verified in Resend. Blank uses the default under Settings.'),
                 TextInput::make('reply_to')->label('Replies go to')->email()->maxLength(200),
             ]),
+            Section::make('Newsletter (Notifuse)')->columns(2)
+                ->description('This website\'s own Notifuse workspace. People who tick a newsletter box on this website join it. Leave blank to use the workspace under Settings.')
+                ->headerActions([Action::make('checkNotifuse')->label('Check Notifuse')->icon(Heroicon::OutlinedEnvelope)
+                    ->visible(fn (?Site $record) => filled($record?->notifuse_workspace_id))
+                    ->action(function (Site $record) {
+                        try {
+                            Notification::make()->success()->title(app(NotifuseClient::class)->check($record))->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->danger()->title('Notifuse did not answer')->body($e->getMessage())->send();
+                        }
+                    })])
+                ->schema([
+                    TextInput::make('notifuse_workspace_id')->label('Workspace id')->maxLength(120)->helperText('Save before pressing "Check Notifuse".'),
+                    TextInput::make('notifuse_api_key')->label('API key')->password()->revealable()->maxLength(2000)
+                        ->formatStateUsing(fn () => null)->dehydrated(fn (?string $state) => filled($state))
+                        ->helperText(fn (?Site $record) => filled($record?->notifuse_api_key) ? 'A key is saved. Leave blank to keep it.' : 'Leave blank to use the key under Settings.'),
+                ]),
             Section::make('Privacy')->description('Shown in each form\'s footer and privacy notice, unless a form sets its own.')->columns(3)->schema([
                 TextInput::make('controller_name')->label('Responsible for the data')->maxLength(200),
                 TextInput::make('controller_details')->label('Company number and address')->maxLength(250),
