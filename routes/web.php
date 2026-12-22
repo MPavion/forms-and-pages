@@ -13,6 +13,7 @@ Route::post('f/stripe/webhook', [FormController::class, 'stripeWebhook'])->middl
 // Public forms. Private per-person links; throttled because they are public.
 Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->controller(FormController::class)->group(function () {
     Route::get('/', 'start')->middleware('throttle:20,1')->name('forms.start');
+    Route::get('about', 'about')->middleware('throttle:120,1')->name('forms.about');
     Route::get('embed.js', 'embed')->name('forms.embed');
     Route::get('privacy', 'privacy')->name('forms.privacy');
     Route::get('style/{name}', 'style')->where('name', 'sketch\.css|patrick-hand\.woff2')->name('forms.style');
@@ -38,6 +39,7 @@ Route::get('admin/builder-assets/{name}', [FormBuilderController::class, 'asset'
 
 Route::middleware('auth')->group(function () {
     Route::get('admin/form-preview/{form}', [FormBuilderController::class, 'preview'])->name('admin.forms.preview');
+    Route::get('admin/page-preview/{page}', [FormBuilderController::class, 'pagePreview'])->name('admin.pages.preview');
     Route::get('admin-files/{file}', [EntryFilesController::class, 'file'])->name('admin.files.file');
     Route::get('admin-files/entry/{entry}/pack', [EntryFilesController::class, 'pack'])->name('admin.files.pack');
 });

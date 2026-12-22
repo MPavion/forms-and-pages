@@ -92,6 +92,12 @@ class Form extends Model
         return $this->hasOne(ReportGuide::class);
     }
 
+    /** The page that introduces this form, if it has one. */
+    public function landingPage(): HasOne
+    {
+        return $this->hasOne(LandingPage::class);
+    }
+
     /** Copies the draft into a new numbered version and makes it the live one. */
     public function publish(?User $by = null): FormVersion
     {

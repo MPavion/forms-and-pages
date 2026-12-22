@@ -16,6 +16,7 @@ use App\Services\Forms\CompaniesHouse;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormLinks;
 use App\Services\Forms\FormSchema;
+use App\Services\Forms\LandingContent;
 use App\Services\Orders\LeadsClient;
 use App\Services\Orders\OrderDesk;
 use App\Services\Orders\StripeCheckout;
@@ -479,6 +480,24 @@ class FormController extends Controller
     public function style(string $slug, string $name)
     {
         return app(FormBuilderController::class)->asset($name);
+    }
+
+    /** The landing page that introduces a form and opens it in place. Only its published copy, and only while the form is live. */
+    public function about(Request $request, string $slug)
+    {
+        $form = $this->form($slug, $request);
+        if (! $form instanceof Form) {
+            return $form;
+        }
+        $page = $form->landingPage;
+        abort_unless($page?->isPublished(), 404);
+        $site = $form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null);
+        $form->forSite($site);
+
+        return response()->view('forms.landing', ['form' => $form, 'c' => LandingContent::clean($page->published), 'preview' => false,
+            'site' => $site, 'startUrl' => route('forms.start', ['slug' => $form->slug] + array_filter($request->query(), 'is_scalar')),
+            'pageUrl' => $page->setRelation('form', $form)->url($site)])
+            ->header('X-Robots-Tag', 'noindex');
     }
 
     public function privacy(Request $request, string $slug)

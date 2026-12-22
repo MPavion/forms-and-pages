@@ -140,3 +140,10 @@ Martin's Leads can ask for a personal invitation code for each business it email
 - Everyone who orders a report now reads that a few short emails explaining it will follow, in place of the tick box.
 - An invitation link that has run out or been used says so, instead of "Your invitation has been applied". If it runs out while the page is open, the order is refused with the reason and nothing is charged.
 - Fixed: the button said "Pay £29.99" for people whose invitation covered the order. Notes on the order form now wrap and line up.
+
+## Update 24 — landing pages, a key for YEUK Marketing, and a newsletter per website (2026-12-22)
+
+- **Landing pages.** Each form can have one page that introduces it: headline, who it is for, what people get, questions, disclaimer and an optional picture, in the website's own look. It opens at `/f/{form}/about`, and the form appears in place when someone presses the button. Edit, preview, publish and take offline under Admin > Landing pages. A page cannot go live without a live form, with a note such as "MARTIN:" still in the page or the form, or (for a self-assessment) without a disclaimer.
+- **YEUK Marketing's own key** (Settings > "New key for YEUK Marketing"). With it YEUK drafts forms and landing pages and reads totals per campaign: started, finished and newsletter sign-ups. It cannot publish, and it never sees names, emails or answers.
+- **A Notifuse workspace per website** (Websites > a website > Newsletter). People join the newsletter of the website they used. Blank keeps the workspace under Settings.
+- 13 new tests (190 in all).
