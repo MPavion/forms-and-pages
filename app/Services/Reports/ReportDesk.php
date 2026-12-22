@@ -99,6 +99,9 @@ TXT;
     /** Called when someone finishes a form: sends it to Notifuse if they asked, and queues their report if the form has a guide switched on. */
     public function queue(Entry $entry): ?EntryReport
     {
+        if ($entry->form->private_answers) {
+            return null; // a private form's answers never go to an AI or a newsletter
+        }
         $any = ReportGuide::where('form_id', $entry->form_id)->first();
         if ($any?->newsletter_field && $entry->isDone() && ReportGuide::ticked($entry, $any->newsletter_field)) {
             SyncEntryToNotifuse::dispatch($entry->id);
@@ -186,6 +189,9 @@ TXT;
      */
     public function compose(Entry $entry, ReportGuide $guide): array
     {
+        if ($entry->form->private_answers) {
+            throw new RuntimeException('This form is private, so its answers never go to an AI.');
+        }
         $criteria = $guide->brain_items ? $this->brain->items($guide->brain_items) : [];
         $prompt = $this->prompt($entry, $guide, $criteria);
         $chain = collect($guide->providerChain())->filter(fn ($p) => AiClient::hasKey($p))->values();
@@ -218,6 +224,9 @@ TXT;
      */
     public function composeEmails(Entry $entry, ReportGuide $guide, array $report): array
     {
+        if ($entry->form->private_answers) {
+            throw new RuntimeException('This form is private, so its answers never go to an AI.');
+        }
         $count = min(10, max(1, $guide->email_count));
         $prompt = implode("\n", array_filter([
             '# The form', $entry->form->headline, '',
@@ -361,6 +370,9 @@ TXT;
     /** Why there is not enough to write a good report, or null. */
     public function tooThin(Entry $entry, ReportGuide $guide): ?string
     {
+        if ($entry->form->private_answers) {
+            return 'This form is private, so its answers never go to an AI.';
+        }
         if (! $entry->isDone()) {
             return 'They have not finished the form.';
         }

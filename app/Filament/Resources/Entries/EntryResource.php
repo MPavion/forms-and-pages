@@ -6,6 +6,7 @@ use App\Filament\Resources\Entries\Pages\ListEntries;
 use App\Filament\Resources\Entries\Pages\ViewEntry;
 use App\Models\Entry;
 use App\Models\Site;
+use App\Services\Forms\EntryRetention;
 use App\Services\Forms\FormDesk;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
@@ -49,6 +50,9 @@ class EntryResource extends Resource
             Section::make('Answers')->schema([
                 Text::make(fn (Entry $record) => new HtmlString(self::answersHtml($record))),
             ]),
+            Section::make('How long it is kept')->visible(fn (Entry $record) => $record->form->private_answers)->schema([
+                Text::make(fn (Entry $record) => self::keptText($record)),
+            ]),
             Section::make('Documents')->schema([
                 Text::make(fn (Entry $record) => new HtmlString(self::filesHtml($record))),
             ]),
@@ -56,6 +60,18 @@ class EntryResource extends Resource
                 Text::make(fn (Entry $record) => new HtmlString(collect($record->meta ?? [])->map(fn ($v, $k) => '<div><strong>'.e($k).':</strong> '.e(is_scalar($v) ? (string) $v : json_encode($v)).'</div>')->implode('') ?: 'Nothing recorded.')),
             ]),
         ]);
+    }
+
+    /** When a private entry will be deleted, and why not if it is on hold. */
+    public static function keptText(Entry $entry): string
+    {
+        $due = app(EntryRetention::class)->dueOn($entry);
+        $from = $entry->last_session_on ? 'Last session: '.$entry->last_session_on->format('j F Y').'.' : 'No last session date is recorded.';
+        if ($entry->hold_reason) {
+            return $from.' On hold, so it will not be deleted. Reason: '.$entry->hold_reason.'. Look at it again on '.$entry->hold_until?->format('j F Y').'.';
+        }
+
+        return $from.' '.($due ? 'Due to be deleted from '.$due->format('j F Y').', after '.EntryRetention::NOTICE_DAYS.' days\' notice.' : 'No deletion period is set on the form.');
     }
 
     public static function answersHtml(Entry $entry): string

@@ -7,8 +7,10 @@ use App\Filament\Resources\Forms\Pages\CreateForm;
 use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Jobs\SendEntryToSheet;
+use App\Models\EntryDeletion;
 use App\Models\Form;
 use App\Models\Site;
+use App\Services\Forms\EntryRetention;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\FormScoring;
 use App\Support\CurrentWorkspace;
@@ -25,6 +27,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -90,6 +93,16 @@ class FormResource extends Resource
                 TextInput::make('controller_details')->label('Company number and address')->maxLength(250),
                 TextInput::make('privacy_email')->label('Privacy contact email')->email()->maxLength(200),
             ]),
+            Section::make('Private answers')->description('For health and other sensitive answers. They are encrypted, and only an admin signed in here can read them.')->columns(2)->collapsible()
+                ->collapsed(fn (?Form $record) => ! $record?->private_answers)->schema([
+                    Toggle::make('private_answers')->label('Private form')->inline(false)->live()
+                        ->disabled(fn (?Form $record) => (bool) $record?->private_answers && $record->entries()->exists())
+                        ->helperText('Its answers never go to an AI, a webhook, a Google Sheet, Notifuse or Martin\'s Leads, and "Remember me" is off. Emails about new entries carry a link only. It can\'t be switched off once the form has entries. Uploaded documents are not encrypted, so avoid asking for them.'),
+                    TextInput::make('delete_entries_after_months')->label('Delete entries after (months)')->numeric()->integer()->minValue(1)->maxValue(120)
+                        ->visible(fn (Get $get) => (bool) $get('private_answers'))->required()
+                        ->helperText('Counted from the last session date set on the entry, or from when it was finished. You get '.EntryRetention::NOTICE_DAYS.' days\' notice and can put an entry on hold.'),
+                    Text::make(fn (?Form $record) => new HtmlString(self::deletions($record)))->columnSpanFull(),
+                ]),
             Section::make('Show on a website')->collapsible()->schema([
                 Text::make(fn (?Form $record) => new HtmlString($record?->exists ? self::whereToShow($record) : 'Save the form first.')),
                 Textarea::make('embed_sites')->label('Other web addresses that may show it')->rows(2)
@@ -119,7 +132,7 @@ class FormResource extends Resource
                                 }
                             }
                         })
-                        ->helperText('Up to 5 addresses, separated by commas. Each email has the answers and a link to the entry; replying goes to the person who filled it in.'),
+                        ->helperText('Up to 5 addresses, separated by commas. Each email has the answers and a link to the entry; replying goes to the person who filled it in. For a private form, the link only.'),
                     TextInput::make('sheet_url')->label('Google Sheet (Apps Script link)')->maxLength(250)->columnSpanFull()
                         ->placeholder('https://script.google.com/macros/s/…/exec')
                         ->regex(SendEntryToSheet::URL_PATTERN)->validationMessages(['regex' => 'Paste the web app link from Apps Script: https://script.google.com/macros/s/…/exec'])
@@ -178,6 +191,15 @@ class FormResource extends Resource
                         }),
                 ]),
         ]);
+    }
+
+    /** The latest deletions of this form's entries. */
+    public static function deletions(?Form $form): string
+    {
+        $rows = $form?->exists ? EntryDeletion::where('form_id', $form->id)->latest('id')->limit(20)->get() : collect();
+
+        return $rows->isEmpty() ? '' : '<strong>Latest deletions</strong><ul style="margin:.3rem 0 0 1.2rem;list-style:disc">'.$rows->map(fn (EntryDeletion $d) => '<li>'
+            .e('Entry '.$d->entry_id.', '.$d->created_at->timezone('Europe/London')->format('j M Y').', '.($d->ok ? 'deleted '.(EntryDeletion::REASONS[$d->reason] ?? $d->reason) : 'could not be deleted')).'</li>')->implode('').'</ul>';
     }
 
     /** A readable list of the score bands. */
