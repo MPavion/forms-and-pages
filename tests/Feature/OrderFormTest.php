@@ -7,9 +7,12 @@ use App\Models\Entry;
 use App\Models\Form;
 use App\Models\InviteCode;
 use App\Models\Setting;
+use App\Models\Workspace;
 use App\Services\Forms\FormSchema;
+use App\Services\Orders\LeadsClient;
 use App\Support\PublicUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -127,6 +130,7 @@ class OrderFormTest extends TestCase
     {
         $this->fakeOutside();
         $form = $this->orderForm();
+        InviteCode::make($form->workspace_id, 'Norwich cafes', 'CAFE-2027', 1);
         $entry = $this->start($form, '?code=CAFE-2027');
         $this->get(route('forms.show', [$form->slug, $entry->token]))->assertOk()->assertDontSee('CAFE-2027')->assertSee('"invited":true', false);
     }
@@ -254,8 +258,8 @@ class OrderFormTest extends TestCase
         $this->postJson(route('forms.complete', [$form->slug, $entry->token]), ['answers' => $this->answers(['order' => ['specialist_help'], 'invite_code' => 'FREE-1234'])])
             ->assertOk();
 
-        (new SendOrderToLeads($entry->id))->handle(app(\App\Services\Orders\LeadsClient::class));
-        (new SendOrderToLeads($entry->id))->handle(app(\App\Services\Orders\LeadsClient::class));
+        (new SendOrderToLeads($entry->id))->handle(app(LeadsClient::class));
+        (new SendOrderToLeads($entry->id))->handle(app(LeadsClient::class));
 
         $sent = Http::recorded(fn ($r) => $r->url() === 'https://leads.example.com/api/v1/reports');
         $this->assertCount(1, $sent);
@@ -266,5 +270,106 @@ class OrderFormTest extends TestCase
         $this->assertSame('free', $body['order']['way']);
         $this->assertSame(['report', 'specialist_help'], $body['order']['items']);
         $this->assertSame(77, $entry->fresh()->meta['leads_report_id']);
+    }
+
+    public function test_leads_can_ask_for_one_personal_code_per_business(): void
+    {
+        $form = $this->orderForm();
+        $key = Workspace::main()->newApiKey();
+
+        $res = $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:42', 'label' => 'Leads: Corner Cafe', 'expires_in_days' => 60]);
+        $res->assertCreated()->assertJsonPath('external_ref', 'lead:42')->assertJsonPath('usable', true)->assertJsonPath('max_uses', 1);
+        $code = $res->json('code');
+        $this->assertMatchesRegularExpression('/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/', $code);
+        $this->assertStringEndsWith("/f/{$form->slug}?code={$code}", $res->json('url'));
+
+        // Asking again gives the same code, so a retried request never makes a second one.
+        $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:42'])->assertOk()->assertJsonPath('code', $code);
+        $this->assertSame(1, InviteCode::count());
+        $this->assertSame($form->id, InviteCode::first()->form_id);
+        $this->assertNotNull(InviteCode::usable($form, $code));
+        $this->assertTrue(InviteCode::first()->expires_at->between(now()->addDays(59), now()->addDays(61)));
+    }
+
+    public function test_a_code_lasts_three_working_days_unless_leads_says_otherwise(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-24 15:00', 'Europe/London'));
+        $form = $this->orderForm();
+        $key = Workspace::main()->newApiKey();
+
+        $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:1'])->assertCreated();
+        $this->assertSame('2026-12-31', InviteCode::where('external_ref', 'lead:1')->first()->expires_at->setTimezone('Europe/London')->toDateString()); // Christmas skipped
+
+        $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:2', 'expires_at' => '2027-01-08T23:59:59+00:00'])->assertCreated();
+        $this->assertSame('2027-01-08', InviteCode::where('external_ref', 'lead:2')->first()->expires_at->toDateString());
+
+        // Asked again after it ran out and was never used: the same code, with a new end date.
+        Carbon::setTestNow(Carbon::parse('2027-01-11 10:00', 'Europe/London'));
+        $res = $this->withToken($key)->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:2', 'expires_at' => '2027-01-14T23:59:59+00:00'])->assertOk();
+        $this->assertTrue($res->json('usable'));
+        $this->assertSame('2027-01-14', InviteCode::where('external_ref', 'lead:2')->first()->expires_at->toDateString());
+        $this->assertSame(2, InviteCode::count());
+    }
+
+    public function test_codes_need_a_key_and_an_order_form(): void
+    {
+        $form = $this->orderForm();
+        $this->postJson("/api/v1/forms/{$form->slug}/invite-codes", ['external_ref' => 'lead:1'])->assertUnauthorized();
+
+        $plain = Form::create(['name' => 'Plain', 'headline' => 'Plain', 'steps' => [['title' => 'One', 'fields' => [['key' => 'email', 'label' => 'Email', 'type' => 'email']]]]]);
+        $plain->publish();
+        $key = Workspace::main()->newApiKey();
+        $this->withToken($key)->postJson("/api/v1/forms/{$plain->slug}/invite-codes", ['external_ref' => 'lead:1'])->assertStatus(422);
+        $this->assertSame(0, InviteCode::count());
+    }
+
+    public function test_the_order_tells_leads_which_business_its_code_was_for(): void
+    {
+        $form = $this->orderForm();
+        $code = InviteCode::make($form->workspace_id, 'Leads: Corner Cafe', null, 1, $form->id);
+        $code->update(['external_ref' => 'lead:42']);
+        $payload = SendOrderToLeads::payload(Entry::create(['form_id' => $form->id, 'token' => str_repeat('c', 40), 'email' => 'sam@cornercafe.co.uk']),
+            ['items' => [['value' => 'report']], 'paid_pence' => 0, 'way' => 'free', 'code_label' => $code->label, 'code_ref' => $code->external_ref, 'business' => []]);
+        $this->assertSame('lead:42', $payload['order']['invite_ref']);
+        $this->assertSame('Leads: Corner Cafe', $payload['order']['code']);
+    }
+
+    /** @return array<string, mixed> the order part of what the page is given */
+    private function pageOrder(Entry $entry): array
+    {
+        $html = $this->get($entry->url())->assertOk()->getContent();
+
+        return ['ended' => str_contains($html, '"ended":true'), 'invited' => str_contains($html, '"invited":true')];
+    }
+
+    public function test_personal_and_general_codes_both_work_from_the_link_or_typed(): void
+    {
+        $form = $this->orderForm();
+        $code = InviteCode::make($form->workspace_id, 'Leads: Corner Cafe', 'LEAD-1234-ABCD', 1, $form->id, now()->addDays(3));
+        $code->update(['external_ref' => 'lead:42']);
+        InviteCode::make($form->workspace_id, 'LinkedIn', 'POST-1234', 5);
+
+        $this->assertSame(['ended' => false, 'invited' => true], $this->pageOrder($this->start($form, '?code=LEAD-1234-ABCD')));
+        $this->assertSame(['ended' => false, 'invited' => true], $this->pageOrder($entry = $this->start($form, '?code=POST-1234')));
+        $this->postJson(route('forms.code', [$form->slug, $entry->token]), ['code' => 'LEAD-1234-ABCD'])->assertJson(['valid' => true]);
+        $this->postJson(route('forms.code', [$form->slug, $entry->token]), ['code' => 'POST-1234'])->assertJson(['valid' => true]);
+    }
+
+    public function test_an_invitation_that_ran_out_says_so_and_never_claims_to_be_applied(): void
+    {
+        $this->fakeOutside();
+        $form = $this->orderForm();
+        InviteCode::make($form->workspace_id, 'Leads: Corner Cafe', 'LEAD-1234-ABCD', 1, $form->id, now()->addDays(3));
+        $open = $this->start($form, '?code=LEAD-1234-ABCD');
+        $this->assertTrue($this->pageOrder($open)['invited']);
+
+        $this->travel(4)->days();
+        // Still open in their browser: refused with a clear reason, not charged.
+        $this->postJson(route('forms.complete', [$form->slug, $open->token]), ['answers' => $this->answers()])
+            ->assertStatus(422)->assertJsonPath('errors.order', fn ($m) => str_contains($m, 'invitation has just ended'));
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'stripe.com'));
+
+        $this->assertSame(['ended' => true, 'invited' => false], $this->pageOrder($open));
+        $this->assertSame(['ended' => true, 'invited' => false], $this->pageOrder($this->start($form, '?code=LEAD-1234-ABCD')));
     }
 }

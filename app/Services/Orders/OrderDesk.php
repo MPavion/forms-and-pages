@@ -76,6 +76,7 @@ class OrderDesk
             'total_pence' => $total,
             'code_id' => $code?->id,
             'code_label' => $code?->label,
+            'code_ref' => $code?->external_ref, // e.g. "lead:123" for a code Martin's Leads made for one business
             'business' => $business,
             'report_type' => $orderField['report_type'] ?? null,
             // Nothing is charged when we could not find their premises: Martin checks by hand first.

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /**
  * Loads forms written as files (for example the copies of Martin's Fluent Forms and Gravity Forms in
  * database/imports/wordpress) as unpublished drafts, so they can be checked in the builder before anyone sees them.
- * A file is {name, slug, website, category? (a key of Form::CATEGORIES), headline?, intro?, thank_you?, redirect_url?, button_texts?, steps, scoring?, source: {plugin, id, page}}. Each file is a
+ * A file is {name, slug, website, category? (a key of Form::CATEGORIES), headline?, intro?, thank_you?, redirect_url?, button_texts?, delete_files_after_days?, steps, scoring?, source: {plugin, id, page}}. Each file is a
  * whole form of its own, not a template (Martin, 2026-12-18: templates are made from finished forms later).
  * Forms whose address is already taken are left alone, so it is safe to run again. With --refresh, a form that was
  * loaded from the same file and has not been edited or published since is brought up to date with the file.
@@ -83,6 +83,7 @@ class ImportFormFiles extends Command
                 'workspace_id' => $workspace->id, 'site_id' => $site->id, 'name' => Str::limit((string) ($data['name'] ?? $slug), 120, ''), 'slug' => $slug,
                 'headline' => (string) ($data['headline'] ?? $data['name'] ?? $slug), 'intro' => $data['intro'] ?? null, 'thank_you' => $data['thank_you'] ?? null, 'steps' => $clean, 'scoring' => $scoring,
                 'imported_from' => $this->source($data), 'button_texts' => $buttons, 'redirect_url' => $this->redirect($data),
+                'delete_files_after_days' => is_numeric($data['delete_files_after_days'] ?? null) ? max(1, min(3650, (int) $data['delete_files_after_days'])) : null,
                 'category' => isset(Form::CATEGORIES[$data['category'] ?? '']) ? $data['category'] : null,
             ], fn ($v) => $v !== null));
             $this->info("{$slug}: made as a draft under {$site->name} (".count($clean).' step(s)). Check it in the builder, then publish.');

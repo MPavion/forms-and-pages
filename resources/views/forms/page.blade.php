@@ -41,8 +41,15 @@
         .trust { display: flex; gap: 12px; background: #fff; border-radius: 12px; padding: 14px 16px; margin-top: 18px; border: 1px solid #e3e8ee; font-size: .9rem; color: #3e4c59; }
         .trust svg { flex: none; width: 28px; height: 28px; color: var(--brand); }
         .trust ul { margin: 6px 0 0; padding-left: 18px; }
-        .fap-note { margin-top: 8px; font-size: .92rem; color: #3e4c59; background: #f3f6ff; border-radius: 8px; padding: 8px 12px; }
-        .fap-total { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
+        .fap-note { margin: 8px var(--sd-base-padding, 16px) 16px; white-space: normal; font-size: .92rem; color: #3e4c59; background: #f3f6ff; border-radius: 8px; padding: 8px 12px; }
+        .fap-total { margin: 8px var(--sd-base-padding, 16px) 16px; font-weight: 700; font-size: 1.05rem; }
+        .fap-times { margin: 0 var(--sd-base-padding, 16px); padding: 12px 0 20px; }
+        .fap-times .fap-note { margin: 0; }
+        .fap-day { font: inherit; width: 100%; max-width: 340px; padding: 11px 12px; border: 1px solid #9aa5b1; border-radius: 8px; background: #fff; color: #1f2933; }
+        .fap-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 12px; }
+        .fap-slots button { font: inherit; min-height: 44px; border: 1px solid #9aa5b1; border-radius: 8px; background: #fff; color: #1f2933; cursor: pointer; }
+        .fap-slots button[aria-pressed="true"] { border: 2px solid #1f2933; font-weight: 700; background: #eef2f6; }
+        .fap-slots button[aria-pressed="true"]::before { content: "✓ "; }
         .fap-total s { color: #7b8794; font-weight: 400; margin-right: 6px; }
         .linkish { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: #52606d; text-decoration: underline; cursor: pointer; }
         .pay { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e3e8ee; }
@@ -284,7 +291,7 @@
     // Paid order forms: "Is this your business?", the price as they choose, and the invitation code box.
     // The server prices the order again and checks the business and code; this only shows people where they stand.
     const O = cfg.order;
-    let manual = false, codeOk = false;
+    let manual = false, codeOk = !!(O && O.code && O.code.invited);
     const money = p => '£' + (p / 100).toFixed(2);
     const showTotal = () => {
         if (!O) return;
@@ -298,9 +305,17 @@
         }
         survey.completeText = manual || codeOk ? 'Send my order' : 'Pay ' + money(full);
     };
+    // Everyone who orders gets the emails that explain their report (Martin, 2026-12-21), so the old tick box is a note.
+    const showEmails = el => {
+        el.querySelectorAll('.sd-question__header, .sd-question__content').forEach(x => { x.hidden = true; });
+        if (el.querySelector('.fap-emails-note')) return;
+        const n = document.createElement('div'); n.className = 'fap-note fap-emails-note';
+        n.textContent = 'After your report, we will send you a few short emails that explain it, one part at a time. You can stop them at any time.'; el.appendChild(n);
+    };
     if (O) {
         survey.onAfterRenderQuestion.add((s, opt) => {
             const name = opt.question.name;
+            if (O.emails && name === O.emails) showEmails(opt.htmlElement);
             if (name === O.key && !document.getElementById('fap-total')) {
                 const t = document.createElement('div'); t.id = 'fap-total'; t.className = 'fap-total'; t.setAttribute('aria-live', 'polite'); opt.htmlElement.appendChild(t); showTotal();
             }
@@ -314,8 +329,12 @@
                 const body = opt.htmlElement.querySelector('.sd-question__content') || input?.parentElement;
                 if (O.code.invited) { // arrived with ?code=: never show the code itself
                     if (body) body.hidden = true; const h = opt.htmlElement.querySelector('.sd-question__header'); if (h) h.hidden = true;
-                    msg.textContent = 'Your invitation has been applied.'; msg.hidden = false; codeOk = true; showTotal();
+                    msg.textContent = 'Your invitation has been applied.'; msg.hidden = false; showTotal();
                     return;
+                }
+                if (O.code.ended) { // the invitation in their link has run out or been used
+                    const n = document.createElement('div'); n.className = 'fap-note'; n.textContent = 'Your invitation has ended or has already been used. Reply to the email it came in and we will send you a new one.';
+                    opt.htmlElement.prepend(n);
                 }
                 if (body && !survey.getValue(name)) {
                     body.hidden = true; const h = opt.htmlElement.querySelector('.sd-question__header'); if (h) h.hidden = true;
@@ -362,6 +381,43 @@
             if (o.name === O.key) showTotal();
         });
         showTotal();
+    }
+
+    // Booking forms: free times from the calendar, offered once the documents are uploaded. The server checks both again.
+    const A = cfg.appointment;
+    let loadTimes = null;
+    if (A) {
+        survey.onAfterRenderQuestion.add((s, opt) => {
+            if (opt.question.name !== A.key || opt.htmlElement.querySelector('.fap-times')) return;
+            const content = opt.htmlElement.querySelector('.sd-question__content'); if (content) content.hidden = true;
+            const box = document.createElement('div'); box.className = 'fap-times'; opt.htmlElement.appendChild(box);
+            const say = t => { box.textContent = ''; const n = document.createElement('div'); n.className = 'fap-note'; n.setAttribute('role', 'status'); n.textContent = t; box.appendChild(n); };
+            const draw = days => {
+                box.textContent = '';
+                const chosen = survey.getValue(A.key) || '';
+                const sel = document.createElement('select'); sel.className = 'fap-day'; sel.setAttribute('aria-label', 'Day');
+                days.forEach(d => { const o = document.createElement('option'); o.value = d.date; o.textContent = d.label; sel.appendChild(o); });
+                if (days.some(d => chosen.startsWith(d.date))) sel.value = chosen.slice(0, 10);
+                const grid = document.createElement('div'); grid.className = 'fap-slots'; grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Time');
+                const slots = () => { grid.textContent = '';
+                    days.find(d => d.date === sel.value).times.forEach(t => {
+                        const v = sel.value + ' ' + t, b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+                        b.setAttribute('aria-pressed', survey.getValue(A.key) === v ? 'true' : 'false');
+                        b.addEventListener('click', () => { survey.setValue(A.key, v); grid.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); });
+                        grid.appendChild(b);
+                    });
+                    tellHost({ type: 'height', height: document.documentElement.scrollHeight }); };
+                sel.addEventListener('change', () => { survey.clearValue(A.key); slots(); });
+                box.append(sel, grid); slots();
+            };
+            loadTimes = () => { say('Looking for free times…');
+                fetch(A.url, { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : Promise.reject(r)).then(j => {
+                    const days = j.days || [], v = survey.getValue(A.key);
+                    if (v && !days.some(d => d.times.includes(v.slice(11)) && v.startsWith(d.date))) survey.clearValue(A.key);
+                    if (j.needs) say(j.needs); else if (!days.length) say('There are no free times in the next three weeks. Please reply to our email and we will find one for you.'); else draw(days);
+                }).catch(() => say('Sorry, we cannot show our free times just now. Please reload this page to try again.')); };
+            loadTimes();
+        });
     }
 
     // Stripe's checkout, inside the form. The card details go to Stripe, never to us.
@@ -426,6 +482,7 @@
             }
             const errors = j.errors || {}; let first = null;
             Object.keys(errors).forEach(k => { const q = s.getQuestionByName(k); if (q) { q.addError(errors[k]); first = first || q; } });
+            if (A && errors[A.key] && loadTimes) loadTimes();
             if (first) { s.currentPage = first.page; first.focus(); } else alert('Sorry, something went wrong. Please try again.');
         });
     });
