@@ -4,6 +4,7 @@ namespace App\Services\Forms;
 
 use App\Jobs\SendEntryToSheet;
 use App\Jobs\SendFormWebhook;
+use App\Jobs\SendOrderToLeads;
 use App\Models\Entry;
 use App\Models\EntryFile;
 use App\Models\Form;
@@ -110,7 +111,7 @@ class FormDesk
                 $this->tellTeam($entry, 'Documents received');
                 $this->webhook($entry, 'form.documents_received');
                 if (OrderDesk::isOrder($entry)) {
-                    \App\Jobs\SendOrderToLeads::dispatch($entry->id); // the Contract Check documents they sent later
+                    SendOrderToLeads::dispatch($entry->id); // the Contract Check documents they sent later
                 }
             }
         }
@@ -415,6 +416,7 @@ class FormDesk
                 'order' => array_diff(array_map('strval', (array) $v), array_column($f['options'], 'value')) ? 'Please choose from the options.' : null,
                 'premises' => $v === 'none' || preg_match(OrderDesk::REF, (string) $v) ? null : 'Please choose your business, or "None of these".',
                 'invite_code' => mb_strlen(trim((string) $v)) <= 40 ? null : 'That code is too long.',
+                'appointment' => preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', (string) $v) ? null : 'Please choose a time.',
                 'number' => is_numeric(trim((string) $v)) ? null : 'Please enter a number.',
                 'date' => self::isDate((string) $v) ? null : 'Please enter a date.',
                 default => null,

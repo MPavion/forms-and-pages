@@ -18,7 +18,8 @@
 - **Update 14:** all 17 Fluent Forms checked from the WordPress admin; the Grounded Happiness survey and the stress quiz copied in; the copies use placeholders, button wording, hidden values and long lists; `--refresh` for untouched drafts.
 
 - Update 19: paid order forms (business match, invitation codes, Stripe embedded checkout, orders sent to Martin's Leads).
-- Update 22: passkey sign-in for the admin (fingerprint, face or PIN on a PC or phone instead of password + authenticator code).
+- Update 23: booking form (bills first, then a time); the order form explains the emails that follow; ended invitations say so.
+- Update 24: passkey sign-in for the admin (fingerprint, face or PIN on a PC or phone instead of password + authenticator code).
 
 ## Next
 
@@ -44,8 +45,9 @@
 
 ## Needs Martin
 
-- Once Update 22 is live: sign in as usual, open Profile (top right), type a name such as "Office PC" and press Add, then do the same on the phone. Next time press "Sign in with a passkey".
+- Once Update 24 is live: sign in as usual, open Profile (top right), type a name such as "Office PC" and press Add, then do the same on the phone. Next time press "Sign in with a passkey".
 
+- **Booking form (once Update 23 is live):** in Easy!Appointments (bookings.pavion.net) make a service for these appointments and copy the API token (Settings > Integrations > API). Enter the address and token here under Settings > "Booking calendar", save, press "Check booking calendar" and enter the service and person numbers it shows. Claude loads the form with `php artisan forms:import-files database/imports/orders/cut-my-utility-bills-appointment.json`; Martin checks it, sets its webhook to `https://martinsleads.com/forms-service/webhook`, and publishes it.
 - After Update 11 is live: make a key under Settings > "New key for the brain" and paste it into the brain's Connections > Forms and Pages.
 
 - Say yes to running `php artisan forms:import-files --refresh` on the server, which adds the survey and stress quiz and updates the untouched copies. Then check each in the builder.

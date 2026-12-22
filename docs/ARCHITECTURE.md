@@ -49,7 +49,9 @@ The admin's drag-and-drop builder (below) and Claude both edit these steps; the 
 
 - `premises`, `order` and `invite_code` question types: one of each per form. `order` has `base` {label, price_pence}, `options` with `price_pence` and `report_type` (the Leads report type's slug). `premises` names its `name_field` and `postcode_field`.
 - `OrderDesk` prices the order from the published form, re-checks the chosen business with Leads, checks the code, and picks the way: `pay`, `free` (code) or `manual` (no records). Kept on the entry as `meta.order`.
+- `FormController::dropDeadInvite()` forgets a link's code once it cannot be used (`meta.invite_ended`).
 - `StripeCheckout` (embedded checkout sessions, session lookup, webhook signature), `LeadsClient` (premises lookup, report request, documents), `InviteCode` model, `SendOrderToLeads` job (remembers `meta.leads_report_id` and `meta.leads_files_sent`).
+- `Forms\Bookings` (Easy!Appointments API: free times for 21 days, `isFree`, `book`, `check`) for the `appointment` question type. `GET f/{slug}/{token}/times` answers only once every required file is there; `complete()` checks the time again, books it once under a lock and keeps `meta.appointment` {id, starts_at, ends_at}, which goes out in the webhook's `source`. Settings: `bookings_url`, `bookings_token` (encrypted), `bookings_service_id`, `bookings_provider_id`.
 - Routes: `GET f/{slug}/premises`, `POST f/{slug}/{token}/code`, `GET f/{slug}/{token}/paid`, `POST f/stripe/webhook` (outside the slug group). The builder does not edit order questions: use the code view.
 - formsandpages.com's nginx file serves only `/`, `/f/`, `/u/` and `/vendor/surveyjs/`, so the webhook under `/f/` needs no change.
 
@@ -103,6 +105,7 @@ Unknown slugs, and tokens this service has never seen, redirect to `FORMS_LEGACY
 API (`routes/api.php`), with the workspace key as a Bearer token (made under Admin > Settings > "New API key for Leads"):
 
 - `POST /api/v1/forms/{slug}/links` `{external_ref, prefill}` → `{id, url, upload_url, status, ...}`. 201 the first time, 200 with the same link after.
+- `POST /api/v1/forms/{slug}/invite-codes` `{external_ref, label?, max_uses? (1), expires_at? or expires_in_days?}` (neither: 3 working days, `App\Support\WorkingDays`; an expired unused code asked for again gets the new end date) → `{code, url, usable, uses, max_uses, expires_at}`. Only for forms with an `invite_code` question. One code per form and `external_ref` (201 first, 200 after). Orders paid with such a code send `order.invite_ref` (the `external_ref`) to Leads.
 - `GET /api/v1/entries/{id}` → summary plus the same fields as the webhook payload (form, submission, answers, labels, files, missing_documents, consent, source). Receivers can check a webhook by fetching the entry.
 - `GET /api/v1/entries/{id}/files/{file}` → the document.
 
