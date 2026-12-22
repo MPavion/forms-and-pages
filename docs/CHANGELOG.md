@@ -152,6 +152,10 @@ Martin's Leads can ask for a personal invitation code for each business it email
 
 Martin wants every quiz and self-assessment to look fun and include pictures. Any form with results (`Form::isQuiz()`) now shows its answers as big rounded cards, uses the Lively animation unless the form or its website chose another, and repeats its first picture above the results. This also changes the quizzes that are already live. Martin found emoji pictures too childish, so the 93 pictures are our own drawn scenes (`tools/quiz-pictures.cjs`) in each website's colours, served at `/f/pictures/{name}.webp`. A migration puts them into the 30 new sign-up quizzes, drafts only. 5 new tests.
 
-## Update 26 — passkey sign-in for the admin (2026-12-21)
+## Update 26 — fix: notes and answers no longer vanish when a quiz is saved (2026-12-22)
+
+Results shown to everyone (health notes, quiz answers, "what next") were dropped without warning when a form's settings page was saved, because the saved copy no longer said they were for everyone. They are now kept, including on quizzes saved before this fix. 1 new test.
+
+## Update 27 — passkey sign-in for the admin (2026-12-21)
 
 Martin asked to sign in with a passkey saved on his PC and phone instead of typing authenticator codes. The login page has "Sign in with a passkey"; the new Profile page (top-right menu) has a Passkeys box to add one per device (Windows Hello on a PC, Google Password Manager or iCloud Keychain on a phone), see when each was last used, and remove it. A passkey needs the device's fingerprint, face or PIN, so it skips the password and the authenticator code. Password + code still work as the backup. Built on Laravel's own `laravel/passkeys` (MIT) through `marcelweidum/filament-passkeys` (MIT). Passkeys are saved under `formsandpages.com`, so they work on `admin.formsandpages.com` and `formsandpages.com/admin` alike. 8 new tests, including a full signed sign-in, and checked in a real browser with a virtual authenticator.

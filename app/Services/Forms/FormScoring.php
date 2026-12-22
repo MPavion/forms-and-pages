@@ -87,8 +87,11 @@ class FormScoring
             }
             $out['highest'] = $h;
         }
-        if (! $out && empty($r['always'])) {
-            return null;
+        if (! $out) { // shown to everyone; results saved before `always` was kept only have their section to go by
+            if (empty($r['always']) && blank($r['section'] ?? null)) {
+                return null;
+            }
+            $out['always'] = true;
         }
         $section = FormSchema::key($r['section'] ?? '') ?: ($out['total'] ?? $out['highest'] ?? 'result');
         if (isset($out['highest'])) {
