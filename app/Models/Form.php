@@ -238,12 +238,24 @@ class Form extends Model
         return in_array($look, ['plain', 'sketch'], true) ? $look : 'standard';
     }
 
-    /** Animation between steps and on hover and click: the form's own choice, else its website's, else subtle. */
+    /** Animation between steps and on hover and click: the form's own choice, else its website's, else lively for quizzes and subtle for the rest. */
     public function motion(): string
     {
         $m = in_array($this->motion, ['none', 'subtle', 'lively'], true) ? $this->motion : $this->brandSite()?->motion;
 
-        return in_array($m, ['none', 'lively'], true) ? $m : 'subtle';
+        return in_array($m, ['none', 'subtle', 'lively'], true) ? $m : ($this->isQuiz() ? 'lively' : 'subtle');
+    }
+
+    /** Quizzes and self-assessments (forms with results) get the playful look: answers as cards, a picture on the results. */
+    public function isQuiz(): bool
+    {
+        return filled($this->isPublished() ? $this->liveScoring() : $this->scoring);
+    }
+
+    /** The first picture in these steps, shown again above the results, or null. */
+    public function coverPicture(?array $steps = null): ?string
+    {
+        return collect($this->fields($steps))->first(fn ($f) => ($f['type'] ?? null) === 'image' && filled($f['src'] ?? null))['src'] ?? null;
     }
 
     /** Where to send people once they finish: a https address, or null. */

@@ -10,6 +10,9 @@ Route::view('/', 'home')->name('home');
 // Stripe's message that an order was paid (under /f/ so it reaches this app on the form domain; CSRF-exempt there).
 Route::post('f/stripe/webhook', [FormController::class, 'stripeWebhook'])->middleware('throttle:120,1')->name('stripe.webhook');
 
+// The quiz pictures (public/forms/pictures), under /f/ so they load on formsandpages.com, where only /f/ and /admin reach this app.
+Route::get('f/pictures/{name}.webp', [FormController::class, 'picture'])->where('name', '[a-z0-9\-]+')->name('forms.picture');
+
 // Public forms. Private per-person links; throttled because they are public.
 Route::prefix('f/{slug}')->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->controller(FormController::class)->group(function () {
     Route::get('/', 'start')->middleware('throttle:20,1')->name('forms.start');

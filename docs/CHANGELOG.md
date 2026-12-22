@@ -140,3 +140,7 @@ Martin's Leads can ask for a personal invitation code for each business it email
 - Everyone who orders a report now reads that a few short emails explaining it will follow, in place of the tick box.
 - An invitation link that has run out or been used says so, instead of "Your invitation has been applied". If it runs out while the page is open, the order is refused with the reason and nothing is charged.
 - Fixed: the button said "Pay £29.99" for people whose invitation covered the order. Notes on the order form now wrap and line up.
+
+## Update 24 — quizzes look fun, with pictures (2026-12-22)
+
+Martin wants every quiz and self-assessment to look fun and include pictures. Any form with results (`Form::isQuiz()`) now shows its answers as big rounded cards, uses the Lively animation unless the form or its website chose another, and repeats its first picture above the results. 93 pictures come with the app in `public/forms/pictures`, served at `/f/pictures/{name}.webp` (made from Microsoft's Fluent 3D artwork, MIT licence, no cost). This also changes the look of the quizzes that are already live. 4 new tests.
