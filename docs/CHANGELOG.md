@@ -152,3 +152,7 @@ Martin's Leads can ask for a personal invitation code for each business it email
 ## Update 25 — quizzes look fun, with pictures (2026-12-22)
 
 Martin wants every quiz and self-assessment to look fun and include pictures. Any form with results (`Form::isQuiz()`) now shows its answers as big rounded cards, uses the Lively animation unless the form or its website chose another, and repeats its first picture above the results. This also changes the quizzes that are already live. Martin found emoji pictures too childish, so the 93 pictures are our own drawn scenes (`tools/quiz-pictures.cjs`) in each website's colours, served at `/f/pictures/{name}.webp`. A migration puts them into the 30 new sign-up quizzes, drafts only. 5 new tests.
+
+## Update 26 — fix: notes and answers no longer vanish when a quiz is saved (2026-12-22)
+
+Results shown to everyone (health notes, quiz answers, "what next") were dropped without warning when a form's settings page was saved, because the saved copy no longer said they were for everyone. They are now kept, including on quizzes saved before this fix. 1 new test.
