@@ -12,6 +12,15 @@ body.look-plain .sd-page__row { margin-top: 0 !important; }
 .fap-divider { border: 0; border-top: 1px solid rgba(0,0,0,.15); margin: 4px 0; }
 .fap-image { margin: 0; } .fap-image img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
 .fap-image figcaption { font-size: .9em; opacity: .75; margin-top: 6px; }
+/* Quizzes and self-assessments (Form::isQuiz): answers as big cards, rounded pictures. */
+body.look-quiz .fap-image img { width: 100%; border-radius: 18px; }
+body.look-quiz .fap-cover { margin-bottom: 18px; }
+body.look-quiz .sd-element--with-frame { border-radius: 18px; }
+body.look-quiz .sd-radio, body.look-quiz .sd-checkbox { padding: 0; margin-bottom: 8px; }
+body.look-quiz .sd-radio .sd-selectbase__label, body.look-quiz .sd-checkbox .sd-selectbase__label { width: 100%; padding: 12px 14px; border: 2px solid rgba(0,0,0,.1); border-radius: 14px; background: #fff; cursor: pointer; }
+body.look-quiz .sd-radio .sd-selectbase__label:hover, body.look-quiz .sd-checkbox .sd-selectbase__label:hover { border-color: var(--brand); }
+body.look-quiz .sd-radio.sd-item--checked .sd-selectbase__label, body.look-quiz .sd-checkbox.sd-item--checked .sd-selectbase__label { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, #fff); }
+body.look-quiz .done { border-left: 0; border-top: 6px solid var(--brand); border-radius: 18px; }
 /* Animation (Form::motion): only for people whose device does not ask for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes fap-in-subtle { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

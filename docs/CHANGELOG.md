@@ -148,3 +148,7 @@ Martin's Leads can ask for a personal invitation code for each business it email
 - **A Notifuse workspace per website** (Websites > a website > Newsletter). People join the newsletter of the website they used. Blank keeps the workspace under Settings.
 - **Forms on other websites fit better.** The frame around a form now gets shorter as well as taller, and results come into view after Submit instead of sitting above the screen on a phone.
 - 13 new tests (190 in all).
+
+## Update 25 — quizzes look fun, with pictures (2026-12-22)
+
+Martin wants every quiz and self-assessment to look fun and include pictures. Any form with results (`Form::isQuiz()`) now shows its answers as big rounded cards, uses the Lively animation unless the form or its website chose another, and repeats its first picture above the results. This also changes the quizzes that are already live. Martin found emoji pictures too childish, so the 93 pictures are our own drawn scenes (`tools/quiz-pictures.cjs`) in each website's colours, served at `/f/pictures/{name}.webp`. A migration puts them into the 30 new sign-up quizzes, drafts only. 5 new tests.
