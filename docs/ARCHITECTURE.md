@@ -125,6 +125,7 @@ Brain API (`App\Http\Controllers\Api\BrainController`), with the workspace's **b
 Planner API (`App\Http\Controllers\Api\PlannerController`, extends BrainController), for YEUK Marketing with the workspace's **planner key** (`Workspace::newPlannerKey()` / `forPlannerKey()`, hash in `workspaces.planner_key_hash`). Drafts and totals only. Never add a route here that returns entries:
 
 - `GET /api/v1/planner/format`, `POST /forms`, `GET|PATCH /forms/{slug}` as in the brain API, plus `page` (state, live, url when live, content, problems, preview_url, admin_url) on every form. A tick box with the key `newsletter` is set as the form's newsletter box on its report guide (which stays switched off) unless one is chosen already.
+- `GET /api/v1/planner/forms?site=&q=` → the same cards as the brain API plus `page`, for forms in the category `self_assessment` only.
 - `PUT /api/v1/planner/forms/{slug}/page` `{headline, subhead?, for_who?, bullets?, cta?, about?, faq?, disclaimer?, image_url?, image_alt?}` → saves the landing page's draft.
 - `GET /api/v1/planner/forms/{slug}/totals?campaign=` → `{totals: [{campaign, source, medium, started, finished, signups}]}` from the utm tags kept on entries.
 

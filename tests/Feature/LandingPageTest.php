@@ -155,6 +155,23 @@ class LandingPageTest extends TestCase
             ->assertJsonPath('page.url', $form->landingPage->url())->assertJsonPath('page.content.headline', 'Second go');
     }
 
+    public function test_yeuk_lists_quizzes_and_nothing_else(): void
+    {
+        $page = $this->page([], ['name' => 'Blocks quiz']);
+        $page->publish();
+        $this->makeForm(['name' => 'Client intake', 'category' => 'administrative']);
+        $other = $this->makeForm(['name' => 'Another workspace', 'category' => 'self_assessment']);
+        $other->update(['workspace_id' => Workspace::create(['name' => 'Someone else'])->id]);
+        Entry::create(['form_id' => $page->form_id, 'status' => 'completed', 'answers' => ['first_name' => 'Ann'], 'email' => 'ann@example.test']);
+
+        $this->getJson('/api/v1/planner/forms')->assertUnauthorized();
+        $res = $this->planner()->getJson('/api/v1/planner/forms?category=administrative')->assertOk();
+        $this->assertSame(['Blocks quiz'], array_column($res->json('forms'), 'name'));
+        $res->assertJsonPath('forms.0.page.live', true)->assertJsonPath('forms.0.link', $page->form->publicUrl())->assertJsonPath('forms.0.completed', 1);
+        $this->assertStringNotContainsStringIgnoringCase('ann@', $res->getContent());
+        $this->assertSame([], $this->getJson('/api/v1/planner/forms?site=not-a-site')->assertOk()->json('forms'));
+    }
+
     public function test_yeuk_reads_totals_per_campaign_and_never_people(): void
     {
         $form = $this->makeForm();
