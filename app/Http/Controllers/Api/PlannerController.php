@@ -28,6 +28,15 @@ class PlannerController extends BrainController
         return response()->json(parent::format($request)->getData(true) + ['page' => LandingContent::SHAPE, 'newsletter_key' => self::NEWSLETTER_KEY]);
     }
 
+    /** Self-assessments and quizzes only, so YEUK can show which ones are being promoted. Other forms are not listed. */
+    public function forms(Request $request): JsonResponse
+    {
+        $this->workspace($request);
+        $request->query->set('category', 'self_assessment');
+
+        return parent::forms($request);
+    }
+
     public function create(Request $request): JsonResponse
     {
         $res = parent::create($request);
