@@ -7,15 +7,18 @@ use App\Models\Entry;
 use App\Models\Form;
 use App\Models\LandingPage;
 use App\Models\ReportGuide;
+use App\Models\Site;
 use App\Models\Workspace;
 use App\Services\Forms\LandingContent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
  * For YEUK Marketing (Martin, 2026-12-22): it drafts a self-assessment and its landing page, then reads how many people
- * started and finished for each campaign link. Forms are drafted exactly as the brain drafts them, but with YEUK's own
+ * started and finished for each campaign link, and which link brought an enquiry. Forms are drafted exactly as the brain drafts them, but with YEUK's own
  * key, which opens nothing about the people who answered. Martin publishes in the admin.
  */
 class PlannerController extends BrainController
@@ -97,6 +100,42 @@ class PlannerController extends BrainController
         }
 
         return response()->json(['form' => $form->slug, 'totals' => array_values($rows)]);
+    }
+
+    /**
+     * Which tagged link brought each finished form, so YEUK can show the post behind an enquiry. One row per entry: a number
+     * to tell them apart, when, and the link's tags. Entries that came without tags and private forms are left out.
+     * ?site= is needed. ?since= is a date, 90 days back at most (the default).
+     */
+    public function enquiries(Request $request): JsonResponse
+    {
+        $ws = $this->workspace($request);
+        $data = $request->validate(['site' => ['required', 'string'], 'since' => ['sometimes', 'date']]);
+        $site = Site::where('workspace_id', $ws->id)->where('slug', $data['site'])->firstOrFail();
+        $since = max(Carbon::parse($data['since'] ?? now()->subDays(90)), now()->subDays(90));
+        $entries = Entry::whereIn('status', ['completed', 'awaiting_documents'])->where('completed_at', '>=', $since)
+            ->whereHas('form', fn (Builder $f) => $f->where('workspace_id', $ws->id)->where('private_answers', false))
+            ->where(fn (Builder $e) => $e->where('site_id', $site->id)
+                ->orWhere(fn (Builder $w) => $w->whereNull('site_id')->whereHas('form', fn (Builder $f) => $f->where('site_id', $site->id))))
+            ->with('form.reportGuide', 'version');
+        $rows = [];
+        foreach ($entries->lazyById(200) as $e) {
+            $tags = array_map(fn (string $k) => $this->tag($e->meta[$k] ?? null), ['source' => 'utm_source', 'medium' => 'utm_medium', 'campaign' => 'utm_campaign', 'content' => 'utm_content']);
+            $box = $e->form->reportGuide?->newsletter_field;
+            $quiz = $e->form->category === 'self_assessment'; // finishing a quiz is no enquiry, joining the newsletter from it is a sign-up
+            if (! array_filter($tags) || ($quiz && ! ($box && ReportGuide::ticked($e, $box)))) {
+                continue;
+            }
+            $rows[] = ['id' => $e->id, 'form' => $e->form->slug, 'kind' => $quiz ? 'signup' : 'enquiry', 'at' => $e->completed_at->toIso8601String()] + $tags;
+        }
+
+        return response()->json(['enquiries' => $rows]);
+    }
+
+    /** A tag comes from the address in someone's browser, so only plain short words are passed on, never an email address. */
+    private function tag(mixed $v): string
+    {
+        return is_string($v) && preg_match('/^[\w. -]{1,60}$/D', $v) ? $v : '';
     }
 
     protected function card(Form $f): array

@@ -26,7 +26,8 @@ Route::prefix('v1/brain')->middleware('throttle:120,1')->controller(BrainControl
     Route::get('entries/{id}', 'entry')->whereNumber('id');
 });
 
-// For YEUK Marketing, with its own key (Admin > Settings). Drafts of forms and landing pages, and totals per campaign.
+// For YEUK Marketing, with its own key (Admin > Settings). Drafts of forms and landing pages, totals per campaign,
+// and which tagged link brought each finished form.
 // No route here publishes, deletes, or returns a name, an email or an answer. Keep it that way.
 Route::prefix('v1/planner')->middleware('throttle:120,1')->controller(PlannerController::class)->group(function () {
     Route::get('format', 'format');
@@ -36,4 +37,5 @@ Route::prefix('v1/planner')->middleware('throttle:120,1')->controller(PlannerCon
     Route::patch('forms/{slug}', 'update');
     Route::put('forms/{slug}/page', 'savePage');
     Route::get('forms/{slug}/totals', 'totals');
+    Route::get('enquiries', 'enquiries');
 });

@@ -122,12 +122,13 @@ Brain API (`App\Http\Controllers\Api\BrainController`), with the workspace's **b
 - `PUT /api/v1/brain/forms/{slug}/criteria` `{brain_items: [ids]}` → sets the report guide's brain items (a new guide starts switched off).
 - `GET /api/v1/brain/forms/{slug}/entries?status=done|...&since=&q=&limit=&page=` → response cards; `GET /api/v1/brain/entries/{id}` → full answers (webhook shape), logged.
 
-Planner API (`App\Http\Controllers\Api\PlannerController`, extends BrainController), for YEUK Marketing with the workspace's **planner key** (`Workspace::newPlannerKey()` / `forPlannerKey()`, hash in `workspaces.planner_key_hash`). Drafts and totals only. Never add a route here that returns entries:
+Planner API (`App\Http\Controllers\Api\PlannerController`, extends BrainController), for YEUK Marketing with the workspace's **planner key** (`Workspace::newPlannerKey()` / `forPlannerKey()`, hash in `workspaces.planner_key_hash`). Drafts, totals and link tags only. Never add a route here that returns a name, an email or an answer:
 
 - `GET /api/v1/planner/format`, `POST /forms`, `GET|PATCH /forms/{slug}` as in the brain API, plus `page` (state, live, url when live, content, problems, preview_url, admin_url) on every form. A tick box with the key `newsletter` is set as the form's newsletter box on its report guide (which stays switched off) unless one is chosen already.
 - `GET /api/v1/planner/forms?site=&q=` → the same cards as the brain API plus `page`, for forms in the category `self_assessment` only.
 - `PUT /api/v1/planner/forms/{slug}/page` `{headline, subhead?, for_who?, bullets?, cta?, about?, faq?, disclaimer?, image_url?, image_alt?}` → saves the landing page's draft.
 - `GET /api/v1/planner/forms/{slug}/totals?campaign=` → `{totals: [{campaign, source, medium, started, finished, signups}]}` from the utm tags kept on entries.
+- `GET /api/v1/planner/enquiries?site=&since=` → `{enquiries: [{id, form, kind: enquiry|signup, at, source, medium, campaign, content}]}`: finished entries on that website that came through a tagged link, 90 days at most. The one planner route with a row per entry: tags only, with anything that is not a plain short word blanked, and never a private form.
 
 Newsletter: `NotifuseClient::account()` uses the workspace and key of the website the person used (`sites.notifuse_workspace_id`, encrypted `notifuse_api_key`), else the ones under Settings.
 

@@ -164,3 +164,7 @@ A form can be marked **Private** (form settings > Private answers), for the clie
 ## Update 28 — YEUK Marketing can list the quizzes (2026-12-22)
 
 YEUK Marketing's Promotions page shows every quiz and self-assessment with whether it is live and whether it is being promoted. `GET /api/v1/planner/forms` gives it that list: quizzes and self-assessments only, never other forms, and counts of answers rather than anyone's details. 1 new test.
+
+## Update 29 — YEUK Marketing can see which post brought an enquiry (2026-12-24)
+
+`GET /api/v1/planner/enquiries?site=` tells YEUK which tagged link brought each finished form, so its Links page shows enquiries for each post. It passes on an entry number, the form, the time and the link's tags, never a name, an email or an answer. Private forms are left out, and a finished quiz counts only when the person joined the newsletter. 1 new test.
