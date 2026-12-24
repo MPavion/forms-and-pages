@@ -21,7 +21,8 @@
 - Update 23: booking form (bills first, then a time); the order form explains the emails that follow; ended invitations say so.
 - Update 24: landing pages (one per form), YEUK Marketing's draft-only key with campaign totals, and a Notifuse workspace per website.
 - Update 28: YEUK Marketing's key can list the quizzes and self-assessments.
-- Update 29: passkey sign-in for the admin (fingerprint, face or PIN on a PC or phone instead of password + authenticator code).
+- Update 29: YEUK Marketing's key can read which tagged link brought each finished form.
+- Update 30: passkey sign-in for the admin (fingerprint, face or PIN on a PC or phone instead of password + authenticator code).
 
 ## Next
 
@@ -52,7 +53,7 @@
 
 - **YEUK Marketing (once Update 24 is live):** press Settings > "New key for YEUK Marketing" and paste the key into YEUK's Settings.
 - **Newsletters:** once Notifuse is set up, enter each website's workspace id and key under Websites > Newsletter (Notifuse), save, and press "Check Notifuse".
-- Once Update 29 is live: sign in as usual, open Profile (top right), type a name such as "Office PC" and press Add, then do the same on the phone. Next time press "Sign in with a passkey".
+- Once Update 30 is live: sign in as usual, open Profile (top right), type a name such as "Office PC" and press Add, then do the same on the phone. Next time press "Sign in with a passkey".
 
 - **Booking form (once Update 23 is live):** in Easy!Appointments (bookings.pavion.net) make a service for these appointments and copy the API token (Settings > Integrations > API). Enter the address and token here under Settings > "Booking calendar", save, press "Check booking calendar" and enter the service and person numbers it shows. Claude loads the form with `php artisan forms:import-files database/imports/orders/cut-my-utility-bills-appointment.json`; Martin checks it, sets its webhook to `https://martinsleads.com/forms-service/webhook`, and publishes it.
 - After Update 11 is live: make a key under Settings > "New key for the brain" and paste it into the brain's Connections > Forms and Pages.
