@@ -168,3 +168,13 @@ YEUK Marketing's Promotions page shows every quiz and self-assessment with wheth
 ## Update 29 — YEUK Marketing can see which post brought an enquiry (2026-12-24)
 
 `GET /api/v1/planner/enquiries?site=` tells YEUK which tagged link brought each finished form, so its Links page shows enquiries for each post. It passes on an entry number, the form, the time and the link's tags, never a name, an email or an answer. Private forms are left out, and a finished quiz counts only when the person joined the newsletter. 1 new test.
+
+## Update 31 — a fix for finishing quickly, and builder update 2 (2026-12-24)
+
+(Update 30 is the passkey sign-in, still waiting to be merged.) Made after checking every thread's requests against the code.
+
+**Fixes.** People who answered quickly could be refused with "too many attempts" when they pressed the last button: every address shared one counter per visitor, so the saves made while answering used up the ten tries allowed for finishing. Each address now has its own counter, and the messages for too many tries and for no connection say what to do. In the builder, a drop-down with more than 40 choices can be saved again (the client intake form was stuck), and clearing a number check removes it instead of setting it to 0. "Started" on the forms list counted every time a form was shown; "Opened" and "Started" are now separate, and the brain gets `started` too. A single tick box uses the full width. A form is no longer "not live yet" when only the order of its saved settings changed.
+
+**Builder update 2.** Logic tab: show a question only if one, all or any of up to ten rules about earlier answers hold; rules follow a question or choice when it is renamed. Results tab: totals, results with bold, italic, links and lists, who gets each one (score range, highest total, several scores, everyone), and points to several totals from one choice. "Try it" beside it gives the score and result for test answers using the same code as the real form. Before publishing, a list of things worth a look: notes to Martin left in the wording, scores with no result or two, results nobody can reach, rules about removed choices, pictures without an address, removed questions people have answered. It never blocks publishing.
+
+**Also:** a preview of every email a form sends ("Emails"), choices in one to four columns inside a question (one or two on phones), and "Save and finish later" (off by default, per form): emails people their private link, at most three times, and keeps no address. 12 new tests (231 in all).

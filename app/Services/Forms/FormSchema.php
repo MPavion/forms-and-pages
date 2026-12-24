@@ -13,7 +13,8 @@ use Illuminate\Support\Str;
  *   min_label?, max_label? (slider, rating), scored? and score_group? (quizzes), visible_if?, prefill?, default?,
  *   width? (half or third: sits beside the questions next to it; full when left out),
  *   width_tablet?, width_phone? (full, half or third on those screens; by default thirds become halves on tablets
- *   and everything is full width on phones)}
+ *   and everything is full width on phones),
+ *   columns? (1 to 4) and columns_phone? (1 or 2): choices side by side in one tick-box or pick-one question}
  * visible_if: {field, equals|not_equals|contains|at_least|at_most}, or {all: [...]} / {any: [...]}.
  */
 class FormSchema
@@ -66,6 +67,11 @@ class FormSchema
 
     /** Drop-down lists may be long (years, products); people search them by typing. */
     public const MAX_DROPDOWN_OPTIONS = 300;
+
+    /** Types whose choices can sit in columns, and how many columns they have unless set. */
+    public const COLUMN_TYPES = ['checkbox' => 2, 'radio' => 1];
+
+    public const MAX_COLUMNS = 4;
 
     /** Types that can show grey example text in an empty box. */
     public const PLACEHOLDER_TYPES = ['text', 'textarea', 'email', 'phone', 'uk_mobile', 'uk_postcode', 'number', 'company_search', 'address', 'dropdown', 'country'];
@@ -143,6 +149,13 @@ class FormSchema
                     $field['options'] = self::options($f['options'] ?? [], $type === 'choice_images', $type === 'dropdown' ? self::MAX_DROPDOWN_OPTIONS : self::MAX_OPTIONS);
                     if (! $field['options']) {
                         continue;
+                    }
+                }
+                if (isset(self::COLUMN_TYPES[$type])) {
+                    foreach (['columns' => self::MAX_COLUMNS, 'columns_phone' => 2] as $k => $most) {
+                        if (is_numeric($f[$k] ?? null)) {
+                            $field[$k] = (int) max(1, min($most, (int) $f[$k]));
+                        }
                     }
                 }
                 if ($type === 'file' && is_numeric($f['max_files'] ?? null)) {
@@ -554,6 +567,14 @@ class FormSchema
         return $field['width_'.$device] ?? ($device === 'tablet' ? 'half' : 'full');
     }
 
+    /** How many columns a question's choices sit in: what was set. On phones one under another, unless two were chosen. */
+    public static function columnsOn(array $field, string $device): int
+    {
+        $n = min($field['columns'] ?? self::COLUMN_TYPES[$field['type'] ?? ''] ?? 1, max(1, count($field['options'] ?? []))); // one tick box takes the full width
+
+        return $device === 'phone' ? (isset(self::COLUMN_TYPES[$field['type'] ?? '']) && $n > 1 ? ($field['columns_phone'] ?? 1) : 1) : $n;
+    }
+
     /**
      * The CSS that lays questions out differently on tablets and phones. The page marks <html data-device="…">
      * from the visitor's screen (the host page's screen when embedded), and each question's box is found by its key.
@@ -564,6 +585,10 @@ class FormSchema
         $css = [];
         foreach ($steps as $step) {
             foreach ($step['fields'] ?? [] as $f) {
+                if (self::columnsOn($f, 'phone') === 2 && preg_match('/^[A-Za-z0-9_\-]+$/', (string) ($f['key'] ?? ''))) {
+                    $q = 'html[data-device="phone"] [data-name="'.$f['key'].'"] ';
+                    $css[] = $q.'.sd-selectbase--mobile{display:grid!important;grid-template-columns:1fr 1fr;column-gap:12px}';
+                }
                 if (! isset(self::WIDTHS[$f['width'] ?? '']) || ! preg_match('/^[A-Za-z0-9_\-]+$/', (string) ($f['key'] ?? ''))) {
                     continue;
                 }
@@ -625,8 +650,8 @@ class FormSchema
         $el = $e + match ($f['type']) {
             'choice_images' => ['type' => 'imagepicker', 'multiSelect' => true, 'showLabel' => true, 'imageFit' => 'contain', 'imageHeight' => 72, 'imageWidth' => 96,
                 'choices' => array_map(fn ($o) => ['value' => $o['value'], 'text' => $o['label'], 'imageLink' => self::iconSrc($o['icon'] ?? null)], $f['options'])],
-            'checkbox' => ['type' => 'checkbox', 'choices' => $choices(), 'colCount' => 2],
-            'radio' => ['type' => 'radiogroup', 'choices' => $choices()],
+            'checkbox' => ['type' => 'checkbox', 'choices' => $choices(), 'colCount' => self::columnsOn($f, 'desktop')],
+            'radio' => ['type' => 'radiogroup', 'choices' => $choices(), 'colCount' => self::columnsOn($f, 'desktop')],
             'yes_no' => ['type' => 'radiogroup', 'choices' => [['value' => 'yes', 'text' => 'Yes'], ['value' => 'no', 'text' => 'No']], 'colCount' => 2],
             'textarea' => ['type' => 'comment', 'rows' => 3],
             'email' => ['type' => 'text', 'inputType' => 'email', 'autocomplete' => 'email', 'validators' => [['type' => 'email', 'text' => 'Please enter a valid email address.']]],
@@ -757,6 +782,15 @@ class FormSchema
         $html = (string) Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]);
 
         return preg_replace('/<a href="/', '<a target="_blank" rel="noopener" href="', $html);
+    }
+
+    /** The same text without the formatting marks, for plain emails: links keep their address. */
+    public static function plainText(string $text): string
+    {
+        $text = preg_replace('/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/', '$1 ($2)', $text);
+        $text = preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*/s', '$1', $text);
+
+        return preg_replace('/(?<![\w*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\w*])/', '$1', $text);
     }
 
     /** The picture for a choice, inlined as a data address so it shows inside any website's frame. */

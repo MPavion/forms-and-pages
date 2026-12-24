@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Form;
 use App\Models\LandingPage;
+use App\Services\Forms\EmailPreviews;
 use App\Services\Forms\FormSchema;
 use App\Services\Forms\LandingContent;
 use Illuminate\Http\Request;
@@ -38,6 +39,17 @@ class FormBuilderController extends Controller
             'form' => $form, 'layoutSteps' => $steps,
             'cfg' => ['survey' => $form->withButtons(FormSchema::toSurvey($steps)), 'answers' => (object) FormSchema::startingAnswers($steps), 'colour' => $form->colour()],
         ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
+    }
+
+    /** Every email this form sends, with made-up answers, from the saved draft. Nothing is sent. */
+    public function emails(Request $request, Form $form)
+    {
+        $user = $request->user();
+        abort_unless($user?->is_admin && $user->workspace_id === $form->workspace_id, 403);
+        $site = $form->siteBySlug(is_string($request->query('site')) ? $request->query('site') : null);
+
+        return response()->view('forms.emails', ['form' => $form, 'site' => $site, 'emails' => app(EmailPreviews::class)->for($form, $site)])
+            ->header('X-Robots-Tag', 'noindex, nofollow')->header('Content-Security-Policy', "frame-ancestors 'self'");
     }
 
     /** A landing page's saved draft as people will see it. The start button does nothing here. */

@@ -243,3 +243,28 @@
 .fb-checks .fb-row label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .fb-num { width: 80px !important; }
 
+
+/* Rules, results and "try it". */
+.fb select.fb-auto { width: auto; max-width: 100%; }
+.fb-rule { border: 1px solid var(--line); border-radius: var(--wob); padding: 8px; margin: 6px 0; display: grid; gap: 6px; }
+.fb-rule-row { display: grid; grid-template-columns: minmax(80px, 2fr) 3fr 22px; gap: 6px; align-items: center; }
+.fb-results { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+.fb-results .fb-settings { top: 80px; max-height: calc(100vh - 96px); }
+@media (max-width: 1100px) { .fb-results { grid-template-columns: 1fr; } .fb-results .fb-settings { max-height: none; } }
+.fb-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--wob-lg); padding: 12px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(24,24,27,.06); }
+.fb-card.is-bad { border-color: var(--danger); }
+.fb-card h4 { font-weight: 600; }
+.fb-card .fb-check { margin: 6px 12px 6px 0; }
+.fb-card span.fb-row { margin-top: 0; }
+.fb-res-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-grow { flex: 1 1 200px; width: auto !important; }
+.fb-format { margin: 0 0 6px; }
+.fb-try-out { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 12px 0; padding: 10px 0; }
+.fb-try-out .fb-chip { display: inline-block; margin: 0 6px 6px 0; }
+.fb-try-res { background: var(--paper); border-radius: var(--wob); padding: 8px 12px; margin-top: 6px; }
+.fb-try-res p { margin: 6px 0; } .fb-try-res ul { list-style: disc; margin-left: 18px; } .fb-try-res a { color: var(--accent); text-decoration: underline; }
+.fb-try-row { display: grid; grid-template-columns: 1fr 140px; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+.fb-opt-multi { grid-column: 2 / 5; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.fb-opt-multi label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.fb-opt-multi input { width: 60px !important; }
+.fb-confirm-list { list-style: disc; margin: 8px 0 10px 18px; display: grid; gap: 4px; max-height: 40vh; overflow: auto; }

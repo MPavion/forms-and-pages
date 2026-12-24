@@ -19,12 +19,16 @@
                 <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
             <button type="button" class="fb-btn" @click="redo()" :disabled="!canRedo()" title="Redo (Ctrl+Y)">
                 <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>Redo</span></button>
-            <div class="fb-seg" role="group" aria-label="Layout for">
+            <div class="fb-seg" role="tablist" aria-label="Part of the form">
+                <button type="button" role="tab" :aria-selected="view === 'build'" :class="{ 'is-on': view === 'build' }" @click="setView('build')">Questions</button>
+                <button type="button" role="tab" :aria-selected="view === 'results'" :class="{ 'is-on': view === 'results' }" @click="setView('results')">Results</button>
+            </div>
+            <div class="fb-seg" role="group" aria-label="Layout for" x-show="view === 'build'">
                 <button type="button" :class="{ 'is-on': layout === 'desktop' }" :aria-pressed="layout === 'desktop'" @click="setLayout('desktop')" title="Lay out the form for computers">Desktop</button>
                 <button type="button" :class="{ 'is-on': layout === 'tablet' }" :aria-pressed="layout === 'tablet'" @click="setLayout('tablet')" title="Lay out the form for tablets">Tablet</button>
                 <button type="button" :class="{ 'is-on': layout === 'phone' }" :aria-pressed="layout === 'phone'" @click="setLayout('phone')" title="Lay out the form for phones">Phone</button>
             </div>
-            <label class="fb-switch" title="Show each question on one line, handy for long assessments">
+            <label class="fb-switch" x-show="view === 'build'" title="Show each question on one line, handy for long assessments">
                 <input type="checkbox" x-model="compact" @change="setCompact()"> <span>Compact view</span></label>
         </div>
         <div class="fb-top-group">
@@ -37,7 +41,160 @@
         </div>
     </div>
 
-    <div class="fb-body">
+
+    {{-- Results: what people see after finishing a quiz or self-assessment --}}
+    <template x-if="view === 'results'">
+    <div class="fb-results">
+        <section class="fb-res-main" aria-label="Results">
+            <div class="fb-problems" x-show="problems.length">
+                <strong x-text="problems.length === 1 ? 'Fix this before it can be saved:' : 'Fix these ' + problems.length + ' things before it can be saved:'"></strong>
+                <ul><template x-for="(p, n) in problems.slice(0, 8)" :key="n"><li><button type="button" @click="goProblem(p)" x-text="p.text"></button></li></template></ul>
+            </div>
+            <div class="fb-card">
+                <label class="fb-check"><input type="checkbox" :checked="!!scoring" @change="toggleResults($event.target.checked); $event.target.checked = !!scoring"> <strong>Show people a result when they finish</strong></label>
+                <p class="fb-muted" x-show="!scoring">For quizzes and self-assessments. Give each choice points under Options, then write a result for each range of scores here.</p>
+                <template x-if="scoring">
+                    <div class="fb-row">
+                        <label class="fb-check"><input type="checkbox" x-model="scoring.show_score"> Show the score ("12 out of 36")</label>
+                        <label class="fb-check"><input type="checkbox" x-model="scoring.email"> Email people their results</label>
+                    </div>
+                </template>
+            </div>
+            <template x-if="scoring">
+                <div>
+                    <div class="fb-card">
+                        <h4>Totals <span class="fb-muted">(only needed when a quiz measures several things)</span></h4>
+                        <template x-for="(t, i) in scoring.totals" :key="i">
+                            <div class="fb-row">
+                                <input type="text" class="fb-grow" x-model="t.label" @change="totalNamed(t)" maxlength="80" aria-label="Name of this total">
+                                <code x-text="t.key"></code>
+                                <button type="button" class="fb-x" @click="removeTotal(i)" title="Delete this total">&times;</button>
+                            </div>
+                        </template>
+                        <p class="fb-muted" x-show="!scoring.totals.length">All points go to one total score.</p>
+                        <p class="fb-muted" x-show="scoring.totals.length">Choose which total a question counts towards under its Advanced tab, or give points to several totals under Options.</p>
+                        <button type="button" class="fb-btn fb-small" @click="addTotal()" :disabled="scoring.totals.length >= cfg.maxTotals">+ Add a total</button>
+                    </div>
+                    <template x-for="(r, i) in scoring.results" :key="r._uid">
+                        <div class="fb-card" :data-result="r._uid" :class="{ 'is-bad': problems.some(p => p.result === r._uid) }">
+                            <div class="fb-res-head">
+                                <span class="fb-muted" x-text="'Result ' + (i + 1)"></span>
+                                <span class="fb-row">
+                                    <button type="button" class="fb-btn fb-small" @click="moveResult(i, -1)" :disabled="i === 0" title="Move up">&#8593;</button>
+                                    <button type="button" class="fb-btn fb-small" @click="moveResult(i, 1)" :disabled="i === scoring.results.length - 1" title="Move down">&#8595;</button>
+                                    <button type="button" class="fb-btn fb-small" @click="copyResult(i)" :disabled="scoring.results.length >= cfg.maxResults">Duplicate</button>
+                                    <button type="button" class="fb-btn fb-small fb-danger" @click="removeResult(i)">Delete</button>
+                                </span>
+                            </div>
+                            <label class="fb-l">Title</label>
+                            <input type="text" x-model="r.title" maxlength="150" placeholder="e.g. You are doing well">
+                            <label class="fb-l">Shown when</label>
+                            <template x-if="resultKind(r) === 'mixed'"><p><span x-text="resultRule(r)"></span>. <span class="fb-muted">This mix of rules can only be changed by Claude.</span></p></template>
+                            <template x-if="resultKind(r) !== 'mixed'">
+                                <div class="fb-row">
+                                    <select class="fb-auto" :value="resultKind(r)" @change="setResultKind(r, $event.target.value)" aria-label="Kind of rule">
+                                        <option value="range" :selected="resultKind(r) === 'range'">A score is in a range</option>
+                                        <option value="highest" :selected="resultKind(r) === 'highest'">One total is the highest</option>
+                                        <option value="when" :selected="resultKind(r) === 'when'">Several scores together</option>
+                                        <option value="always" :selected="resultKind(r) === 'always'">Everyone gets it</option>
+                                    </select>
+                                    <template x-if="resultKind(r) === 'range'">
+                                        <span class="fb-row">
+                                            <select class="fb-auto" :value="r.total || 'total'" @change="setResultTotal(r, $event.target.value)" aria-label="Total"><template x-for="t in totals()" :key="t.key"><option :value="t.key" x-text="t.label" :selected="t.key === (r.total || 'total')"></option></template></select>
+                                            from <input type="number" step="any" class="fb-num" :value="r.min ?? ''" @change="setBound(r, 'min', $event.target.value)" aria-label="From">
+                                            to <input type="number" step="any" class="fb-num" :value="r.max ?? ''" @change="setBound(r, 'max', $event.target.value)" placeholder="any" aria-label="To">
+                                        </span>
+                                    </template>
+                                    <template x-if="resultKind(r) === 'highest'">
+                                        <select class="fb-auto" :value="r.highest" @change="r.highest = $event.target.value" aria-label="Total"><template x-for="t in totals()" :key="t.key"><option :value="t.key" x-text="t.label" :selected="t.key === r.highest"></option></template></select>
+                                    </template>
+                                </div>
+                            </template>
+                            <template x-if="resultKind(r) === 'when'">
+                                <div>
+                                    <template x-for="(w, n) in r.when" :key="n">
+                                        <div class="fb-row">
+                                            <select class="fb-auto" :value="w.total || 'total'" @change="w.total = $event.target.value" aria-label="Total"><template x-for="t in totals()" :key="t.key"><option :value="t.key" x-text="t.label" :selected="t.key === (w.total || 'total')"></option></template></select>
+                                            from <input type="number" step="any" class="fb-num" :value="w.min ?? ''" @change="setBound(w, 'min', $event.target.value)" aria-label="From">
+                                            to <input type="number" step="any" class="fb-num" :value="w.max ?? ''" @change="setBound(w, 'max', $event.target.value)" placeholder="any" aria-label="To">
+                                            <button type="button" class="fb-x" @click="r.when.splice(n, 1)" :disabled="r.when.length < 2" title="Remove">&times;</button>
+                                        </div>
+                                    </template>
+                                    <button type="button" class="fb-btn fb-small" @click="r.when.push({ total: totals()[0].key, min: 0 })" :disabled="r.when.length >= 10">+ And another score</button>
+                                </div>
+                            </template>
+                            <div data-rich>
+                                <label class="fb-l">Text</label>
+                                <div class="fb-row fb-format">
+                                    <button type="button" class="fb-btn fb-small" @click="format($event, 'bold', v => r.text = v)" title="Bold"><b>B</b></button>
+                                    <button type="button" class="fb-btn fb-small" @click="format($event, 'italic', v => r.text = v)" title="Italic"><i>I</i></button>
+                                    <button type="button" class="fb-btn fb-small" @click="format($event, 'link', v => r.text = v)">Link</button>
+                                    <button type="button" class="fb-btn fb-small" @click="format($event, 'list', v => r.text = v)">List</button>
+                                    <button type="button" class="fb-btn fb-small" @click="format($event, 'score', v => r.text = v)" title="Their score goes here">Score</button>
+                                    <button type="button" class="fb-btn fb-small" @click="format($event, 'max', v => r.text = v)" title="The highest possible score goes here">Out of</button>
+                                </div>
+                                <textarea rows="6" x-model="r.text" maxlength="6000" aria-label="Text of this result"></textarea>
+                            </div>
+                            <div class="fb-row">
+                                <label class="fb-check"><input type="checkbox" :checked="!!r.hide_score" @change="r.hide_score = $event.target.checked || undefined"> Leave the score off this one</label>
+                                <label class="fb-check">Group <input type="text" class="fb-num fb-mono" :value="r.section || ''" @change="r.section = snake($event.target.value) || undefined" maxlength="40" placeholder="auto"></label>
+                                <span class="fb-muted">People get the first result that fits in each group.</span>
+                            </div>
+                        </div>
+                    </template>
+                    <button type="button" class="fb-btn" @click="addResult()" :disabled="scoring.results.length >= cfg.maxResults">+ Add a result</button>
+                </div>
+            </template>
+        </section>
+        <aside class="fb-settings fb-try" aria-label="Try it">
+            <div class="fb-set-head"><strong>Try it</strong></div>
+            <p class="fb-muted">Answer here to see the score and result. Nothing is saved.</p>
+            <div class="fb-row">
+                <button type="button" class="fb-btn fb-small" @click="fillTry('low')">All lowest</button>
+                <button type="button" class="fb-btn fb-small" @click="fillTry('mid')">Middle</button>
+                <button type="button" class="fb-btn fb-small" @click="fillTry('high')">All highest</button>
+                <button type="button" class="fb-btn fb-small" @click="trial.answers = {}; runTry()">Clear</button>
+            </div>
+            <div class="fb-try-out" aria-live="polite">
+                <template x-if="trial.out && !trial.out.ok"><p class="fb-muted">Fix the problems listed first.</p></template>
+                <template x-if="trial.out && trial.out.ok">
+                    <div>
+                        <p><template x-for="t in trial.out.totals" :key="t.key"><span class="fb-chip" x-text="t.label + ': ' + t.score + ' out of ' + t.max"></span></template></p>
+                        <template x-for="(x, n) in trial.out.results" :key="n">
+                            <div class="fb-try-res"><strong x-text="x.title"></strong><div class="fb-muted" x-show="x.score" x-text="x.score"></div><div x-html="x.html"></div></div>
+                        </template>
+                        <p class="fb-warn" x-show="scoring && !trial.out.results.length">No result fits these answers.</p>
+                    </div>
+                </template>
+            </div>
+            <template x-for="q in tryFields()" :key="q._uid">
+                <div class="fb-try-q">
+                    <label class="fb-l" x-text="q.label"></label>
+                    <template x-if="q.type === 'checkbox' || q.type === 'choice_images'">
+                        <div><template x-for="o in q.options" :key="o.value"><label class="fb-check"><input type="checkbox" :checked="(trial.answers[q.key] || []).includes(o.value)" @change="setTry(q, o.value)"> <span x-text="o.label"></span></label></template></div>
+                    </template>
+                    <template x-if="q.type === 'radio' || q.type === 'dropdown' || q.type === 'yes_no'">
+                        <select @change="setTry(q, $event.target.value)" :aria-label="q.label"><option value="">–</option>
+                            <template x-for="o in ruleChoices({ field: q.key }) || []" :key="o.value"><option :value="o.value" x-text="o.label" :selected="trial.answers[q.key] === o.value"></option></template></select>
+                    </template>
+                    <template x-if="q.type === 'grid'">
+                        <div><template x-for="row in q.rows" :key="row.value"><label class="fb-try-row"><span x-text="row.label"></span>
+                            <select @change="setTry(q, $event.target.value, row.value)"><option value="">–</option>
+                                <template x-for="o in q.options" :key="o.value"><option :value="o.value" x-text="o.label" :selected="(trial.answers[q.key] || {})[row.value] === o.value"></option></template></select></label></template></div>
+                    </template>
+                    <template x-if="['number', 'slider', 'rating'].includes(q.type)">
+                        <input type="number" :min="q.min" :max="q.max" :step="q.step || 'any'" :value="trial.answers[q.key] ?? ''" @input="setTry(q, $event.target.value === '' ? '' : +$event.target.value)" :aria-label="q.label">
+                    </template>
+                    <template x-if="!q.options && !['yes_no', 'number', 'slider', 'rating'].includes(q.type)">
+                        <input type="text" :value="trial.answers[q.key] || ''" @input="setTry(q, $event.target.value)" :aria-label="q.label">
+                    </template>
+                </div>
+            </template>
+        </aside>
+    </div>
+    </template>
+
+    <div class="fb-body" x-show="view === 'build'">
         {{-- The field bar: icons across the top that stay in view while scrolling (Martin, 2026-12-18). Drag one into the form, or click to add. --}}
         <div class="fb-bar" aria-label="Add a field">
             @foreach ($cfg['groups'] as $group => $types)
@@ -93,7 +250,7 @@
                 <input type="text" class="fb-step-title" x-model="current().title" maxlength="120" placeholder="Step title" aria-label="Step title" x-show="current()">
                 <div class="fb-list" x-ref="list" @click="listClick($event)" @contextmenu="listMenu($event)" @dblclick="listDouble($event)"></div>
                 <div class="fb-empty" x-show="current() && !current().fields.length">
-                    <p><strong>This step is empty.</strong></p><p>Drag a field here from the left, or click one to add it. An empty step is not kept until it has a question.</p>
+                    <p><strong>This step is empty.</strong></p><p>Drag a field here from the bar above, or click one to add it. An empty step is not kept until it has a question.</p>
                 </div>
             </div>
         </section>
@@ -248,8 +405,12 @@
                                         <button type="button" @click="moveOpt(f().options, n, 1)" :disabled="n === f().options.length - 1" title="Move down">&#8595;</button>
                                     </span>
                                     <input type="text" x-model="o.label" @input="optLabelChanged(f().options, o)" maxlength="200" aria-label="Option text">
-                                    <input type="number" step="any" :value="o.score ?? ''" @input="setScore(o, $event.target.value)" placeholder="–" aria-label="Points">
+                                    <input type="number" step="any" :value="o.score ?? ''" @input="setScore(o, $event.target.value)" placeholder="–" aria-label="Points" :disabled="multiScores(f())">
                                     <button type="button" class="fb-x" @click="removeOpt(f().options, n)" :disabled="f().options.length < 2" title="Remove">&times;</button>
+                                    <template x-if="multiScores(f())">
+                                        <div class="fb-opt-multi"><template x-for="t in namedTotals()" :key="t.key"><label><span x-text="t.label"></span>
+                                            <input type="number" step="any" :value="(o.scores || {})[t.key] ?? ''" @change="setScores(o, t.key, $event.target.value)" placeholder="–"></label></template></div>
+                                    </template>
                                     <template x-if="f().type === 'choice_images'">
                                         <select class="fb-opt-icon" :value="o.icon || 'other'" @change="o.icon = $event.target.value" aria-label="Picture">
                                             <template x-for="ic in cfg.icons" :key="ic"><option :value="ic" x-text="'Picture: ' + ic" :selected="ic === (o.icon || 'other')"></option></template>
@@ -268,6 +429,20 @@
                             <div class="fb-row"><button type="button" class="fb-btn fb-small fb-primary" @click="applyBulk(f(), 'options')">Use this list</button>
                                 <button type="button" class="fb-btn fb-small" @click="bulk = null">Cancel</button></div>
                         </div>
+                        <template x-if="namedTotals().length || multiScores(f())">
+                            <label class="fb-check"><input type="checkbox" :checked="multiScores(f())" @change="toggleMulti(f(), $event.target.checked)"> Each choice gives points to several totals</label>
+                        </template>
+                        <template x-if="hasColumns(f())">
+                            <div>
+                                <label class="fb-l">Choices side by side on <span x-text="layout"></span></label>
+                                <div class="fb-seg" role="group" aria-label="Columns of choices">
+                                    <template x-for="n in (layout === 'phone' ? [1, 2] : [1, 2, 3, 4])" :key="n">
+                                        <button type="button" :class="{ 'is-on': columnsOn(f(), layout) === n }" :aria-pressed="columnsOn(f(), layout) === n" @click="setColumns(f(), n)"
+                                            :disabled="layout === 'phone' && columnsOn(f(), 'desktop') < n" x-text="n === 1 ? '1 column' : n"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
                         <template x-if="f().type === 'grid'">
                             <div>
                                 <label class="fb-l">Rows (one question each)</label>
@@ -300,9 +475,9 @@
 
                     <template x-if="isScale(f())"><div x-show="ptab === 'options'" class="fb-pane">
                         <div class="fb-grid3">
-                            <div><label class="fb-l">From</label><input type="number" :value="f().min" @change="setNum(f(), 'min', $event.target.value)"></div>
-                            <div><label class="fb-l">To</label><input type="number" :value="f().max" @change="setNum(f(), 'max', $event.target.value)"></div>
-                            <div><label class="fb-l">Step</label><input type="number" min="1" :value="f().step" @change="setNum(f(), 'step', $event.target.value)"></div>
+                            <div><label class="fb-l">From</label><input type="number" :value="f().min" @change="setScale(f(), 'min', $event.target.value); $event.target.value = f().min"></div>
+                            <div><label class="fb-l">To</label><input type="number" :value="f().max" @change="setScale(f(), 'max', $event.target.value); $event.target.value = f().max"></div>
+                            <div><label class="fb-l">Step</label><input type="number" min="1" :value="f().step" @change="setScale(f(), 'step', $event.target.value); $event.target.value = f().step"></div>
                         </div>
                         <label class="fb-l">Words at the low end <span class="fb-muted">(optional)</span></label>
                         <input type="text" x-model="f().min_label" maxlength="60" placeholder="e.g. Not at all">
@@ -313,14 +488,53 @@
                     </div></template>
 
                     <div x-show="ptab === 'logic'" class="fb-pane">
-                        <template x-if="f().visible_if">
+                        <p x-show="!f().visible_if">Always shown.</p>
+                        <template x-if="f().visible_if && rulesMixed(f())">
                             <div>
                                 <p><strong>Shown only if</strong> <span x-text="ruleText(f().visible_if)"></span>.</p>
-                                <button type="button" class="fb-btn fb-small" @click="delete f().visible_if">Always show this question</button>
+                                <p class="fb-muted">This rule has groups inside it, so it can only be removed here. Ask Claude to change it.</p>
                             </div>
                         </template>
-                        <p x-show="!f().visible_if">Always shown.</p>
-                        <p class="fb-muted">A point-and-click rule editor (show this question only if…) comes in the next update. Until then Claude can add or change rules for you.</p>
+                        <template x-if="f().visible_if && !rulesMixed(f())">
+                            <div>
+                                <p x-show="rules(f()).length === 1"><strong>Show this only if</strong></p>
+                                <label class="fb-row" x-show="rules(f()).length > 1"><strong>Show this only if</strong>
+                                    <select class="fb-auto" :value="ruleJoin(f())" @change="setRuleJoin(f(), $event.target.value)" aria-label="All or any">
+                                        <option value="all" :selected="ruleJoin(f()) === 'all'">all of these are true</option>
+                                        <option value="any" :selected="ruleJoin(f()) === 'any'">any of these is true</option></select></label>
+                                <template x-for="(c, i) in rules(f())" :key="i">
+                                    <div class="fb-rule">
+                                        <select :value="c.field" @change="setRuleField(f(), i, $event.target.value)" aria-label="Question">
+                                            <template x-if="!ruleSources(f()).some(q => q.key === c.field)"><option :value="c.field" selected x-text="'Missing question (' + c.field + ')'"></option></template>
+                                            <template x-for="q in ruleSources(f())" :key="q._uid"><option :value="q.key" x-text="q.label || q.key" :selected="q.key === c.field"></option></template>
+                                        </select>
+                                        <div class="fb-rule-row">
+                                            <select :value="ruleOp(c)" @change="setRuleOp(f(), i, $event.target.value)" aria-label="Compare">
+                                                <template x-if="!(ruleOp(c) in ruleOps(c))"><option :value="ruleOp(c)" selected x-text="ruleOp(c).replace('_', ' ')"></option></template>
+                                                <template x-for="(label, op) in ruleOps(c)" :key="op"><option :value="op" x-text="label" :selected="op === ruleOp(c)"></option></template>
+                                            </select>
+                                            <template x-if="ruleChoices(c)">
+                                                <select :value="ruleValue(c)" @change="setRuleValue(f(), i, $event.target.value)" aria-label="Answer">
+                                                    <template x-if="!ruleChoices(c).some(o => o.value === ruleValue(c))"><option :value="ruleValue(c)" selected x-text="'Missing choice (' + ruleValue(c) + ')'"></option></template>
+                                                    <template x-for="o in ruleChoices(c)" :key="o.value"><option :value="o.value" x-text="o.label" :selected="o.value === ruleValue(c)"></option></template>
+                                                </select>
+                                            </template>
+                                            <template x-if="!ruleChoices(c)">
+                                                <input :type="ruleIsNumber(c) ? 'number' : 'text'" step="any" :value="ruleValue(c)" @change="setRuleValue(f(), i, $event.target.value)" maxlength="200" aria-label="Answer">
+                                            </template>
+                                            <button type="button" class="fb-x" @click="removeRule(f(), i)" title="Remove this rule">&times;</button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <div class="fb-row">
+                            <button type="button" class="fb-btn fb-small" @click="addRule(f())" x-show="!rulesMixed(f())" :disabled="!ruleSources(f()).length || rules(f()).length >= 10"
+                                    x-text="f().visible_if ? '+ Add another rule' : '+ Show only if…'"></button>
+                            <button type="button" class="fb-btn fb-small" x-show="f().visible_if" @click="delete f().visible_if">Always show</button>
+                        </div>
+                        <p class="fb-muted" x-show="!ruleSources(f()).length">Rules look at earlier questions, and there are none before this one.</p>
+                        <p class="fb-muted" x-show="f().visible_if">Hidden questions are never asked, required or scored. Test it in Preview.</p>
                     </div>
 
                     <div x-show="ptab === 'advanced'" class="fb-pane">
@@ -340,10 +554,15 @@
                                 <p class="fb-muted">When another system (such as Leads) already knows this, it is filled in for them.</p>
                             </div>
                         </template>
-                        <template x-if="cfg.scored || f().score_group">
+                        <template x-if="scoring || f().score_group">
                             <div>
-                                <label class="fb-l">Points go to total <span class="fb-muted">(blank for the main total)</span></label>
-                                <input type="text" class="fb-mono" :value="f().score_group || ''" @change="f().score_group = snake($event.target.value) || undefined" maxlength="40">
+                                <label class="fb-l">Points go to</label>
+                                <select :value="f().score_group || ''" @change="f().score_group = $event.target.value || undefined">
+                                    <option value="">The main total</option>
+                                    <template x-if="f().score_group && !namedTotals().some(t => t.key === f().score_group)"><option :value="f().score_group" selected x-text="f().score_group"></option></template>
+                                    <template x-for="t in namedTotals()" :key="t.key"><option :value="t.key" x-text="t.label" :selected="t.key === f().score_group"></option></template>
+                                </select>
+                                <p class="fb-muted">Add more totals on the Results tab at the top.</p>
                             </div>
                         </template>
                     </div>
@@ -452,6 +671,7 @@
                                 <template x-for="s in cfg.sites" :key="s.slug"><option :value="s.slug" x-text="s.name"></option></template>
                             </select></label>
                     </template>
+                    <a class="fb-btn fb-small" :href="cfg.emailsUrl + (preview.site ? '?site=' + preview.site : '')" target="_blank" rel="noopener" title="See every email this form sends">Emails</a>
                     <a class="fb-btn fb-small" :href="cfg.previewUrl + (preview.site ? '?site=' + preview.site : '')" target="_blank" rel="noopener" title="Open the preview in its own tab">Full screen</a>
                 </div>
                 <button type="button" class="fb-x" @click="preview.open = false" title="Close (Esc)">&times;</button>
@@ -465,6 +685,7 @@
     <div class="fb-modal" x-show="confirm.open" x-cloak @keydown.escape.window="confirm.open = false">
         <div class="fb-modal-box fb-confirm" role="alertdialog" aria-modal="true">
             <h3 x-text="confirm.title"></h3>
+            <ul class="fb-confirm-list" x-show="confirm.list.length"><template x-for="(t, n) in confirm.list" :key="n"><li x-text="t"></li></template></ul>
             <p x-text="confirm.text"></p>
             <div class="fb-row fb-end">
                 <button type="button" class="fb-btn" @click="confirm.open = false">Cancel</button>

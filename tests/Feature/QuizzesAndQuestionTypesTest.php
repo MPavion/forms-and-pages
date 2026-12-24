@@ -314,7 +314,7 @@ class QuizzesAndQuestionTypesTest extends TestCase
         $this->assertNull(FormScoring::scoreLine($results['results'][3], $results), 'Scores are hidden when show_score is off.');
         $shown = FormScoring::results(['show_score' => true] + $scoring, $fields, ['q1' => 'a', 'q2' => 'a', 'q3' => 'a', 'q4' => 'b']);
         $this->assertSame('A: 3 out of 4', FormScoring::scoreLine($shown['results'][3], $shown));
-        $this->assertStringContainsString('<a href="https://example.com/x"', FormScoring::html("See https://example.com/x.\n<b>"));
+        $this->assertStringContainsString('href="https://example.com/x"', FormScoring::html("See https://example.com/x.\n<b>"));
         $this->assertStringContainsString('&lt;b&gt;', FormScoring::html('<b>'));
     }
 

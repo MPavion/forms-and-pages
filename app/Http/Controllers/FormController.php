@@ -219,6 +219,7 @@ class FormController extends Controller
             'survey' => $form->withButtons($survey), 'answers' => (object) ($form->private_answers && $entry->isDone() ? [] : $answers), 'uploadOnly' => $uploadOnly, 'colour' => $form->colour(), 'embed' => $embed, 'redirect' => $uploadOnly ? null : $form->redirectTo(),
             'captcha' => $form->captcha && ! $uploadOnly && ! $entry->isDone() ? Turnstile::siteKey() : null,
             'remember' => $this->rememberCfg($form, $entry, $uploadOnly),
+            'later' => ! $uploadOnly && ! $entry->isDone() && $form->savesForLater() ? route('forms.later', [$form->slug, $entry->token]) : null,
             'startPage' => $uploadOnly ? 0 : min(max(0, $entry->page_reached - 1), max(0, count($steps) - 1)),
             'companyFields' => $fields->where('type', 'company_search')->pluck('key')->values(),
             'postcodeKey' => $fields->firstWhere('prefill', 'site_postcode')['key'] ?? null,
@@ -248,6 +249,20 @@ class FormController extends Controller
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /** "Save and finish later": keeps the answers and emails the person their private link. */
+    public function later(Request $request, string $slug, string $token): JsonResponse
+    {
+        [$form, $entry] = $this->resolveOrFail($slug, $token);
+        abort_unless($form->savesForLater() && ! $entry->isDone(), 404);
+        if ($this->isBot($request)) {
+            return response()->json(['ok' => true]);
+        }
+        $this->desk->progress($entry, (array) $request->input('answers', []), (int) $request->input('page', 0));
+        $error = $this->desk->finishLater($entry, (string) (is_string($request->input('email')) ? $request->input('email') : ''));
+
+        return $error ? response()->json(['ok' => false, 'error' => $error, 'link' => $entry->url()], 422) : response()->json(['ok' => true]);
     }
 
     public function upload(Request $request, string $slug, string $token): JsonResponse

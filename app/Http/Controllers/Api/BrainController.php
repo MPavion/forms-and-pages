@@ -45,7 +45,7 @@ class BrainController extends Controller
             'sites' => Site::where('workspace_id', $ws->id)->orderBy('name')->get()->map(fn (Site $s) => ['slug' => $s->slug, 'name' => $s->name])->all(),
             'field' => '{key, type, label, help?, required?, options?: [{value, label, score?, scores?}], rows? (grid), min?, max?, step?, '
                 .'min_label?, max_label?, scored?, score_group?, visible_if?: {field, equals|not_equals|contains|at_least|at_most} or {all|any: [...]}, '
-                .'width?: full|half|third}',
+                .'width?: full|half|third, columns?: 1-4 and columns_phone?: 1-2 (checkbox, radio)}',
             'step' => '{title?, intro?, fields: [field, ...]}',
             'scoring' => '{totals?: [{key, label}], results: [{section?, total?, min?, max?, when?, highest?, always?, title, text, hide_score?}], show_score, email}',
         ]);
@@ -56,7 +56,7 @@ class BrainController extends Controller
     {
         $ws = $this->workspace($request);
         $q = Form::where('workspace_id', $ws->id)->with('site', 'publishedVersion')
-            ->withCount(['entries', 'entries as completed_count' => fn (Builder $e) => $e->whereIn('status', ['completed', 'awaiting_documents'])]);
+            ->withCount(['entries', 'entries as started_count' => fn (Builder $e) => $e->whereNotIn('status', ['sent', 'opened']), 'entries as completed_count' => fn (Builder $e) => $e->whereIn('status', ['completed', 'awaiting_documents'])]);
         if ($slug = $request->query('site')) {
             $site = Site::where('workspace_id', $ws->id)->where('slug', $slug)->first();
             $q->onSite($site?->id ?? 0);
@@ -205,6 +205,7 @@ class BrainController extends Controller
             'slug' => $f->slug, 'name' => $f->name, 'headline' => $f->headline, 'category' => $f->category,
             'site' => $f->site?->slug, 'state' => ! $f->active ? 'off' : (! $f->isPublished() ? 'draft' : ($f->hasUnpublishedChanges() ? 'live, draft changes waiting' : 'live')),
             'private' => $f->private_answers, 'made_by_ai' => $f->made_by_ai, 'brain_item_id' => $f->brain_item_id, 'entries' => $f->entries_count ?? $f->entries()->count(),
+            'started' => $f->started_count ?? $f->entries()->whereNotIn('status', ['sent', 'opened'])->count(), // answered something; 'entries' counts every time it was shown
             'completed' => $f->completed_count ?? $f->entries()->whereIn('status', ['completed', 'awaiting_documents'])->count(),
             'link' => $f->isPublished() ? $f->publicUrl() : null,
             'admin_url' => FormResource::getUrl('build', ['record' => $f], panel: 'admin'),

@@ -178,13 +178,7 @@ class FormDesk
         FormEvent::log($entry, 'complete');
 
         $form = $entry->form;
-        $thanks = $form->thank_you ?: 'Thank you. We have your details and will be in touch shortly.';
-        if ($entry->hasResults() && ! empty($entry->scoring()['email']) && ! $form->private_answers) {
-            $this->email($entry, 'Your results', $thanks."\n\n".FormScoring::text($entry->scores)
-                ."\n\nYou can see your results again at any time here (the link is private to you):\n{$entry->url()}");
-        } else {
-            $this->email($entry, 'Thank you', $thanks);
-        }
+        $this->email($entry, ...$this->thanksText($entry));
         if ($missing) {
             $this->sendUploadLink($entry);
         }
@@ -219,11 +213,99 @@ class FormDesk
 
     public function sendUploadLink(Entry $entry): void
     {
-        $missing = implode(', ', $this->missingDocuments($entry)) ?: 'your documents';
-        if ($this->email($entry, 'Your secure upload link',
-            "When you have them to hand, you can send us {$missing} here:\n\n{$entry->uploadUrl()}\n\nThe link is private to you. Files are kept confidential and deleted once we are done with them.")) {
+        if ($this->email($entry, ...$this->uploadText($entry, $this->missingDocuments($entry)))) {
             $entry->update(['upload_link_sent_at' => now()]);
         }
+    }
+
+    // The wording of each email, as [subject, text]. EmailPreviews shows the same wording in the admin.
+
+    /** After finishing: the thank-you message, with the results when the form emails them. @return array{0: string, 1: string} */
+    public function thanksText(Entry $entry): array
+    {
+        $form = $entry->form;
+        $thanks = $form->thank_you ?: 'Thank you. We have your details and will be in touch shortly.';
+        if ($entry->hasResults() && ! empty($entry->scoring()['email']) && ! $form->private_answers) {
+            return ['Your results', $thanks."\n\n".FormScoring::text($entry->scores)
+                ."\n\nYou can see your results again at any time here (the link is private to you):\n{$entry->url()}"];
+        }
+
+        return ['Thank you', $thanks];
+    }
+
+    /** @return array{0: string, 1: string} */
+    public function uploadText(Entry $entry, array $missing): array
+    {
+        $missing = implode(', ', $missing) ?: 'your documents';
+
+        return ['Your secure upload link',
+            "When you have them to hand, you can send us {$missing} here:\n\n{$entry->uploadUrl()}\n\nThe link is private to you. Files are kept confidential and deleted once we are done with them."];
+    }
+
+    /** @return array{0: string, 1: string} */
+    public function remindText(Entry $entry): array
+    {
+        return $entry->status === 'awaiting_documents'
+            ? ['A reminder about your documents', "Just a reminder: when you have them, you can upload your documents securely here:\n\n{$entry->uploadUrl()}\n\nThere's no need to start again."]
+            : ['Your form is saved', $this->reminderText($entry)];
+    }
+
+    /** "Save and finish later". @return array{0: string, 1: string} */
+    public function laterText(Entry $entry): array
+    {
+        return ['Your link to finish later', "Your answers so far are saved. Carry on whenever you are ready with this link:\n\n{$entry->url()}\n\nThe link is private to you, so please don't share it."];
+    }
+
+    /** The email to the owner about a new entry. @return array{0: string, 1: string} */
+    public function ownerText(Entry $entry, array $missing): array
+    {
+        $form = $entry->form;
+        $link = 'Open it in the admin: '.url('/admin/entries/'.$entry->id);
+        if ($form->private_answers) { // a private form's email says only that one arrived
+            return ['New entry: '.$form->name, "A new entry on {$form->name}.\n\n{$link}"];
+        }
+
+        return ['New entry: '.$form->name.($entry->email ? ' ('.$entry->email.')' : ''),
+            'A new entry'.($entry->email ? ' from '.$entry->email : '')." on {$form->name}.\n\n{$link}"
+            .($missing ? "\n\nDocuments still to come: ".implode(', ', $missing) : '')."\n\n".$this->answersText($entry)];
+    }
+
+    /** The whole email to a person: greeting, text and sign-off in the website's name. @return array{0: string, 1: string} */
+    public function wrap(Entry $entry, string $subject, string $text): array
+    {
+        $form = $entry->brandedForm(); // written as the website the person used
+        $first = collect($entry->fields())->firstWhere('prefill', 'first_name');
+        $name = $first ? trim((string) ($entry->answers[$first['key']] ?? '')) : '';
+        $name = $name ?: (string) ($entry->prefill['first_name'] ?? '');
+        $from = (string) ($form->brandSite()?->from_name ?: $form->brandName());
+
+        return [$subject.': '.$form->headline, ($name ? "Hi {$name},\n\n" : "Hello,\n\n").$text."\n\nThanks,\n{$from}"];
+    }
+
+    /** Most times one person can ask for their link, so the button can't be used to pester an address. */
+    public const MAX_LATER_EMAILS = 3;
+
+    /**
+     * "Save and finish later": emails someone the link to the form they are part way through, because they asked for it.
+     * The address is used for this email only: it is not kept and never gets reminders. Returns an error, or null when sent.
+     */
+    public function finishLater(Entry $entry, string $address): ?string
+    {
+        $to = $this->validEmail($address);
+        if (! $to) {
+            return 'Please enter a valid email address.';
+        }
+        $sent = (int) ($entry->meta['later_emails'] ?? 0);
+        if ($sent >= self::MAX_LATER_EMAILS) {
+            return 'We have already sent you this link. Please check your inbox and spam folder.';
+        }
+        if ($entry->unsubscribed_at || $entry->form->workspace->suppresses($to)) {
+            return 'We can\'t email this address, because it has asked us not to. Copy the link instead.';
+        }
+        $entry->update(['meta' => ['later_emails' => $sent + 1] + ($entry->meta ?? [])]); // counted first, even if sending fails
+        [$subject, $body] = $this->wrap($entry, ...$this->laterText($entry));
+
+        return $this->mailer->send($entry, $to, $subject, $body) ? null : 'Sorry, the email could not be sent. Copy the link instead.';
     }
 
     /**
@@ -262,9 +344,8 @@ class FormDesk
                         $this->webhook($entry, 'form.abandoned');
                     }
                 }
-                $ok = $entry->status === 'awaiting_documents'
-                    ? $this->email($entry, 'A reminder about your documents', "Just a reminder: when you have them, you can upload your documents securely here:\n\n{$entry->uploadUrl()}\n\nThere's no need to start again.", true)
-                    : $this->email($entry, 'Your form is saved', $this->reminderText($entry), true);
+                [$subject, $text] = $this->remindText($entry);
+                $ok = $this->email($entry, $subject, $text, true);
                 // Count the attempt even when sending failed, so we do not keep trying.
                 $entry->update(['reminders_sent' => $entry->reminders_sent + 1, 'last_reminded_at' => now()]);
                 if ($ok) {
@@ -548,14 +629,9 @@ class FormDesk
         if (! $to) {
             return false;
         }
-        $form = $entry->brandedForm(); // written as the website the person used
-        $first = collect($entry->fields())->firstWhere('prefill', 'first_name');
-        $name = $first ? trim((string) ($entry->answers[$first['key']] ?? '')) : '';
-        $name = $name ?: (string) ($entry->prefill['first_name'] ?? '');
-        $from = (string) ($form->brandSite()?->from_name ?: $form->brandName());
-        $body = ($name ? "Hi {$name},\n\n" : "Hello,\n\n").$text."\n\nThanks,\n{$from}";
+        [$subject, $body] = $this->wrap($entry, $subject, $text);
 
-        return $this->mailer->send($entry, $to, $subject.': '.$form->headline, $body, $reminder);
+        return $this->mailer->send($entry, $to, $subject, $body, $reminder);
     }
 
     /** An email about the new entry to the addresses on the form (the owner, not the person who filled it in). */
@@ -566,18 +642,9 @@ class FormDesk
         if (! $to) {
             return;
         }
-        if ($form->private_answers) { // a private form's email says only that one arrived
-            foreach ($to as $address) {
-                $this->mailer->send($entry, $address, 'New entry: '.$form->name, "A new entry on {$form->name}.\n\nOpen it in the admin: ".url('/admin/entries/'.$entry->id));
-            }
-
-            return;
-        }
-        $who = $entry->email ? ' from '.$entry->email : '';
-        $body = "A new entry{$who} on {$form->name}.\n\nOpen it in the admin: ".url('/admin/entries/'.$entry->id)
-            .($missing ? "\n\nDocuments still to come: ".implode(', ', $missing) : '')."\n\n".$this->answersText($entry);
+        [$subject, $body] = $this->ownerText($entry, $missing);
         foreach ($to as $address) {
-            $this->mailer->send($entry, $address, 'New entry: '.$form->name.($entry->email ? ' ('.$entry->email.')' : ''), $body, false, [], $entry->email);
+            $this->mailer->send($entry, $address, $subject, $body, false, [], $form->private_answers ? null : $entry->email);
         }
     }
 

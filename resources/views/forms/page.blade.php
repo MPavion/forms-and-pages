@@ -55,6 +55,16 @@
         .pay { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e3e8ee; }
         .pay[hidden] { display: none; }
         .pay h2 { margin-top: 0; } .pay-note { color: #52606d; font-size: .9rem; }
+        .later { margin: 4px 0 8px; }
+        .later form { background: #fff; border: 1px solid #e3e8ee; border-radius: 12px; padding: 14px 16px; margin-top: 6px; }
+        .later form[hidden] { display: none; }
+        .later label { display: block; font-weight: 600; margin-bottom: 6px; }
+        .later-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        .later-row input { flex: 1 1 220px; font: inherit; padding: 10px 12px; border: 1px solid #9aa5b1; border-radius: 8px; }
+        .later-row button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer; }
+        .later-row button:disabled { opacity: .6; }
+        .later-note { margin: 8px 0 0; font-size: .85rem; color: #52606d; }
+        .later-msg { margin: 8px 0 0; overflow-wrap: anywhere; } .later-msg.is-error { color: #b42318; }
         body.embed { background: transparent; }
         body.embed main { padding: 0 0 16px; max-width: none; }
         body.embed footer { padding-bottom: 8px; }
@@ -78,9 +88,7 @@
                 <div class="done result">
                     <h2>{{ $r['title'] }}</h2>
                     @if ($line = \App\Services\Forms\FormScoring::scoreLine($r, $entry->scores))<p class="score"><strong>{{ $line }}</strong></p>@endif
-                    @foreach (preg_split("/\n\s*\n/", (string) $r['text']) as $para)
-                        @if (trim($para) !== '')<p>{!! \App\Services\Forms\FormScoring::html(trim($para)) !!}</p>@endif
-                    @endforeach
+                    {!! \App\Services\Forms\FormScoring::html((string) $r['text']) !!}
                 </div>
             @endforeach
             <p class="intro">This page is private to you. Keep the link if you want to come back to your results.</p>
@@ -95,6 +103,17 @@
         <div class="hp" aria-hidden="true"><label>Website <input type="text" id="website_hp" tabindex="-1" autocomplete="off"></label></div>
         <div id="fap-welcome" class="welcome" role="status" hidden><span id="fap-welcome-text"></span><button type="button" id="fap-not-you">Not you?</button></div>
         <div id="form"></div>
+        @if ($cfg['later'] ?? null)
+            <div class="later">
+                <button type="button" id="fap-later-open" class="linkish" aria-expanded="false" aria-controls="fap-later">Save and finish later</button>
+                <form id="fap-later" hidden novalidate>
+                    <label for="fap-later-email">Where should we email your link?</label>
+                    <div class="later-row"><input type="email" id="fap-later-email" autocomplete="email" maxlength="190" placeholder="name@example.com"><button type="submit">Email my link</button></div>
+                    <p class="later-note">We use this address only to send you the link.</p>
+                </form>
+                <p id="fap-later-msg" class="later-msg" role="status" hidden></p>
+            </div>
+        @endif
         <div id="fap-pay" class="pay" hidden><h2>Payment</h2><p class="pay-note">Pay securely by card. Your card details go straight to Stripe and never reach us.</p><div id="fap-pay-box"></div><button type="button" id="fap-pay-back" class="linkish">Back to the form</button></div>
         <div id="fap-captcha"></div><p id="fap-captcha-msg" class="captcha-msg" role="alert" hidden></p>
         <div class="trust" role="note">
@@ -215,6 +234,34 @@
     const save = () => { if (cfg.uploadOnly) return; clearTimeout(timer); timer = setTimeout(() => post(cfg.urls.save, { answers: plain(), page: pageNo(), website_hp: hp() }), 1200); };
     survey.onValueChanged.add(save);
     survey.onCurrentPageChanged.add(() => { clearTimeout(timer); post(cfg.urls.save, { answers: plain(), page: pageNo(), website_hp: hp() }); tellHost({ type: 'page' }); window.fapMotion && window.fapMotion(); });
+
+    // "Save and finish later": saves what they have typed and emails them their private link.
+    const later = document.getElementById('fap-later');
+    if (cfg.later && later) {
+        const open = document.getElementById('fap-later-open'), email = document.getElementById('fap-later-email'), msg = document.getElementById('fap-later-msg');
+        const resize = () => tellHost({ type: 'height', height: document.body.scrollHeight });
+        const say = (text, bad) => { msg.textContent = text; msg.classList.toggle('is-error', !!bad); msg.hidden = false; resize(); };
+        open.addEventListener('click', () => {
+            later.hidden = !later.hidden; open.setAttribute('aria-expanded', String(!later.hidden)); msg.hidden = true;
+            if (!later.hidden) {
+                const known = survey.getAllQuestions().find(q => q.inputType === 'email' && q.value);
+                if (known && !email.value) email.value = known.value;
+                email.focus();
+            }
+            resize();
+        });
+        later.addEventListener('submit', async e => {
+            e.preventDefault();
+            const button = later.querySelector('button'); button.disabled = true; clearTimeout(timer);
+            try {
+                const r = await post(cfg.later, { email: email.value, answers: plain(), page: pageNo(), website_hp: hp() }), j = await r.json().catch(() => ({}));
+                if (r.ok && j.ok) { later.hidden = true; open.setAttribute('aria-expanded', 'false'); say('Saved. We have emailed your link, so you can close this page.'); }
+                else say(r.status === 429 ? 'Please wait a minute and try again.' : (j.error || 'Sorry, that did not work. Please try again.') + (j.link && /Copy the link/.test(j.error || '') ? ' ' + j.link : ''), true);
+            } catch (err) { say('Sorry, that did not work. Please try again.', true); }
+            button.disabled = false;
+        });
+        survey.onComplete.add(() => { later.parentElement.hidden = true; });
+    }
 
     // Real postcodes only (checked with postcodes.io) before moving on.
     survey.onServerValidateQuestions.add(async (s, opt) => {
@@ -484,8 +531,9 @@
             const errors = j.errors || {}; let first = null;
             Object.keys(errors).forEach(k => { const q = s.getQuestionByName(k); if (q) { q.addError(errors[k]); first = first || q; } });
             if (A && errors[A.key] && loadTimes) loadTimes();
-            if (first) { s.currentPage = first.page; first.focus(); } else alert('Sorry, something went wrong. Please try again.');
-        });
+            if (first) { s.currentPage = first.page; first.focus(); }
+            else alert(r.status === 429 ? 'That was a few tries in a row. Your answers are safe: please wait a minute, then press the button again.' : 'Sorry, something went wrong. Please try again.');
+        }).catch(() => alert('We could not reach the server, so your answers were not sent. Check your connection, then press the button again.'));
     });
 
     const el = document.getElementById('form');

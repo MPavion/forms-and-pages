@@ -3,6 +3,7 @@
 namespace App\Services\Forms;
 
 use App\Models\Entry;
+use App\Models\Form;
 use App\Models\Setting;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
@@ -19,6 +20,21 @@ class FormMailer
         return filled(Setting::get('resend_api_key')) || app()->environment('testing');
     }
 
+    /** Who emails about this form come from: the website it is shown on, else the sender under Settings. */
+    public static function sender(Form $form): array
+    {
+        $site = $form->brandSite();
+
+        return ['email' => $site?->from_email ?: Setting::get('mail_from_email') ?: (string) config('mail.from.address'),
+            'name' => $site?->from_name ?: $site?->name ?: Setting::get('mail_from_name') ?: $form->brandName(),
+            'reply_to' => $site?->reply_to ?: $form->privacyContact()];
+    }
+
+    public static function unsubscribeFooter(Entry $entry): string
+    {
+        return "\n\n--\nDon't want these emails? ".$entry->unsubscribeUrl();
+    }
+
     /** Sends one plain email. Returns false (and reports why) instead of throwing, so a form never breaks. */
     /** @param array<string, string> $attachments file name => contents */
     public function send(Entry $entry, string $to, string $subject, string $body, bool $withUnsubscribe = false, array $attachments = [], ?string $replyTo = null): bool
@@ -27,13 +43,10 @@ class FormMailer
             return false;
         }
         config(['services.resend.key' => Setting::get('resend_api_key')]);
-        $form = $entry->brandedForm();
-        $site = $form->brandSite(); // the website the person used
-        $fromEmail = $site?->from_email ?: Setting::get('mail_from_email') ?: (string) config('mail.from.address');
-        $fromName = $site?->from_name ?: $site?->name ?: Setting::get('mail_from_name') ?: $form->brandName();
-        $replyTo = (filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : null) ?: $site?->reply_to ?: $form->privacyContact();
+        ['email' => $fromEmail, 'name' => $fromName, 'reply_to' => $siteReply] = self::sender($entry->brandedForm());
+        $replyTo = (filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : null) ?: $siteReply;
         if ($withUnsubscribe) {
-            $body .= "\n\n--\nDon't want these emails? ".$entry->unsubscribeUrl();
+            $body .= self::unsubscribeFooter($entry);
         }
         try {
             Mail::mailer(app()->environment('testing') ? config('mail.default') : 'resend')

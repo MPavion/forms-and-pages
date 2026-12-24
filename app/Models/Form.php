@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Jobs\SyncFormToBrain;
 use App\Services\Forms\FormLinks;
+use App\Services\Forms\FormSchema;
 use App\Services\Reports\BrainClient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -39,7 +40,7 @@ class Form extends Model
     protected $fillable = ['workspace_id', 'site_id', 'name', 'slug', 'headline', 'intro', 'thank_you', 'steps', 'scoring', 'published_version_id',
         'logo_url', 'brand_colour', 'look', 'motion', 'font', 'embed_sites', 'webhook_url', 'webhook_secret', 'webhook_on_abandon', 'redirect_url', 'notify_emails', 'sheet_url', 'captcha',
         'controller_name', 'controller_details', 'privacy_email', 'first_reminder_after_hours', 'reminder_every_days', 'max_reminders',
-        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai', 'remember_me',
+        'delete_files_after_days', 'active', 'imported_from', 'button_texts', 'category', 'made_by_ai', 'remember_me', 'save_later',
         'private_answers', 'delete_entries_after_months'];
 
     // brain_item_id, brain_synced_at, brain_error: set by FormBrainItem only.
@@ -49,7 +50,7 @@ class Form extends Model
 
     protected function casts(): array
     {
-        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'remember_me' => 'boolean', 'private_answers' => 'boolean', 'webhook_secret' => 'encrypted'];
+        return ['brain_synced_at' => 'datetime', 'steps' => 'array', 'scoring' => 'array', 'button_texts' => 'array', 'active' => 'boolean', 'webhook_on_abandon' => 'boolean', 'remember_me' => 'boolean', 'save_later' => 'boolean', 'private_answers' => 'boolean', 'webhook_secret' => 'encrypted'];
     }
 
     protected static function booted(): void
@@ -127,8 +128,21 @@ class Form extends Model
 
     public function hasUnpublishedChanges(): bool
     {
-        return ! $this->isPublished() || $this->publishedVersion?->steps !== $this->steps
-            || ($this->publishedVersion?->scoring ?: null) !== ($this->scoring ?: null);
+        return ! $this->isPublished() || self::sorted($this->publishedVersion?->steps) !== self::sorted($this->steps)
+            || self::sorted($this->publishedVersion?->scoring ?: null) !== self::sorted($this->scoring ?: null);
+    }
+
+    /** The settings in a fixed order, so saving the same thing in another order never counts as a change. */
+    private static function sorted(mixed $v): mixed
+    {
+        if (! is_array($v)) {
+            return $v;
+        }
+        if (! array_is_list($v)) {
+            ksort($v);
+        }
+
+        return array_map(self::sorted(...), $v);
     }
 
     /** The steps people see: the published version. */
@@ -163,7 +177,7 @@ class Form extends Model
     public function duplicate(?string $name = null): self
     {
         $copy = $this->replicate(['slug', 'published_version_id', 'webhook_secret', 'imported_from', 'made_by_ai', 'brain_item_id', 'brain_synced_at', 'brain_error',
-            'entries_count', 'done_count', 'abandoned_count']);
+            'entries_count', 'started_count', 'done_count', 'abandoned_count']);
         $copy->name = Str::limit($name ?: 'Copy of '.$this->name, 120, '');
         $copy->save();
         $copy->sites()->sync($this->sites()->pluck('sites.id')->all());
@@ -294,6 +308,12 @@ class Form extends Model
     public function remembersPeople(): bool
     {
         return $this->remember_me && ! $this->private_answers;
+    }
+
+    /** Paid orders and bookings are finished in one go, so they never offer "Save and finish later". */
+    public function savesForLater(): bool
+    {
+        return (bool) $this->save_later && ! collect($this->liveSteps())->flatMap(fn ($s) => $s['fields'] ?? [])->contains(fn ($f) => in_array($f['type'], FormSchema::ORDER_TYPES, true));
     }
 
     /** The addresses told about each new entry (up to 5). */

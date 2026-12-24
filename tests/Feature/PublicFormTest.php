@@ -134,4 +134,21 @@ class PublicFormTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Forms and Pages');
         $this->get("/f/{$form->slug}/privacy")->assertOk();
     }
+
+    public function test_saving_while_answering_never_uses_up_the_tries_for_finishing(): void
+    {
+        $form = $this->makeForm();
+        $entry = Entry::create(['form_id' => $form->id, 'token' => str_repeat('q', 40), 'status' => 'started']);
+        for ($i = 0; $i < 25; $i++) { // a quick quiz saves after every answer
+            $this->postJson("/f/{$form->slug}/{$entry->token}/save", ['answers' => ['first_name' => "Sam {$i}"], 'page' => 0])->assertOk();
+        }
+        $this->postJson("/f/{$form->slug}/{$entry->token}/complete", ['answers' => ['first_name' => 'Sam', 'email' => 'sam@example.com', 'consent' => ['yes']]])->assertOk();
+        $this->assertContains($entry->fresh()->status, ['completed', 'awaiting_documents']);
+
+        // Finishing keeps its own limit.
+        for ($i = 0; $i < 10; $i++) {
+            $last = $this->postJson("/f/{$form->slug}/{$entry->token}/complete", ['answers' => []]);
+        }
+        $last->assertStatus(429);
+    }
 }
