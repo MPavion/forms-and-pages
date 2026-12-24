@@ -22,7 +22,7 @@
 - Update 24: landing pages (one per form), YEUK Marketing's draft-only key with campaign totals, and a Notifuse workspace per website.
 - Update 28: YEUK Marketing's key can list the quizzes and self-assessments.
 - Update 29: YEUK Marketing's key can read which tagged link brought each finished form.
-- Page builder, part 1: Pages in the admin, the visual builder with twelve sections, five starting points, a booking link per website.
+- Update 32: page builder, part 1: Pages in the admin, the visual builder with twelve sections, five starting points, a booking link per website.
 
 ## Next
 

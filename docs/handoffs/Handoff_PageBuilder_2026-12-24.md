@@ -2,7 +2,7 @@
 
 **Asked for:** Martin, 2026-12-18: page building, WYSIWYG, in the same interface as the form builder. He chose "Our own section builder". On 2026-12-24 he asked that everything requested be built and tested. Proposal: https://claude.ai/artifact/N5FUnTam4CK87mZsSZqNRt (this is its first update of three).
 
-**Built:** see "Page builder, part 1" in the changelog, and "The page builder" in ARCHITECTURE.
+**Built:** see Update 32 in the changelog, and "The page builder" in ARCHITECTURE.
 
 **Checked**
 - 16 new tests in `tests/Feature/PageBuilderTest.php`.

@@ -52,7 +52,7 @@ Route::get('admin/page-assets/{name}', [PageController::class, 'asset'])->where(
 
 Route::middleware('auth')->group(function () {
     Route::get('admin/built-page-preview/{page}', [PageController::class, 'preview'])->name('admin.built-pages.preview');
-    Route::post('admin/page-pictures', [PageController::class, 'upload'])->middleware('throttle:60,1')->name('admin.pages.upload');
+    Route::post('admin/page-pictures', [PageController::class, 'upload'])->middleware('throttle:60,1,page-pictures')->name('admin.pages.upload');
     Route::get('admin/form-preview/{form}', [FormBuilderController::class, 'preview'])->name('admin.forms.preview');
     Route::get('admin/page-preview/{page}', [FormBuilderController::class, 'pagePreview'])->name('admin.pages.preview');
     Route::get('admin-files/{file}', [EntryFilesController::class, 'file'])->name('admin.files.file');

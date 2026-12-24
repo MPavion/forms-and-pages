@@ -169,7 +169,7 @@ YEUK Marketing's Promotions page shows every quiz and self-assessment with wheth
 
 `GET /api/v1/planner/enquiries?site=` tells YEUK which tagged link brought each finished form, so its Links page shows enquiries for each post. It passes on an entry number, the form, the time and the link's tags, never a name, an email or an answer. Private forms are left out, and a finished quiz counts only when the person joined the newsletter. 1 new test.
 
-## Page builder, part 1 — build landing pages by dragging and typing (2026-12-24)
+## Update 32 — page builder, part 1: build landing pages by dragging and typing (2026-12-24)
 
 Admin > **Pages**: standalone landing pages made in a builder that looks and works like the form builder. Twelve sections (opening, text, picture and text, benefits, how it works, testimonials, questions, button, your form, booking, video, footer note) are dragged in, moved, duplicated and deleted. Words are clicked and typed on the page itself, with bold, italic, links and lists. Undo and redo, autosave, desktop, tablet and phone widths, preview, a list of what is left to finish, and Publish. Visitors see only the published copy.
 
