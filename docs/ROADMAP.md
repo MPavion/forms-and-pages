@@ -21,6 +21,7 @@
 - Update 23: booking form (bills first, then a time); the order form explains the emails that follow; ended invitations say so.
 - Update 24: landing pages (one per form), YEUK Marketing's draft-only key with campaign totals, and a Notifuse workspace per website.
 - Update 28: YEUK Marketing's key can list the quizzes and self-assessments.
+- Update 29: YEUK Marketing's key can read which tagged link brought each finished form.
 
 ## Next
 

@@ -190,6 +190,37 @@ class LandingPageTest extends TestCase
         $this->assertCount(2, $this->getJson("/api/v1/planner/forms/{$form->slug}/totals")->json('totals'));
     }
 
+    public function test_yeuk_reads_which_link_brought_an_enquiry_and_never_who(): void
+    {
+        $site = Site::create(['workspace_id' => Workspace::main()->id, 'name' => 'Example', 'domains' => 'example.test', 'slug' => 'example-test']);
+        $other = Site::create(['workspace_id' => Workspace::main()->id, 'name' => 'Other', 'domains' => 'other.test', 'slug' => 'other-test']);
+        $contact = $this->makeForm(['name' => 'Contact', 'category' => 'administrative', 'site_id' => $site->id]);
+        $quiz = $this->makeForm(['name' => 'Quiz', 'category' => 'self_assessment', 'site_id' => $site->id]);
+        $quiz->reportGuide()->create(['workspace_id' => $quiz->workspace_id, 'newsletter_field' => 'consent']);
+        $private = $this->makeForm(['name' => 'Health', 'site_id' => $site->id, 'private_answers' => true]);
+        $post = ['utm_source' => 'linkedin', 'utm_medium' => 'social', 'utm_content' => 'post-12'];
+        $add = fn (Form $f, array $meta, array $over = []) => Entry::create($over + ['form_id' => $f->id, 'form_version_id' => $f->published_version_id, 'status' => 'completed',
+            'completed_at' => now(), 'answers' => ['first_name' => 'Ann'], 'meta' => $meta, 'email' => 'ann@example.test']);
+        $first = $add($contact, $post);
+        $odd = $add($contact, ['utm_source' => 'email', 'utm_content' => 'ann@example.test'], ['status' => 'awaiting_documents', 'site_id' => $site->id]);
+        $joined = $add($quiz, $post, ['answers' => ['consent' => ['yes']]]);
+        $add($quiz, $post);
+        $add($contact, []);
+        $add($contact, $post, ['status' => 'started', 'completed_at' => null]);
+        $add($contact, $post, ['completed_at' => now()->subDays(100)]);
+        $add($contact, $post, ['site_id' => $other->id]);
+        $add($private, $post);
+
+        $this->getJson('/api/v1/planner/enquiries?site=example-test')->assertUnauthorized();
+        $res = $this->planner()->getJson('/api/v1/planner/enquiries?site=example-test&since=2020-01-01')->assertOk();
+        $this->assertSame([$first->id, $odd->id, $joined->id], array_column($res->json('enquiries'), 'id'));
+        $this->assertSame(['enquiry', 'enquiry', 'signup'], array_column($res->json('enquiries'), 'kind'));
+        $res->assertJsonPath('enquiries.0.content', 'post-12')->assertJsonPath('enquiries.0.source', 'linkedin')->assertJsonPath('enquiries.1.content', '');
+        $this->assertStringNotContainsStringIgnoringCase('ann', $res->getContent());
+        $this->getJson('/api/v1/planner/enquiries')->assertUnprocessable();
+        $this->getJson('/api/v1/planner/enquiries?site=not-a-site')->assertNotFound();
+    }
+
     public function test_each_key_opens_only_its_own_door(): void
     {
         $form = $this->makeForm();
