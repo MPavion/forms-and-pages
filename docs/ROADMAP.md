@@ -22,8 +22,11 @@
 - Update 24: landing pages (one per form), YEUK Marketing's draft-only key with campaign totals, and a Notifuse workspace per website.
 - Update 28: YEUK Marketing's key can list the quizzes and self-assessments.
 - Update 29: YEUK Marketing's key can read which tagged link brought each finished form.
+- Update 32: page builder, part 1: Pages in the admin, the visual builder with twelve sections, five starting points, a booking link per website.
 
 ## Next
+
+0. **Page builder, parts 2 and 3** (proposal of 2026-12-18): pricing, guarantee, countdown, author box, audio, comparison and "who it is for" sections; saved sections; more starting points; retire-and-redirect; then showing pages on the Astro sites, visits and conversions per page, and drafting pages through the brain. Also the `/p/` server change in [SERVER.md](SERVER.md).
 
 1. **Builder update 2, logic and quizzes:** point-and-click show-only-if rules (all or any), scoring totals and result bands edited in the builder with rich text, a "try it" panel showing which result appears, warnings before publish.
 2. **Builder update 3, style, templates and reuse:** style panel with presets per website, rich text intros, two or three fields per row, saved fields and answer scales, template library, save as template, duplicate form, tags.
