@@ -83,6 +83,11 @@ class SiteResource extends Resource
                 Select::make('motion')->label('Animation')->options(Site::MOTIONS)->placeholder('Subtle')
                     ->helperText('Movement between steps and on hover and click. Never shown to people whose device asks for less motion.'),
             ]),
+            Section::make('Booking')->description('Where booking buttons on this website\'s pages go.')->schema([
+                TextInput::make('booking_url')->label('Booking link')->maxLength(500)->placeholder('https://')
+                    ->rule('regex:#^https://[^\s<>"\']+$#')->validationMessages(['regex' => 'The booking link must start with https://'])
+                    ->helperText('The web address people open to choose a time. One page can use a different link.'),
+            ]),
             Section::make('Emails to people who fill in its forms')->description('Thank-you, upload-link and reminder emails, sent through Resend.')->columns(3)->schema([
                 TextInput::make('from_name')->label('From name')->maxLength(120),
                 TextInput::make('from_email')->label('From address')->email()->maxLength(200)

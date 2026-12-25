@@ -168,6 +168,14 @@ YEUK Marketing's Promotions page shows every quiz and self-assessment with wheth
 
 `GET /api/v1/planner/enquiries?site=` tells YEUK which tagged link brought each finished form, so its Links page shows enquiries for each post. It passes on an entry number, the form, the time and the link's tags, never a name, an email or an answer. Private forms are left out, and a finished quiz counts only when the person joined the newsletter. 1 new test.
 
-## Update 30 — passkey sign-in for the admin (2026-12-21)
+## Update 32 — page builder, part 1: build landing pages by dragging and typing (2026-12-24)
+
+Admin > **Pages**: standalone landing pages made in a builder that looks and works like the form builder. Twelve sections (opening, text, picture and text, benefits, how it works, testimonials, questions, button, your form, booking, video, footer note) are dragged in, moved, duplicated and deleted. Words are clicked and typed on the page itself, with bold, italic, links and lists. Undo and redo, autosave, desktop, tablet and phone widths, preview, a list of what is left to finish, and Publish. Visitors see only the published copy.
+
+Five starting points: quiz or self-assessment, results page, free download, thank-you page and free clarity call. Anything only Martin can write is marked `[ADD: ...]`, and a page with one left cannot go live. Colours, font, logo and small print come from the website. A page also has its own web address, search title and description, sharing picture and "hide from Google". Pictures can be uploaded (made smaller, location details removed) or picked from the drawn scenes. Each website has a new **booking link** (Sites > Booking), used by every booking button on its pages.
+
+Pages open at `formsandpages.com/f/p/{address}`; the shorter `/p/{address}` needs a small server change (SERVER.md). The older one-per-form pages are now called "Form intro pages" in the menu and still work as before. 16 new tests.
+
+## Update 33 — passkey sign-in for the admin (2026-12-21)
 
 Martin asked to sign in with a passkey saved on his PC and phone instead of typing authenticator codes. The login page has "Sign in with a passkey"; the new Profile page (top-right menu) has a Passkeys box to add one per device (Windows Hello on a PC, Google Password Manager or iCloud Keychain on a phone), see when each was last used, and remove it. A passkey needs the device's fingerprint, face or PIN, so it skips the password and the authenticator code. Password + code still work as the backup. Built on Laravel's own `laravel/passkeys` (MIT) through `marcelweidum/filament-passkeys` (MIT). Passkeys are saved under `formsandpages.com`, so they work on `admin.formsandpages.com` and `formsandpages.com/admin` alike. 8 new tests, including a full signed sign-in, and checked in a real browser with a virtual authenticator.

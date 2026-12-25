@@ -30,6 +30,9 @@ class LandingPageResource extends Resource
 
     protected static ?string $modelLabel = 'landing page';
 
+    // "Pages" is the page builder; these are the simple one-per-form introductions.
+    protected static ?string $navigationLabel = 'Form intro pages';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?int $navigationSort = 2;
