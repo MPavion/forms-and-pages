@@ -27,7 +27,7 @@ class Site extends Model
 
     protected $fillable = ['workspace_id', 'name', 'slug', 'domains', 'from_name', 'from_email', 'reply_to', 'controller_name', 'controller_details',
         'privacy_email', 'logo_url', 'brand_colour', 'font', 'look', 'motion', 'brain_item_id', 'brain_brand', 'brain_synced_at', 'brain_error',
-        'notifuse_workspace_id', 'notifuse_api_key'];
+        'notifuse_workspace_id', 'notifuse_api_key', 'booking_url'];
 
     protected $hidden = ['notifuse_api_key'];
 
@@ -95,6 +95,12 @@ class Site extends Model
     public function forms(): HasMany
     {
         return $this->hasMany(Form::class);
+    }
+
+    /** Pages made in the page builder for this website. */
+    public function pages(): HasMany
+    {
+        return $this->hasMany(Page::class);
     }
 
     /** Forms that are also shown on this website. */

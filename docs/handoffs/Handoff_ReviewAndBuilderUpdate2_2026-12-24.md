@@ -19,4 +19,4 @@ See CHANGELOG, Update 31. Tests: `tests/Feature/BuilderLogicAndResultsTest.php`,
 One migration: `forms.save_later` (default off). Nothing to do by hand on deploy.
 
 ## Still to do
-Builder updates 3 and 4, the page builder, and the items under "Needs Martin" in ROADMAP.
+Builder updates 3 and 4, and the items under "Needs Martin" in ROADMAP. The page builder has since gone live as Update 32, in its own thread.

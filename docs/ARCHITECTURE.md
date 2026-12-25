@@ -15,6 +15,7 @@
 | `EntryFile` | An uploaded document, on the local disk under `entries/{id}/`. |
 | `FormEvent` | view, start, step, abandon, complete, reminder, unsubscribe, remembered, recalled. For drop-off reports. |
 | `RememberedPerson` | "Remember me" (table `remembered_people`): per workspace, `key_hash` (sha256 of the 48-character key kept in the browser's `localStorage['fap-remember']`), `email`, `first_name`, `last_name`, `expires_at` (12 months from last use), `forgotten_at`. `fieldsFor($fields)` maps the first email question and text questions with prefill/key `first_name`/`last_name`. Only for forms with `remember_me`. |
+| `Page` | A page from the page builder: `content` is the draft, `published` the live copy, `slug` its address (unique across the app). Its website is `site_id`; `sites.booking_url` is the website's booking link. Not to be confused with `LandingPage`, the fixed intro page of one form. |
 | `Suppression` | Do-not-email list per workspace. |
 | `Setting` | Encrypted key/value settings entered in the admin (`resend_api_key`, `mail_from_email`, `mail_from_name`, `companies_house_key`, `public_domain`, `operator_details`; for AI reports `anthropic_api_key`, `gemini_api_key`, `openai_api_key`, `brain_token`, `brain_url`, `ai_default_provider`, `ai_monthly_cap_gbp`, `pdf_enabled`; for Notifuse `notifuse_url`, `notifuse_workspace_id`, `notifuse_api_key`, `notifuse_field`). |
 | `ReportGuide` | One per form: `guide` (instructions), `brain_items` (ids of brain items with the marking criteria), `disclaimer`, `provider`/`model`/`backup_provider`, `hold_for_review`, `min_answers`, `active`. `providerChain()` gives the main AI then the backup. |
@@ -66,6 +67,14 @@ The admin's drag-and-drop builder (below) and Claude both edit these steps; the 
 
 The admin look: `resources/builder/admin-theme.css`, added to every admin page by a render hook in `AdminPanelProvider` (primary colour #c8423b, Stone greys, dark mode off). Handwriting font Patrick Hand (SIL Open Font License, `resources/builder/fonts/OFL.txt`).
 
+## The page builder (`app/Services/Pages`, `App\Filament\Resources\Pages`)
+
+- **Format:** `{sections: [{id, type, layout?, background, ...words}], seo: {title, description, image, hidden}}`. `PageSchema::SECTIONS` lists every section and the kind of each value; the settings panel is drawn from it. `PageSchema::clean()` runs on every save and keeps only what the format allows (rich text through symfony/html-sanitizer). `PageSchema::problems()` is what stops a page going live.
+- **One drawing:** `PageRenderer` with `resources/views/pages/section.blade.php` draws the canvas (`edit`), the preview (`preview`) and the public page (`live`), so what is edited is what is shown. `resources/pages/page.css` measures widths from `.pg` (container queries), so the canvas at phone width matches a phone.
+- **Builder:** `resources/builder/page-builder.js` (Alpine). It reuses the form builder's stylesheet and SortableJS. Short text is `contenteditable`; longer text opens Tiptap (`public/vendor/tiptap`, rebuilt as its README says). Sections fold to strips while one is dragged.
+- **To add a section:** an entry in `PageSchema::SECTIONS` and `starter()`, a case in `section.blade.php`, an icon in `page-builder.js`, and styles in `page.css`.
+- `PagePictures` stores uploads as WebP in `storage/app/private/page-pictures`. `PageTemplates` holds the starting points.
+
 ## Services (`app/Services/Forms`)
 
 - `FormDesk` — the life of an entry: `start()`, `linkFor()` (one private link per external_ref), `opened()`, `progress()` (saves answers, captures the email, clears `abandoned_at` when they come back), `upload()`, `complete()` (checks, keeps the agreement, emails thanks and an upload link if documents are missing, tells admins, sends the webhook), `remind()`, `deleteOldFiles()`, `pack()` (zip of answers and files).
@@ -96,6 +105,7 @@ The admin look: `resources/builder/admin-theme.css`, added to every admin page b
 Public (`routes/web.php`), all throttled, no login (the token is the key):
 
 - `GET /f/{slug}` start a new entry from an open link (keeps utm and other tracking details) and redirect to its private link. The website used is `?site={short-name}` if it is one of the form's websites, else (embedded) the website whose domain matches the page address `src`, else the main website.
+- `GET /f/p/{page}` and `GET /p/{page}` a page from the page builder, published copy only (404 otherwise). Not throttled, because the counter would write to the database on every visit. `FORMS_SHORT_PAGE_LINKS=true` makes the admin hand out the `/p/` address. `GET /f/page-pictures/{name}.webp` its uploaded pictures.
 - `GET /f/{slug}/about` the form's landing page (`App\Models\LandingPage`, published copy only, 404 unless the form is live too; `?site=` picks the website's look). It makes no entry: the embed script is added only when the button is pressed, and it reads the utm tags from the page's address. Words are plain text cleaned by `App\Services\Forms\LandingContent`, which also holds the rules for what stops a page going live.
 - `GET /f/{slug}/embed.js` the script another site pastes in: an iframe that sizes itself and announces `formsandpages:complete`. With `data-popup` it shows the form in a pop-up instead (triggers `click`, `delay:N`, `exit`, `scroll:N`; `data-button`; `data-popup-days`; any `[data-fap-open=slug]` opens it; `window.FormsAndPages.open/close(slug)`). The frame is only made on first opening; `localStorage['fap-popup:'+slug]` keeps `closed` (time) and `done`. The form page posts `{fap:1,type:'escape'}` to its parent when Esc is pressed outside a field.
 - `GET /f/{slug}/{token}` the form (`?upload=1` shows only file fields); once finished, the thank-you or, for a scored form, their results. Sends a `frame-ancestors` header listing the domains of all the form's websites and its extra embed sites.
@@ -154,6 +164,8 @@ Admin: Filament at `/admin` (on `FORMS_ADMIN_DOMAIN` when set): Websites, Forms 
 - **Every `throttle` in `routes/web.php` needs its third part** (`throttle:10,1,complete`). Without it Laravel counts all routes together per visitor, and saving while answering uses up the tries for finishing.
 - `POST /f/{slug}/{token}/later` ("Save and finish later", `forms.save_later`) saves the answers and emails the link through `FormDesk::finishLater()`: three per entry (`meta.later_emails`), never to suppressed addresses, address not kept.
 - On phones SurveyJS puts choices straight into `.sd-selectbase--mobile` with no column boxes, so `columns_phone` is a CSS grid from `FormSchema::layoutCss()`.
+- A form on a page takes the page's website look only if the form is also on that website; otherwise it keeps its own.
+- `p` is taken under `/f/`, so no form may use the address `p`.
 - **Filament closures:** Filament fills closure arguments by name. A query closure must name its argument `$query` (`fn (Builder $query) => ...`); `$q` gets an empty builder and fails with "Call to a member function ... on null".
 - Form posts are exempt from CSRF (`f/*`), because they run inside other sites' frames where cookies are blocked. The private token protects them, and a hidden `website_hp` box catches bots.
 - Reminder emails use `Mail::mailer('resend')` in production and the default mailer in tests.

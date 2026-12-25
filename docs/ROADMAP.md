@@ -23,10 +23,11 @@
 - Update 28: YEUK Marketing's key can list the quizzes and self-assessments.
 - Update 29: YEUK Marketing's key can read which tagged link brought each finished form.
 - Update 31: builder update 2 (rules, results, "try it", publish warnings), email previews, columns of choices, "Save and finish later", and the fix for "too many attempts" on finishing.
+- Update 32: page builder, part 1: Pages in the admin, the visual builder with twelve sections, five starting points, a booking link per website.
 
 ## Next
 
-1. **Page builder** (approved 2026-12-18, not started): Update 24 made one fixed-layout landing page per form; the approved section builder with its own pages is still to do.
+1. **Page builder, parts 2 and 3** (proposal of 2026-12-18): pricing, guarantee, countdown, author box, audio, comparison and "who it is for" sections; saved sections; more starting points; retire-and-redirect; then showing pages on the Astro sites, visits and conversions per page, and drafting pages through the brain. Also the `/p/` server change in [SERVER.md](SERVER.md).
 2. **Builder update 3, style, templates and reuse:** style panel with presets per website, rich text intros, two or three fields per row, saved fields and answer scales, template library, save as template, duplicate form, tags.
 3. **Builder update 4, entries and reports:** favourite and notes on entries, per-question charts, drop-off by step, print an entry.
 4. **First AI-report form:** our own 16-type personality assessment (own name and questions, not Myers-Briggs/MBTI, which are trademarks), with its marking criteria in the brain.

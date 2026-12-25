@@ -28,6 +28,8 @@ The import only reads Leads' database. Running it again later copies only new en
 
 **Done in part (2026-12-19, Martin's OK):** `/f/` now goes to Forms and Pages (through `/__fap/index.php`), except `/u/` and `/f/cut-my-utility-bills-(quote|brokers)`, which stay on Leads until those two forms are moved. Forms the app doesn't know redirect to martinsleads.com. Backup of the previous file: `/root/nginx-backup-2026-12-18-f-switch/`. Cloud sessions can't run approved server commands (no approval prompt reaches them, Remote Control included): Martin pastes them in himself, so give him commands without blank lines (pasting turned one into a non-breaking space that nginx refused).
 
+**Still to do for pages (needs Martin's OK):** pages work now at `/f/p/{address}`. nginx answers `/p/` with 404 and, when checked on 2026-12-24, adds `X-Robots-Tag: noindex, nofollow` to everything, which keeps pages out of Google whatever their own setting says. To change: let `location ~ ^/f/` also match `/p/`, drop that header for `/p/` and `/f/p/` only, `nginx -t`, reload, then set `FORMS_SHORT_PAGE_LINKS=true` in `.env` and run `php artisan config:cache`. To undo: restore the old file, reload and remove the setting.
+
 Original plan:
 
 In `/etc/nginx/sites-enabled/formsandpages.com.conf`, send `/`, `/f/`, `/vendor/surveyjs/` and `/forms/icons/` to the new app's `public` folder. **Keep `/u/` on Leads**: it is Leads' cold email opt-out link. Test with `nginx -t`, reload, then open both CMUB forms, an old private link, and an embed on cutmyutilitybills.com.
