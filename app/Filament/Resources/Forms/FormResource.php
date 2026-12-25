@@ -76,6 +76,8 @@ class FormResource extends Resource
                     ->helperText(fn () => Turnstile::ready() ? 'Cloudflare Turnstile, usually invisible.' : 'Needs the Turnstile keys under Settings first.'),
                 Toggle::make('remember_me')->label('Offer "Remember me"')->inline(false)
                     ->helperText('A tick box under the email. Next time, on any form of this kind on the same website, their name and email are filled in and hidden, with "Welcome back" and a "Not you?" link. Needs an Email question.'),
+                Toggle::make('save_later')->label('Offer "Save and finish later"')->inline(false)
+                    ->helperText('A link beside the buttons that emails people their private link, so they can carry on another time. Good for long forms. Not used on order and booking forms.'),
                 TextInput::make('headline')->required()->maxLength(120)->columnSpanFull(),
                 Textarea::make('intro')->rows(2)->maxLength(300)->columnSpanFull(),
                 Textarea::make('thank_you')->label('Thank-you message (shown and emailed)')->rows(2)->maxLength(500)->columnSpanFull(),
@@ -297,7 +299,8 @@ class FormResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('site', 'publishedVersion')->withCount([
-                'entries', 'entries as done_count' => fn (Builder $query) => $query->whereIn('status', ['completed', 'awaiting_documents']),
+                'entries', 'entries as started_count' => fn (Builder $query) => $query->whereNotIn('status', ['sent', 'opened']),
+                'entries as done_count' => fn (Builder $query) => $query->whereIn('status', ['completed', 'awaiting_documents']),
                 'entries as abandoned_count' => fn (Builder $query) => $query->whereNotNull('abandoned_at')->whereNotIn('status', ['completed', 'awaiting_documents']),
             ]))
             ->defaultSort('id', 'desc')
@@ -313,7 +316,8 @@ class FormResource extends Resource
                 TextColumn::make('site.name')->label('Website')->badge(),
                 TextColumn::make('category')->label('Type')->formatStateUsing(fn (?string $state) => Str::before(Form::CATEGORIES[$state] ?? 'Other', ' ('))
                     ->color('gray')->badge()->toggleable(),
-                TextColumn::make('entries_count')->label('Started'),
+                TextColumn::make('entries_count')->label('Opened')->tooltip('Times the form was shown, including on pages it is embedded in.'),
+                TextColumn::make('started_count')->label('Started')->tooltip('Answered at least one question.'),
                 TextColumn::make('done_count')->label('Completed'),
                 TextColumn::make('abandoned_count')->label('Stopped part way'),
                 TextColumn::make('state')->label('')->badge()
@@ -328,6 +332,8 @@ class FormResource extends Resource
                     ->visible(fn (Form $r) => $r->isPublished()),
                 Action::make('preview')->label('Preview')->icon(Heroicon::OutlinedEye)->color('gray')
                     ->url(fn (Form $r) => route('admin.forms.preview', $r), true),
+                Action::make('emails')->label('Emails')->icon(Heroicon::OutlinedEnvelope)->color('gray')
+                    ->url(fn (Form $r) => route('admin.forms.emails', $r), true),
                 self::duplicateAction(),
                 EditAction::make()->label('Settings'),
             ]);

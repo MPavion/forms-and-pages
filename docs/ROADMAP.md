@@ -22,13 +22,12 @@
 - Update 24: landing pages (one per form), YEUK Marketing's draft-only key with campaign totals, and a Notifuse workspace per website.
 - Update 28: YEUK Marketing's key can list the quizzes and self-assessments.
 - Update 29: YEUK Marketing's key can read which tagged link brought each finished form.
+- Update 31: builder update 2 (rules, results, "try it", publish warnings), email previews, columns of choices, "Save and finish later", and the fix for "too many attempts" on finishing.
 - Update 32: page builder, part 1: Pages in the admin, the visual builder with twelve sections, five starting points, a booking link per website.
 
 ## Next
 
-0. **Page builder, parts 2 and 3** (proposal of 2026-12-18): pricing, guarantee, countdown, author box, audio, comparison and "who it is for" sections; saved sections; more starting points; retire-and-redirect; then showing pages on the Astro sites, visits and conversions per page, and drafting pages through the brain. Also the `/p/` server change in [SERVER.md](SERVER.md).
-
-1. **Builder update 2, logic and quizzes:** point-and-click show-only-if rules (all or any), scoring totals and result bands edited in the builder with rich text, a "try it" panel showing which result appears, warnings before publish.
+1. **Page builder, parts 2 and 3** (proposal of 2026-12-18): pricing, guarantee, countdown, author box, audio, comparison and "who it is for" sections; saved sections; more starting points; retire-and-redirect; then showing pages on the Astro sites, visits and conversions per page, and drafting pages through the brain. Also the `/p/` server change in [SERVER.md](SERVER.md).
 2. **Builder update 3, style, templates and reuse:** style panel with presets per website, rich text intros, two or three fields per row, saved fields and answer scales, template library, save as template, duplicate form, tags.
 3. **Builder update 4, entries and reports:** favourite and notes on entries, per-question charts, drop-off by step, print an entry.
 4. **First AI-report form:** our own 16-type personality assessment (own name and questions, not Myers-Briggs/MBTI, which are trademarks), with its marking criteria in the brain.
@@ -36,7 +35,7 @@
 5. **Switch-over on the server** (see [SERVER.md](SERVER.md)): run the import, point formsandpages.com `/f/` at the app, keep `/u/` on Leads.
 6. **martinpavion.com and spiritualjourneywork.com forms**, written by Claude as steps, in this order (the two quizzes are done as templates in Update 3): the guided hypnosis intake form, then the contact, podcast, book and group coaching sign-ups. Payment and donation forms are parked for now (Martin 2026-12-18: no WordPress sites going forward).
 
-7. **Gaps from the WordPress copies** (handoff 2026-12-18): placeholders, button wording, plain look, formatted text, long drop-downs, hidden fields and columns are done (Updates 7, 10, 12). Still to do: columns inside one tick-box question, a "Save and resume" button.
+7. **Gaps from the WordPress copies** (handoff 2026-12-18): placeholders, button wording, plain look, formatted text, long drop-downs, hidden fields and columns are done (Updates 7, 10, 12). Columns inside one question and "Save and finish later" came in Update 31.
 
 8. **Brain side of the AI connection** (repo business-brain): a Forms and Pages card under Connections and brain tools forms-list, form-get, form-draft-save, form-criteria, form-entries, form-entry-get, plus a webdesign-build-form skill (business-brain update 239). Each published form already writes its own item into the brain (Update 11).
 
@@ -49,6 +48,9 @@
 - Selling accounts to others (workspaces are already separate).
 
 ## Needs Martin
+
+- **Backups of this app:** there is no scheduled copy of the Forms and Pages database, only copies made by hand on 2026-12-18. Decide on a nightly copy and where it goes.
+- **Donate and Client payment forms:** they are drafts that take no money. Don't publish them until payments are built.
 
 - **Client forms (once Update 27 is live):** the client questionnaire (form 46, 24 months) and client agreement (form 45, 36 months) need Private switched on before they are published.
 - **Backups:** check that the server's backups of this app are deleted after 35 days (his records policy) and that `APP_KEY` is kept somewhere apart from them.

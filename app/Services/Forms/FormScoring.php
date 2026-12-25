@@ -21,6 +21,10 @@ class FormScoring
 {
     public const DEFAULT_TOTAL = 'total';
 
+    public const MAX_TOTALS = 10;
+
+    public const MAX_RESULTS = 60;
+
     /** Tidies scoring settings. Null when there is nothing to score. */
     public static function clean(mixed $s): ?array
     {
@@ -30,14 +34,14 @@ class FormScoring
         if (! is_array($s) || $s === []) {
             return null;
         }
-        $totals = collect(is_array($s['totals'] ?? null) ? $s['totals'] : [])->take(10)->map(function ($t) {
+        $totals = collect(is_array($s['totals'] ?? null) ? $s['totals'] : [])->take(self::MAX_TOTALS)->map(function ($t) {
             $t = is_array($t) ? $t : ['key' => $t];
             $key = FormSchema::key($t['key'] ?? '');
 
             return $key === '' ? null : ['key' => $key, 'label' => Str::limit(trim((string) ($t['label'] ?? Str::headline($key))), 80, '')];
         })->filter()->unique('key')->values();
         $known = $totals->pluck('key')->push(self::DEFAULT_TOTAL)->all();
-        $results = collect(is_array($s['results'] ?? null) ? $s['results'] : [])->take(60)->map(fn ($r) => is_array($r) ? self::cleanResult($r, $known) : null)
+        $results = collect(is_array($s['results'] ?? null) ? $s['results'] : [])->take(self::MAX_RESULTS)->map(fn ($r) => is_array($r) ? self::cleanResult($r, $known) : null)
             ->filter()->values()->all();
         if (! $results) {
             return null;
@@ -205,12 +209,93 @@ class FormScoring
         return ['totals' => (object) $totals, 'results' => $results, 'show_score' => (bool) ($scoring['show_score'] ?? true)];
     }
 
+    /**
+     * Scores nobody planned for: points without results, results nobody can get, and gaps or overlaps between score bands.
+     *
+     * @return list<string>
+     */
+    public static function warnings(?array $scoring, array $fields): array
+    {
+        $points = self::totals(array_map(fn ($f) => array_diff_key($f, ['visible_if' => 1]), $fields), []);
+        if (empty($scoring['results'])) {
+            return $points ? ['Answers have points, but there are no results, so people will only see the thank-you message.'] : [];
+        }
+        $labels = collect($scoring['totals'] ?? [])->pluck('label', 'key');
+        $label = fn (string $k) => '"'.($labels[$k] ?? ($k === self::DEFAULT_TOTAL ? 'Total score' : Str::headline($k))).'"';
+        $out = [];
+        $used = collect($scoring['results'])->flatMap(fn ($r) => array_merge([$r['total'] ?? null, $r['highest'] ?? null], array_column($r['when'] ?? [], 'total')))->filter()->unique();
+        foreach ($used as $k) {
+            if (! isset($points[$k])) {
+                $out[] = 'Results use '.$label($k).', but no answer gives points to it.';
+            }
+        }
+        // Plain score bands, one section at a time. Sections with other kinds of result are left to "Try it".
+        foreach (collect($scoring['results'])->groupBy(fn ($r) => $r['section'] ?? $r['total'] ?? 'result') as $bands) {
+            $k = $bands[0]['total'] ?? null;
+            if (! $k || ! isset($points[$k]) || $bands->contains(fn ($b) => ($b['total'] ?? null) !== $k || isset($b['when']) || isset($b['highest']) || isset($b['always']))) {
+                continue;
+            }
+            $max = (int) min(1000, $points[$k]['max']);
+            $missing = [];
+            $twice = [];
+            for ($n = self::lowest($fields, $k); $n <= $max; $n++) {
+                $hits = $bands->filter(fn ($b) => $n >= ($b['min'] ?? -INF) && $n <= ($b['max'] ?? INF))->count();
+                if ($hits === 0) {
+                    $missing[] = $n;
+                } elseif ($hits > 1) {
+                    $twice[] = $n;
+                }
+            }
+            if ($missing) {
+                $out[] = 'No result for '.$label($k).' at '.self::spans($missing).'.';
+            }
+            if ($twice) {
+                $out[] = 'More than one result fits '.$label($k).' at '.self::spans($twice).'. People see the first one.';
+            }
+            foreach ($bands as $b) {
+                if (($b['min'] ?? -INF) > $points[$k]['max']) {
+                    $out[] = 'Nobody can reach "'.$b['title'].'": it needs '.self::show($b['min']).' and the most anyone can score is '.self::show($points[$k]['max']).'.';
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** The lowest score this total can have when every question is answered, never above 0 (questions can be skipped). */
+    private static function lowest(array $fields, string $total): int
+    {
+        $low = 0;
+        foreach ($fields as $f) {
+            $points = collect($f['options'] ?? [])->map(fn ($o) => ($o['scores'][$total] ?? 0) + (($f['score_group'] ?? self::DEFAULT_TOTAL) === $total ? ($o['score'] ?? 0) : 0));
+            $low += in_array($f['type'], ['checkbox', 'choice_images'], true) ? $points->filter(fn ($n) => $n < 0)->sum() : min(0, $points->min() ?? 0) * ($f['type'] === 'grid' ? count($f['rows'] ?? []) : 1);
+        }
+
+        return (int) max(-1000, $low);
+    }
+
+    /** [3, 4, 5, 9] as "3 to 5 and 9". */
+    private static function spans(array $numbers): string
+    {
+        $spans = [];
+        foreach ($numbers as $n) {
+            $last = count($spans) - 1;
+            if ($last >= 0 && $spans[$last][1] === $n - 1) {
+                $spans[$last][1] = $n;
+            } else {
+                $spans[] = [$n, $n];
+            }
+        }
+
+        return collect($spans)->map(fn ($s) => $s[0] === $s[1] ? (string) $s[0] : $s[0].' to '.$s[1])->join(', ', ' and ');
+    }
+
     /** Plain text of the results, for the email. */
     public static function text(array $scores): string
     {
         return collect($scores['results'] ?? [])->map(fn ($r) => ($r['title'])
             .(self::scoreLine($r, $scores) ? "\n".self::scoreLine($r, $scores) : '')
-            .(filled($r['text']) ? "\n\n".$r['text'] : ''))->implode("\n\n---\n\n");
+            .(filled($r['text']) ? "\n\n".FormSchema::plainText($r['text']) : ''))->implode("\n\n---\n\n");
     }
 
     /** "Inattention: 12 out of 36", or null when this result does not show a score. */
@@ -221,10 +306,10 @@ class FormScoring
         return $show && isset($r['score']) ? $r['label'].': '.self::show($r['score']).' out of '.self::show($r['max']) : null;
     }
 
-    /** A paragraph of result text as safe HTML: line breaks kept and web addresses made into links. */
+    /** Result text as safe HTML: **bold**, *italic*, links and lists, line breaks kept and web addresses made into links. */
     public static function html(string $text): string
     {
-        return preg_replace('#(https://[^\s<]+[^\s<.,;:!?)])#', '<a href="$1" target="_blank" rel="noopener">$1</a>', nl2br(e($text)));
+        return trim(FormSchema::richText($text));
     }
 
     public static function show(int|float $n): string

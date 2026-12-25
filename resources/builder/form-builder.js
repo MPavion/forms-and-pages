@@ -34,6 +34,7 @@ window.fapFormBuilder = function () {
         country: 'Country', address: 'Address', hidden: 'Hidden value',
     };
     const DISPLAY = ['info', 'heading', 'divider', 'image'];
+    const RULE_OPS = ['equals', 'not_equals', 'contains', 'at_least', 'at_most'];
     const S = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
     const ICONS = {
         country: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
@@ -61,6 +62,10 @@ window.fapFormBuilder = function () {
     return {
         cfg,
         steps: [],
+        scoring: null, // results of a quiz: {totals, results, show_score, email}, or null
+        view: 'build', // or 'results'
+        trial: { answers: {}, out: null, turn: 0 },
+        tryTimer: null,
         stepIx: 0,
         sel: [],
         anchor: null,
@@ -76,7 +81,7 @@ window.fapFormBuilder = function () {
         problems: [],
         menu: { open: false, x: 0, y: 0, kind: 'field', step: 0 },
         preview: { open: false, device: 'desktop', stale: false, site: '' },
-        confirm: { open: false, title: '', text: '', button: 'OK', danger: false, yes: () => {} },
+        confirm: { open: false, title: '', text: '', list: [], button: 'OK', danger: false, yes: () => {} },
         toast: { text: '', t: null },
         status: 'saved',
         savedAt: null,
@@ -91,12 +96,16 @@ window.fapFormBuilder = function () {
         saveTimer: null,
         saving: false,
         saveAgain: false,
+        checking: false,
 
         boot() {
             this.steps = (cfg.steps.length ? cfg.steps : [{ title: 'Step 1', fields: [] }]).map(s => ({ title: s.title || '', fields: (s.fields || []).map(f => ({ ...f, _uid: uid() })) }));
-            this.last = JSON.stringify(this.steps);
+            const s = cfg.scoring;
+            this.scoring = s && s.results ? { totals: [], show_score: true, email: false, ...s, results: s.results.map(r => ({ ...r, _uid: uid() })) } : null;
+            this.last = this.snapshot();
             this.problems = this.findProblems();
             this.$watch('steps', () => this.changed());
+            this.$watch('scoring', () => this.changed());
             this.$watch('sel', () => this.render());
             this.$watch('preview.device', () => this.previewScreen());
             this.$nextTick(() => { this.render(); this.makeSortable(); });
@@ -132,7 +141,7 @@ window.fapFormBuilder = function () {
             if (f.required) badges.push('<span class="fb-badge is-req">Required</span>');
             if (f.visible_if) badges.push('<span class="fb-badge" title="' + esc('Shown only if ' + this.ruleText(f.visible_if)) + '">Only if…</span>');
             if (f.prefill) badges.push('<span class="fb-badge">Filled in when known</span>');
-            if (f.scored || (f.options || []).some(o => o.score !== undefined)) badges.push('<span class="fb-badge">Points</span>');
+            if (f.scored || (f.options || []).some(o => o.score !== undefined || o.scores)) badges.push('<span class="fb-badge">Points</span>');
             if (this.lockedKeys.has(f.key)) badges.push('<span class="fb-badge is-live" title="People have answered this question">Live</span>');
             const label = DISPLAY.includes(f.type) ? '' : '<div class="fb-q">' + esc(f.label || 'Untitled question') + (f.required ? ' <span class="fb-star">*</span>' : '') + '</div>';
             const body = this.compact
@@ -173,7 +182,7 @@ window.fapFormBuilder = function () {
                 case 'dropdown': return box('Please choose… (' + opts.length + ' options)', 'is-select');
                 case 'yes_no': return '<div class="fb-pills"><span>Yes</span><span>No</span></div>';
                 case 'radio': case 'checkbox':
-                    return '<div class="fb-choices">' + opts.slice(0, 8).map(o => '<div class="fb-choice"><span class="fb-mark ' + (f.type === 'radio' ? 'is-round' : '') + '"></span>' + esc(o.label)
+                    return '<div class="fb-choices"' + (this.columnsOn(f, this.layout) > 1 ? ' style="display:grid;grid-template-columns:repeat(' + this.columnsOn(f, this.layout) + ',1fr)"' : '') + '>' + opts.slice(0, 8).map(o => '<div class="fb-choice"><span class="fb-mark ' + (f.type === 'radio' ? 'is-round' : '') + '"></span>' + esc(o.label)
                         + (o.score !== undefined ? ' <em class="fb-pts">' + esc(o.score) + '</em>' : '') + '</div>').join('') + more + '</div>';
                 case 'choice_images':
                     return '<div class="fb-tiles">' + opts.slice(0, 8).map(o => '<div class="fb-tile"><span class="fb-tile-pic">' + esc(o.icon || 'other') + '</span>' + esc(o.label) + '</div>').join('') + more + '</div>';
@@ -357,11 +366,12 @@ window.fapFormBuilder = function () {
             this.focusLabel();
         },
         labelChanged(f) {
-            if (f._autoKey && !this.lockedKeys.has(f.key)) f.key = this.uniqueKey(f.label, f._uid);
+            if (f._autoKey && !this.lockedKeys.has(f.key)) { const from = f.key; f.key = this.uniqueKey(f.label, f._uid); this.renameKey(from, f.key); }
         },
         setKey(f, value) {
-            const k = this.uniqueKey(value || f.label, f._uid);
+            const k = this.uniqueKey(value || f.label, f._uid), from = f.key;
             f.key = k;
+            this.renameKey(from, k);
             f._autoKey = false;
             this.render();
         },
@@ -373,6 +383,7 @@ window.fapFormBuilder = function () {
         hasChecks(f) { return !!f; }, // every answerable question can at least have its own error message
         hasAnyCheck(f) { return ['min_length', 'max_length', 'min', 'max', 'whole', 'min_date', 'max_date', 'min_choices', 'max_choices', 'same_as', 'error']
             .some(k => f[k] !== undefined && f[k] !== '' && !((k === 'min' || k === 'max') && this.isScale(f))); },
+        // An answer check's number; clearing the box removes the check.
         setNum(f, k, v, decimals) { const n = decimals ? parseFloat(v) : parseInt(v, 10); f[k] = Number.isFinite(n) ? n : undefined; },
         dateMode(f, k) { return !f[k] ? '' : (f[k] === 'today' ? 'today' : 'date'); },
         setDateMode(f, k, mode) { f[k] = mode === 'today' ? 'today' : (mode === 'date' ? (f[k] && f[k] !== 'today' ? f[k] : new Date().toISOString().slice(0, 10)) : undefined); },
@@ -388,9 +399,10 @@ window.fapFormBuilder = function () {
             if (type === 'rating') { f.min = Math.max(0, Math.min(9, +f.min || 1)); f.max = Math.max(f.min + 1, Math.min(10, +f.max || 5)); }
             f.type = type;
         },
-        setNum(f, prop, value) {
+        // From, To and Step of a slider or rating, which always have a value.
+        setScale(f, prop, value) {
             let v = Math.round(+value);
-            if (!isFinite(v)) return;
+            if (value === '' || !isFinite(v)) return;
             const [lo, hi] = f.type === 'rating' ? [0, 10] : [-100000, 100000];
             v = Math.max(lo, Math.min(hi, v));
             if (prop === 'step') v = Math.max(1, v);
@@ -400,7 +412,7 @@ window.fapFormBuilder = function () {
 
         // Options and grid rows.
         optLabelChanged(list, o) {
-            if (o._auto) { const others = list.filter(x => x !== o); o.value = this.opt(o.label, others).value; }
+            if (o._auto) { const others = list.filter(x => x !== o); const from = o.value; o.value = this.opt(o.label, others).value; const f = this.f(); if (f && list === f.options) this.renameValue(f.key, from, o.value); }
         },
         setScore(o, value) {
             if (value === '' || !isFinite(+value)) delete o.score; else o.score = +value;
@@ -429,6 +441,254 @@ window.fapFormBuilder = function () {
             if (!out.length) { this.say('The list is empty.'); return; }
             f[prop] = out;
             this.bulk = null;
+        },
+
+        // ---- Show-only-if rules (the Logic tab) -----------------------------------------------------------
+
+        // Earlier questions a rule can look at, in order.
+        ruleSources(f) {
+            const out = [];
+            for (const s of this.steps) {
+                for (const x of s.fields) {
+                    if (x._uid === f._uid) return out;
+                    if (![...DISPLAY, 'file', 'signature', 'grid', 'premises', 'order', 'invite_code', 'appointment'].includes(x.type)) out.push(x);
+                }
+            }
+            return out;
+        },
+        rules(f) { const c = f && f.visible_if; return !c ? [] : (c.all || c.any || [c]); },
+        ruleJoin(f) { return f && f.visible_if && f.visible_if.any ? 'any' : 'all'; },
+        rulesMixed(f) { return this.rules(f).some(c => c.all || c.any); },
+        setRules(f, list, join) {
+            if (!list.length) { delete f.visible_if; return; }
+            f.visible_if = list.length === 1 ? list[0] : { [join || this.ruleJoin(f)]: list };
+        },
+        setRuleJoin(f, join) { this.setRules(f, [...this.rules(f)], join); },
+        ruleSource(c) { return this.all().find(x => x.key === c.field); },
+        ruleOps(c) {
+            const q = this.ruleSource(c), t = q ? q.type : 'text';
+            if (['checkbox', 'choice_images'].includes(t)) return { contains: 'includes' };
+            if (['number', 'slider', 'rating'].includes(t)) return { at_least: 'is at least', at_most: 'is at most', equals: 'is', not_equals: 'is not' };
+            return { equals: 'is', not_equals: 'is not' };
+        },
+        ruleOp(c) { return RULE_OPS.find(o => o in c) || 'equals'; },
+        ruleValue(c) { return c[this.ruleOp(c)]; },
+        // The answers to pick from, or null when the value is typed.
+        ruleChoices(c) {
+            const q = this.ruleSource(c);
+            if (!q) return null;
+            if (q.type === 'yes_no') return [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
+            return q.options && q.options.length ? q.options : null;
+        },
+        ruleIsNumber(c) { const q = this.ruleSource(c); return !!q && ['number', 'slider', 'rating'].includes(q.type); },
+        freshRule(q) {
+            const c = { field: q.key }, op = Object.keys(this.ruleOps(c))[0], choices = this.ruleChoices(c);
+            c[op] = choices ? choices[0].value : (this.ruleIsNumber(c) ? +(q.min ?? 1) : '');
+            return c;
+        },
+        addRule(f) {
+            // Start from the nearest earlier question with answers to pick from, as that is nearly always the one meant.
+            const from = this.ruleSources(f), pick = from.filter(q => this.ruleChoices({ field: q.key }) || this.ruleIsNumber({ field: q.key }));
+            const q = (pick.length ? pick : from).pop();
+            if (q) this.setRules(f, [...this.rules(f), this.freshRule(q)]);
+        },
+        removeRule(f, i) { this.setRules(f, this.rules(f).filter((c, n) => n !== i)); },
+        replaceRule(f, i, c) { this.setRules(f, this.rules(f).map((x, n) => (n === i ? c : x))); },
+        setRuleField(f, i, key) { const q = this.all().find(x => x.key === key); if (q) this.replaceRule(f, i, this.freshRule(q)); },
+        setRuleOp(f, i, op) { const c = this.rules(f)[i]; this.replaceRule(f, i, { field: c.field, [op]: this.ruleValue(c) }); },
+        setRuleValue(f, i, v) {
+            const c = this.rules(f)[i], op = this.ruleOp(c);
+            if (op === 'at_least' || op === 'at_most') { if (v === '' || !isFinite(+v)) return; v = +v; }
+            this.replaceRule(f, i, { field: c.field, [op]: v });
+        },
+        // Calls fn for every single rule in the form.
+        eachRule(fn) {
+            const walk = c => { if (!c) return; if (c.all || c.any) (c.all || c.any).forEach(walk); else fn(c); };
+            this.all().forEach(f => walk(f.visible_if));
+        },
+        // Rules (and "must match") follow a question or choice whose stored name changes.
+        renameKey(from, to) {
+            if (!from || from === to) return;
+            this.eachRule(c => { if (c.field === from) c.field = to; });
+            this.all().forEach(f => { if (f.same_as === from) f.same_as = to; });
+        },
+        renameValue(key, from, to) {
+            if (from === to) return;
+            this.eachRule(c => { if (c.field === key) ['equals', 'not_equals', 'contains'].forEach(op => { if (c[op] === from) c[op] = to; }); });
+        },
+
+        // ---- Results (quizzes and self-assessments) --------------------------------------------------------
+
+        // Totals to choose from: the named ones, and the main total while anything uses it.
+        totals() {
+            const named = this.scoring ? this.scoring.totals : [];
+            const main = !named.length || this.all().some(f => !f.score_group && this.givesPoints(f))
+                || (this.scoring ? this.scoring.results : []).some(r => r.total === 'total' || (r.when || []).some(w => w.total === 'total'));
+            return [...named, ...(main && !named.some(t => t.key === 'total') ? [{ key: 'total', label: 'Total score' }] : [])];
+        },
+        namedTotals() { return this.scoring ? this.scoring.totals : []; },
+        givesPoints(f) { return !!f.scored || (f.options || []).some(o => o.score !== undefined); },
+        toggleResults(on) {
+            if (on) {
+                this.scoring = { totals: [], results: [], show_score: true, email: false };
+                this.addResult();
+                return;
+            }
+            const go = () => { this.scoring = null; this.say('Results are off. Ctrl+Z brings them back.'); };
+            if (this.scoring && this.scoring.results.some(r => r.text)) this.ask('Remove the results?', 'All ' + this.scoring.results.length + ' results and their wording go. The questions and their points stay.', 'Remove', true, go); else go();
+        },
+        uniqueTotal(base, except) {
+            base = snake(base) || 'score';
+            const used = new Set(['total', ...this.namedTotals().filter(t => t !== except).map(t => t.key)]);
+            let k = base, n = 2;
+            while (used.has(k)) k = base + '_' + n++;
+            return k;
+        },
+        addTotal() {
+            if (this.scoring.totals.length >= cfg.maxTotals) return;
+            const label = 'Score ' + (this.scoring.totals.length + 1);
+            this.scoring.totals.push({ key: this.uniqueTotal(label), label, _auto: true });
+        },
+        // A new total's stored name follows its label until it is used in an entry; everything pointing at it follows too.
+        totalNamed(t) {
+            if (!t._auto) return;
+            const from = t.key, to = this.uniqueTotal(t.label, t);
+            if (from === to) return;
+            t.key = to;
+            this.all().forEach(f => {
+                if (f.score_group === from) f.score_group = to;
+                (f.options || []).forEach(o => { if (o.scores && from in o.scores) { o.scores[to] = o.scores[from]; delete o.scores[from]; } });
+            });
+            this.scoring.results.forEach(r => {
+                if (r.total === from) r.total = to;
+                if (r.highest === from) r.highest = to;
+                if (r.section === from) r.section = to;
+                (r.when || []).forEach(w => { if (w.total === from) w.total = to; });
+                ['title', 'text'].forEach(k => { r[k] = (r[k] || '').replaceAll(':' + from + '}', ':' + to + '}'); });
+            });
+        },
+        removeTotal(i) {
+            const t = this.scoring.totals[i], used = this.scoring.results.filter(r => r.total === t.key || r.highest === t.key || (r.when || []).some(w => w.total === t.key)).length;
+            const go = () => {
+                this.scoring.totals.splice(i, 1);
+                this.all().forEach(f => {
+                    if (f.score_group === t.key) delete f.score_group;
+                    (f.options || []).forEach(o => { if (o.scores) { delete o.scores[t.key]; if (!Object.keys(o.scores).length) delete o.scores; } });
+                });
+            };
+            this.ask('Delete the total "' + t.label + '"?', 'Its points are removed from every question.' + (used ? ' ' + used + (used === 1 ? ' result uses it and needs' : ' results use it and need') + ' a new rule.' : ''), 'Delete', true, go);
+        },
+        resultKind(r) {
+            if (r._kind) return r._kind;
+            const parts = [r.min !== undefined || r.max !== undefined, !!r.when, !!r.highest].filter(Boolean).length;
+            return parts > 1 ? 'mixed' : r.when ? 'when' : r.highest ? 'highest' : r.always ? 'always' : 'range';
+        },
+        setResultKind(r, kind) {
+            const first = (this.totals()[0] || { key: 'total' }).key;
+            ['min', 'max', 'total', 'when', 'highest', 'always', 'section'].forEach(k => delete r[k]);
+            r._kind = kind;
+            if (kind === 'range') { r.total = first; r.min = 0; }
+            if (kind === 'highest') r.highest = first;
+            if (kind === 'when') r.when = this.totals().slice(0, 2).map(t => ({ total: t.key, min: 0 }));
+            // Every "everyone" result is its own group, or only the first of them would be shown.
+            if (kind === 'always') { r.always = true; let n = 1; while (this.scoring.results.some(x => x !== r && x.section === 'note_' + n)) n++; r.section = 'note_' + n; }
+        },
+        setResultTotal(r, key) { if (r.section === r.total) delete r.section; r.total = key; },
+        setBound(c, k, v) { if (v === '' || !isFinite(+v)) delete c[k]; else c[k] = +v; },
+        addResult() {
+            if (this.scoring.results.length >= cfg.maxResults) return;
+            const prev = this.scoring.results[this.scoring.results.length - 1], r = { title: '', text: '', _uid: uid() };
+            if (prev && ['highest', 'when', 'always'].includes(this.resultKind(prev))) this.setResultKind(r, this.resultKind(prev));
+            else {
+                r._kind = 'range'; r.total = prev && prev.total ? prev.total : (this.totals()[0] || { key: 'total' }).key;
+                if (prev && prev.section && prev.section !== prev.total) r.section = prev.section;
+                r.min = prev && prev.max !== undefined ? prev.max + 1 : 0;
+            }
+            this.scoring.results.push(r);
+            this.$nextTick(() => { const el = this.$root.querySelector('[data-result="' + r._uid + '"] input'); if (el) el.focus(); });
+        },
+        copyResult(i) { if (this.scoring.results.length < cfg.maxResults) this.scoring.results.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(this.scoring.results[i])), _uid: uid() }); },
+        moveResult(i, d) { this.moveOpt(this.scoring.results, i, d); },
+        removeResult(i) { this.scoring.results.splice(i, 1); this.say('Result deleted. Ctrl+Z brings it back.'); },
+        resultRule(r) {
+            const name = k => (this.totals().find(t => t.key === k) || { label: k }).label;
+            const range = c => name(c.total || 'total') + (c.min !== undefined && c.max !== undefined ? ' from ' + c.min + ' to ' + c.max : c.min !== undefined ? ' at least ' + c.min : ' at most ' + c.max);
+            return [r.min !== undefined || r.max !== undefined ? range(r) : '', ...(r.when || []).map(range), r.highest ? name(r.highest) + ' is the highest' : ''].filter(Boolean).join(' and ');
+        },
+        // Bold, italic, link, list and score buttons above a text box.
+        format(e, what, set) {
+            const el = e.target.closest('[data-rich]').querySelector('textarea'), a = el.selectionStart, b = el.selectionEnd, v = el.value;
+            const pick = v.slice(a, b), wrap = (l, r, empty) => l + (pick || empty) + r;
+            let ins;
+            if (what === 'bold') ins = wrap('**', '**', 'bold text');
+            else if (what === 'italic') ins = wrap('*', '*', 'italic text');
+            else if (what === 'link') ins = '[' + (pick || 'link text') + '](https://)';
+            else if (what === 'list') ins = (a && v[a - 1] !== '\n' ? '\n' : '') + (pick || 'First point').split('\n').map(l => '- ' + l).join('\n');
+            else ins = '{' + what + '}';
+            set(v.slice(0, a) + ins + v.slice(b));
+            this.$nextTick(() => { el.focus(); const end = a + ins.length - (what === 'link' ? 1 : 0); el.setSelectionRange(end, end); });
+        },
+
+        // Points for several totals from one choice.
+        multiScores(f) { return !!f && (!!f._multi || (f.options || []).some(o => o.scores)); },
+        toggleMulti(f, on) {
+            const to = f.score_group || (this.namedTotals()[0] || {}).key;
+            if (on) {
+                f._multi = true;
+                (f.options || []).forEach(o => { if (o.score !== undefined && to) { o.scores = { ...(o.scores || {}), [to]: o.score }; delete o.score; } });
+            } else {
+                delete f._multi;
+                if (to) f.score_group = to;
+                (f.options || []).forEach(o => { if (o.scores) { if (o.scores[to] !== undefined) o.score = o.scores[to]; delete o.scores; } });
+            }
+        },
+        setScores(o, key, v) {
+            const s = { ...(o.scores || {}) };
+            if (v === '' || !isFinite(+v)) delete s[key]; else s[key] = +v;
+            if (Object.keys(s).length) o.scores = s; else delete o.scores;
+        },
+
+        // ---- Try it: answer the questions here and see the result. Nothing is saved ------------------------
+
+        tryFields() {
+            const watched = new Set(); this.eachRule(c => watched.add(c.field));
+            return this.all().filter(f => !['file', 'signature', 'order', 'appointment', 'premises', 'invite_code', ...DISPLAY].includes(f.type)
+                && (f.options || ['yes_no', 'number', 'slider', 'rating'].includes(f.type) || watched.has(f.key)))
+                .filter(f => !this.trial.out || !this.trial.out.visible || this.trial.out.visible.includes(f.key));
+        },
+        pointsOf(o) { return (+o.score || 0) + Object.values(o.scores || {}).reduce((a, b) => a + (+b || 0), 0); },
+        fillTry(level) {
+            const at = { low: 0, mid: .5, high: 1 }[level], out = {};
+            this.all().forEach(f => {
+                const sorted = [...(f.options || [])].sort((a, b) => this.pointsOf(a) - this.pointsOf(b)), pick = sorted.length ? sorted[Math.round(at * (sorted.length - 1))].value : null;
+                if (f.type === 'grid') out[f.key] = Object.fromEntries((f.rows || []).map(r => [r.value, pick]));
+                else if (f.type === 'checkbox' || f.type === 'choice_images') {
+                    const good = sorted.filter(o => this.pointsOf(o) > 0);
+                    out[f.key] = level === 'low' ? sorted.filter(o => this.pointsOf(o) < 0).map(o => o.value) : good.slice(level === 'high' ? 0 : Math.floor(good.length / 2)).map(o => o.value);
+                } else if (f.options) out[f.key] = pick;
+                else if (f.type === 'yes_no') out[f.key] = level === 'high' ? 'yes' : 'no';
+                else if (this.isScale(f)) { const st = +f.step || 1; out[f.key] = +f.min + Math.round(at * (f.max - f.min) / st) * st; }
+            });
+            this.trial.answers = out;
+            this.runTry();
+        },
+        setTry(f, v, row) {
+            const a = this.trial.answers;
+            if (row !== undefined) a[f.key] = { ...(a[f.key] || {}), [row]: v };
+            else if (f.type === 'checkbox' || f.type === 'choice_images') { const now = a[f.key] || []; a[f.key] = now.includes(v) ? now.filter(x => x !== v) : [...now, v]; }
+            else if (v === '') delete a[f.key];
+            else a[f.key] = v;
+            this.runTry();
+        },
+        runTry() {
+            clearTimeout(this.tryTimer);
+            this.tryTimer = setTimeout(async () => {
+                const turn = ++this.trial.turn;
+                try {
+                    const r = await this.$wire.tryOut(this.payload(), JSON.stringify(this.trial.answers));
+                    if (turn === this.trial.turn) this.trial.out = r;
+                } catch (e) { this.trial.out = { ok: false, problems: ['Could not work it out. Check your connection.'] }; }
+            }, 250);
         },
 
         duplicate(uids) {
@@ -555,21 +815,40 @@ window.fapFormBuilder = function () {
                     if (cfg.choiceTypes.includes(f.type)) optCheck(f, f.options, f.type === 'grid' ? 'column' : 'option');
                     if (f.type === 'grid') optCheck(f, f.rows, 'row');
                     if (f.visible_if && refs(f.visible_if).some(k => !seen.has(k))) {
-                        out.push({ uid: f._uid, text: name(f) + ' depends on a question that is missing or comes after it. Move it, or choose "Always show" under Logic.' });
+                        out.push({ uid: f._uid, tab: 'logic', text: name(f) + ' depends on a question that is missing or comes after it. Move it, or change its rule under Logic.' });
+                    } else if (this.rules(f).some(c => !c.all && !c.any && this.ruleValue(c) === '')) {
+                        out.push({ uid: f._uid, tab: 'logic', text: name(f) + ' has a rule under Logic with no answer filled in.' });
                     }
                     seen.add(f.key);
                 });
             });
+            // The same checks as FormBuilder::scoringProblems.
+            if (this.scoring) {
+                const add = (text, u) => out.push({ view: 'results', result: u, text }), known = new Set(['total', ...this.scoring.totals.map(t => t.key)]);
+                const ranged = c => (c.min !== undefined || c.max !== undefined) && known.has(c.total || 'total');
+                if (this.scoring.totals.some(t => !(t.label || '').trim())) add('A total needs a name.');
+                if (!this.scoring.results.length) add('Add at least one result, or switch results off.');
+                this.scoring.results.forEach((r, i) => {
+                    const n = 'Result ' + (i + 1), kind = this.resultKind(r);
+                    if (!(r.title || '').trim()) add(n + ' needs a title.', r._uid);
+                    [r, ...(r.when || [])].forEach(c => { if (c.min !== undefined && c.max !== undefined && c.min > c.max) add(n + ' runs from ' + c.min + ' to ' + c.max + ', so nobody can get it. Swap the two numbers.', r._uid); });
+                    if ((kind === 'range' && !ranged(r)) || (kind === 'when' && (!r.when.length || !r.when.every(ranged))) || (kind === 'highest' && !known.has(r.highest))) {
+                        add(n + ' needs to know when it is shown: pick a total and a score from or to, or choose "Everyone".', r._uid);
+                    }
+                });
+            }
             if (!this.total()) out.push({ step: this.stepIx, text: 'Add at least one question.' });
             return out;
         },
         goProblem(p) {
-            if (p.uid) { const [s] = this.where(p.uid); if (s >= 0) { this.stepIx = s; this.sel = [p.uid]; this.render(); } }
+            this.setView(p.view || 'build');
+            if (p.result) this.$nextTick(() => { const el = this.$root.querySelector('[data-result="' + p.result + '"]'); if (el) el.scrollIntoView({ block: 'center' }); });
+            if (p.uid) { const [s] = this.where(p.uid); if (s >= 0) { this.stepIx = s; this.sel = [p.uid]; if (p.tab) this.ptab = p.tab; this.render(); } }
             else if (p.step !== undefined) this.goStep(p.step);
         },
 
         changed() {
-            const now = JSON.stringify(this.steps);
+            const now = this.snapshot();
             if (now === this.last) { this.render(); return; }
             if (this.pendingPrev === null) { this.pendingPrev = this.last; this.future = []; }
             clearTimeout(this.histTimer);
@@ -582,6 +861,7 @@ window.fapFormBuilder = function () {
             this.sel = this.sel.filter(u => this.byUid(u));
             if (this.stepIx >= this.steps.length) this.stepIx = this.steps.length - 1;
             this.render();
+            if (this.view === 'results' && this.trial.out) this.runTry();
             this.status = 'waiting';
             clearTimeout(this.saveTimer);
             this.saveTimer = setTimeout(() => this.save(), 1200);
@@ -606,11 +886,15 @@ window.fapFormBuilder = function () {
         },
         restore(json) {
             this.last = json;
-            this.steps = JSON.parse(json);
+            const was = JSON.parse(json);
+            this.steps = was.steps;
+            this.scoring = was.scoring;
             this.afterChange();
         },
 
-        payload() { return JSON.stringify(plain(this.steps.filter(s => s.fields.length))); },
+        // Everything undo brings back and saving sends: the questions and the results.
+        snapshot() { return JSON.stringify({ steps: this.steps, scoring: this.scoring }); },
+        payload() { return JSON.stringify(plain({ steps: this.steps.filter(s => s.fields.length), scoring: this.scoring })); },
         async save() {
             clearTimeout(this.saveTimer);
             if (this.problems.length) { this.status = 'problems'; return false; }
@@ -657,9 +941,18 @@ window.fapFormBuilder = function () {
             const w = this.$refs.frame && this.$refs.frame.contentWindow;
             if (w) w.postMessage({ fap: 1, type: 'screen', width: PREVIEW_WIDTHS[this.preview.device] }, location.origin);
         },
-        askPublish() {
-            if (this.problems.length) return;
-            this.ask('Publish these questions?', 'They go live straight away. People part way through keep the questions they started with.', 'Publish', false, () => this.publish());
+        // Before publishing, the server looks for things people would trip over. They are shown, but never stop it.
+        async askPublish() {
+            if (this.problems.length || this.checking) return;
+            this.checking = true;
+            let r = null;
+            try { r = await this.$wire.checkDraft(this.payload()); } catch (e) { this.status = 'offline'; }
+            this.checking = false;
+            if (!r) return;
+            if (!r.ok) { this.status = 'problems'; this.problems = (r.problems || []).map(text => ({ text })); return; }
+            const list = r.warnings || [];
+            this.ask(list.length ? 'Worth a look before you publish' : 'Publish this form?', 'It goes live straight away. People part way through keep the questions they started with.',
+                list.length ? 'Publish anyway' : 'Publish', false, () => this.publish(), list);
         },
         async publish() {
             this.flushHistory();
@@ -669,7 +962,8 @@ window.fapFormBuilder = function () {
                 if (!r || !r.ok) { this.status = 'problems'; this.problems = (r && r.problems || []).map(text => ({ text })); return; }
                 this.lockedKeys = new Set(r.lockedKeys || []);
                 this.all().forEach(f => { f._autoKey = false; (f.options || []).forEach(o => delete o._auto); (f.rows || []).forEach(o => delete o._auto); });
-                this.last = JSON.stringify(this.steps);
+                this.namedTotals().forEach(t => delete t._auto);
+                this.last = this.snapshot();
                 this.unpublished = false; this.savedAt = new Date(); this.status = 'saved';
                 this.render();
                 this.say('Published as version ' + r.version + '.');
@@ -680,7 +974,16 @@ window.fapFormBuilder = function () {
 
         snake,
         say(text) { clearTimeout(this.toast.t); this.toast.text = text; this.toast.t = setTimeout(() => { this.toast.text = ''; }, 3200); },
-        ask(title, text, button, danger, yes) { Object.assign(this.confirm, { open: true, title, text, button, danger, yes }); },
+        ask(title, text, button, danger, yes, list) { Object.assign(this.confirm, { open: true, title, text, button, danger, yes, list: list || [] }); },
+        setView(v) { this.view = v; if (v === 'results') { this.clearSel(); if (this.total() && !this.trial.out) this.runTry(); } },
+        // Columns for the choices of one question, matching FormSchema::columnsOn.
+        hasColumns(f) { return !!f && f.type in cfg.columnTypes; },
+        columnsOn(f, device) {
+            if (!this.hasColumns(f)) return 1;
+            const n = Math.min(f.columns || cfg.columnTypes[f.type], Math.max(1, (f.options || []).length));
+            return device === 'phone' ? (n > 1 ? f.columns_phone || 1 : 1) : n;
+        },
+        setColumns(f, n) { f[this.layout === 'phone' ? 'columns_phone' : 'columns'] = n; },
         // Widths per screen, matching FormSchema::widthOn: thirds become halves on tablets, everything is full on phones,
         // unless set. A question that is full width on desktop stays full everywhere.
         widthOn(f, device) {
@@ -706,6 +1009,7 @@ window.fapFormBuilder = function () {
             if (mod && k === 's') { e.preventDefault(); this.flushHistory(); this.save(); return; }
             if (e.key === 'Escape') { if (this.menu.open) this.closeMenu(); else if (!this.preview.open && !this.confirm.open && !isTyping(e.target)) this.clearSel(); return; }
             if (isTyping(e.target) || this.preview.open || this.confirm.open) return;
+            if (this.view === 'results' && !(mod && (k === 'z' || k === 'y'))) return;
             if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); this.undo(); }
             else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); this.redo(); }
             else if (mod && k === 'c' && this.sel.length) { e.preventDefault(); this.copy(this.sel); }

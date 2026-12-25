@@ -7,6 +7,7 @@ use App\Filament\Resources\Forms\FormResource;
 use App\Models\Form;
 use App\Services\Forms\FormBuilder;
 use App\Services\Forms\FormSchema;
+use App\Services\Forms\FormScoring;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
@@ -16,7 +17,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Renderless;
 
 /**
- * The drag-and-drop builder: fields on the left, the form in the middle, settings on the right. It edits the
+ * The drag-and-drop builder: fields across the top, the form in the middle, settings on the right, and a Results tab for quizzes. It edits the
  * draft only; Publish makes it live, exactly as on the edit page. Most of the work happens in the browser
  * (resources/builder/form-builder.js); this page loads the draft and saves it.
  */
@@ -66,6 +67,11 @@ class BuildForm extends Page
 
         return [
             'steps' => $form->steps ?? [],
+            'scoring' => $form->scoring,
+            'maxTotals' => FormScoring::MAX_TOTALS,
+            'maxResults' => FormScoring::MAX_RESULTS,
+            'columnTypes' => FormSchema::COLUMN_TYPES,
+            'emailsUrl' => route('admin.forms.emails', $form),
             'lockedKeys' => FormBuilder::lockedKeys($form),
             'types' => $types->all(),
             'groups' => collect(FormBuilder::GROUPS)->map(fn ($keys) => array_values(array_filter($keys, fn ($k) => $types->has($k))))->all(),
@@ -92,6 +98,22 @@ class BuildForm extends Page
     public function saveDraft(string $json): array
     {
         return FormBuilder::save($this->form(), json_decode($json, true));
+    }
+
+    /** Saves the draft and lists what is worth a look before it goes live. */
+    #[Renderless]
+    public function checkDraft(string $json): array
+    {
+        $saved = FormBuilder::save($form = $this->form(), json_decode($json, true));
+
+        return $saved['ok'] ? $saved + ['warnings' => FormBuilder::warnings($form, $form->steps ?? [], $form->scoring)] : $saved;
+    }
+
+    /** "Try it" on the Results tab: what these answers would give. Nothing is saved. */
+    #[Renderless]
+    public function tryOut(string $json, string $answers): array
+    {
+        return FormBuilder::tryOut(json_decode($json, true), json_decode($answers, true));
     }
 
     /** Saves and makes the questions live. */
